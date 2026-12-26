@@ -1,5 +1,6 @@
-# SHA-256 of every raw llama-server log and GPU telemetry trace behind this
-# repository's controlled tier. 3020 logs and 23 traces, all of them
+# SHA-256 of the raw llama-server logs and GPU telemetry traces behind this
+# repository's controlled tier. No log of run A or B is among them.
+# 3020 logs and 23 traces, all of them
 # published as release assets in four tranches. Run W2's 1200 logs and its
 # trace were the fourth, pending between 2026-08-31 and the v4.2 release
 # and hashed here throughout, which is what let the workflow verify the

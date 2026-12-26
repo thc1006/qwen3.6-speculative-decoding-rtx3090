@@ -19,7 +19,7 @@
 > Each is repeated arm-runs with a matched no-speculation baseline
 > inside each run, thinking suppression verified per request rather than
 > assumed, concurrent client requests verified from request timestamps, full per-request text
-> and token ids, and continuous GPU telemetry. Its findings are the ones to
+> and token ids, and continuous GPU telemetry (the file map says which runs lack it). Its findings are the ones to
 > cite **for llama.cpp `3737e4137`**, under the model files, binary, hardware
 > and workload recorded below, not for current master, which has moved and
 > which carries open work on recurrent rollback, output row ordering and
@@ -325,7 +325,7 @@ python analysis/plot_v4_runs.py
 | `v4_audit_2026_08_25/data/matrix_J2_*` | DFlash off vs on, one binary |
 | `v4_audit_2026_08_25/data/matrix_K*` | the draft-length sweep and the winner under batching |
 | `v4_audit_2026_08_25/data/matrix_L_think{on,off}_*` | the same arms under both workloads |
-| `v4_audit_2026_08_25/data/gpu_telemetry_*.csv` | continuous 5 s GPU traces covering every run |
+| `v4_audit_2026_08_25/data/gpu_telemetry_*.csv` | continuous 5 s GPU traces, some faster; none for runs A, B, E, H or V2, or for the first arm-runs of C and V3 |
 | `v4_audit_2026_08_25/data/smoke_*` | the gate runs that decide a matrix is safe to start |
 
 Each run directory holds one `manifest.json` (hashing the binary and every

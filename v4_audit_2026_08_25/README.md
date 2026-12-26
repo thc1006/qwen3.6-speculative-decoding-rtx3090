@@ -215,7 +215,7 @@ exactly 100 %, making this relationship invisible) has been deleted.
 
 `data/C_master_matrix_think_on/` and `data/D_master_matrix_think_off/`, both on
 post-merge master `3737e4137`, 5 repeats, ABBA-ordered, one pinned binary.
-Continuous GPU telemetry for the whole 110 minutes is in
+Continuous GPU telemetry for 110 minutes, from after the first six arm-runs of C, is in
 `data/gpu_telemetry_20260825.csv`.
 
 Reproduce the tables with:
