@@ -4458,6 +4458,14 @@ class AVersionThatIsNotATagMustSayItIsNotOne(unittest.TestCase):
         self.assertIn("RELEASE_PROCEDURE.md", cff,
                       "it does not point at the procedure that cuts the tag")
 
+    def test_the_licence_is_one_identifier_as_zenodo_reads_it(self):
+        """Zenodo takes one string for `license` and rejects a list. v4.2 listed
+        two identifiers, and it is not under the concept DOI."""
+        lines = (self.ROOT / "CITATION.cff").read_text(encoding="utf-8").splitlines()
+        named = [line for line in lines if line.startswith("license:")]
+        self.assertEqual(len(named), 1, named)
+        self.assertRegex(named[0], r"^license: [A-Za-z0-9.+-]+$")
+
     def test_the_changelog_versions_without_tags_are_the_known_ones(self):
         """A v4 section without a tag is expected while this branch is open. A
         new one appearing that way would be a fresh instance of the same thing.

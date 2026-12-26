@@ -1578,6 +1578,11 @@ MUTATIONS = [
      '    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")\n',
      '    env = dict(os.environ)\n',
      'tests.test_harness_invariants.TheMutationRunnerNeverTouchesTheRealTree.test_no_perturbation_can_leave_stale_bytecode_for_the_next'),
+    ("CITATION.cff lists two licences again, which Zenodo rejects",
+     "CITATION.cff",
+     "license: MIT\n",
+     "license:\n  - CC0-1.0\n  - MIT\n",
+     "tests.test_harness_invariants.AVersionThatIsNotATagMustSayItIsNotOne"),
 ]
 
 
