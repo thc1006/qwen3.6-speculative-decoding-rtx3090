@@ -103,14 +103,12 @@ MUTATIONS = [
      "bench/host_guard.py",
      "        own, stack = set(), [os.getpid()]",
      "        own, stack = set(), [1]",
-     "tests.test_harness_invariants.AStrangersBenchmarkIsInterferenceNotOurs"
-     ".test_a_process_that_is_not_a_descendant_is_reported"),
+     "tests.test_harness_invariants.AStrangersBenchmarkIsInterferenceNotOurs"),
     ("a stranger's llama-server stops being recognised as a benchmark",
      "bench/host_guard.py",
      '_BENCH_EXE = ("llama-server", "llama-bench")',
      '_BENCH_EXE = ("llama-bench",)',
-     "tests.test_harness_invariants.AStrangersBenchmarkIsInterferenceNotOurs"
-     ".test_a_process_that_is_not_a_descendant_is_reported"),
+     "tests.test_harness_invariants.AStrangersBenchmarkIsInterferenceNotOurs"),
     ("a probe stopped with SIGTERM leaks its worktree again",
      "analysis/table_coverage.py",
      "    _unwind_on_signal(stack)\n",
