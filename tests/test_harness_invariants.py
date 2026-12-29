@@ -11194,6 +11194,49 @@ class TheFrontPageIsRebuiltFromTheRecords(unittest.TestCase):
         gate = (self.ROOT / "bench" / "ci_faithful.sh").read_text(encoding="utf-8")
         self.assertIn("python3 analysis/readme_frontpage.py --check\n", gate)
 
+    def test_a_memory_record_that_drops_an_arm_is_refused(self):
+        p = _analysis("placement_from_logs")
+        record = json.loads((self.ROOT / p.RECORD).read_text(encoding="utf-8"))
+        del record["runs"]["matrix_O2_latin_20260826_153711"]["spec-mtp-n2"]
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            (root / p.V4).symlink_to(self.ROOT / p.V4)
+            (root / p.RECORD).parent.mkdir(parents=True)
+            (root / p.RECORD).write_text(json.dumps(record), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "arms differ"):
+                p.recorded(root)
+
+    def test_the_parser_reads_the_target_and_not_the_trials_or_the_drafter(self):
+        p = _analysis("placement_from_logs")
+
+        def load(layers, size):
+            return (f"I load_tensors: offloaded {layers} layers to GPU\n"
+                    f"I load_tensors:   CPU_Mapped model buffer size =   515.31 MiB\n"
+                    f"I load_tensors:        CUDA0 model buffer size = {size} MiB\n")
+
+        log = load("41/41", "0.00") + load("41/41", "18697.74") + load("9/9", "904.15")
+        self.assertEqual(p.target_mib(log), 18697.74)
+        with self.assertRaisesRegex(ValueError, "CUDA buffer"):
+            p.target_mib(log + load("41/41", "17735.74"))
+
+    def test_a_log_that_is_not_the_attested_one_is_refused(self):
+        p = _analysis("placement_from_logs")
+        first = p.arm_logs(self.ROOT, p.RUNS[0])
+        name = first[sorted(first)[0]][0]
+        with tempfile.TemporaryDirectory() as t:
+            (Path(t) / name).parent.mkdir(parents=True)
+            (Path(t) / name).write_text("I load_tensors: offloaded 41/41 layers to GPU\n"
+                                        "I load_tensors:  CUDA0 model buffer size = 1.00 MiB\n",
+                                        encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "not the log the manifest holds"):
+                p.read_log(Path(t), name, p.attested(self.ROOT))
+
+    def test_a_request_that_ran_alone_is_not_counted_as_full(self):
+        m = _analysis("readme_frontpage")
+        rows = [{"t_start": 0.0, "t_end": 10.0}, {"t_start": 0.0, "t_end": 5.0}]
+        self.assertEqual(m.busy_share(rows, rows[0], 2), 0.5)
+        self.assertEqual(m.busy_share(rows, rows[1], 2), 1.0)
+
 
 class LayerAsReadingHasTestsOfItsOwn(unittest.TestCase):
     """`analysis/layer_a_slope.py` had none, in the unit job or the mutations.

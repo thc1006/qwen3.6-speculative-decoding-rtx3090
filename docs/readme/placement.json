@@ -1,0 +1,119 @@
+{
+ "what": "CUDA0 model buffer of the target model, MiB, in each arm's server logs",
+ "written_by": "analysis/placement_from_logs.py",
+ "runs": {
+  "matrix_O2_latin_20260826_153711": {
+   "baseline": 19797.6,
+   "ngram-cache": 19797.6,
+   "ngram-map-k4v-m8": 19797.6,
+   "ngram-mod-n24": 19797.6,
+   "spec-dflash-n2": 18697.74,
+   "spec-dflash-n4": 17735.74,
+   "spec-draft-n1": 19014.67,
+   "spec-draft-n8": 19014.67,
+   "spec-mtp-n2": 17271.74
+  },
+  "matrix_M1_20260826_075816": {
+   "baseline": 19797.6,
+   "spec-dflash-n2": 18697.74,
+   "spec-dflash-n4": 17735.74,
+   "spec-mtp-n1": 17735.74,
+   "spec-mtp-n2": 17271.74,
+   "spec-mtp-n4": 16343.74,
+   "spec-mtp-n8": 14340.67
+  },
+  "matrix_O_headtohead_20260826_081806": {
+   "baseline": 19797.6,
+   "ngram-cache": 19797.6,
+   "ngram-map-k4v-m8": 19797.6,
+   "ngram-mod-n24": 19797.6,
+   "spec-dflash-n2": 18697.74,
+   "spec-dflash-n4": 17735.74,
+   "spec-draft-n1": 19014.67,
+   "spec-draft-n8": 19014.67,
+   "spec-mtp-n2": 17271.74
+  },
+  "matrix_T_timers_20260826_182639": {
+   "baseline": 19797.6,
+   "spec-dflash-n2": 18697.74,
+   "spec-draft-n8": 19014.67
+  },
+  "matrix_T3_timers_20260826_203251": {
+   "baseline": 19797.6,
+   "spec-dflash-n2": 18697.74,
+   "spec-draft-n8": 19014.67
+  },
+  "matrix_O3_latin_20260826_203251": {
+   "baseline": 19797.6,
+   "ngram-cache": 19797.6,
+   "ngram-map-k4v-m8": 19797.6,
+   "ngram-mod-n24": 19797.6,
+   "spec-dflash-n2": 18697.74,
+   "spec-dflash-n4": 17735.74,
+   "spec-draft-n1": 19014.67,
+   "spec-draft-n8": 19014.67,
+   "spec-mtp-n2": 17271.74
+  },
+  "matrix_U1_dflashvar_20260826_210153": {
+   "baseline": 19797.6,
+   "spec-dflash-n2": 18697.74
+  },
+  "matrix_U2_dflashvar_20260826_210153": {
+   "baseline": 19797.6,
+   "spec-dflash-n2": 18697.74
+  },
+  "matrix_U3_dflashvar_20260826_210153": {
+   "baseline": 19797.6,
+   "spec-dflash-n2": 18697.74
+  },
+  "matrix_U4_dflashvar_20260826_210153": {
+   "baseline": 19797.6,
+   "spec-dflash-n2": 18697.74
+  },
+  "matrix_U5_dflashvar_20260826_210153": {
+   "baseline": 19797.6,
+   "spec-dflash-n2": 18697.74
+  },
+  "matrix_U6_dflashvar_20260826_210153": {
+   "baseline": 19797.6,
+   "spec-dflash-n2": 18697.74
+  },
+  "matrix_K1_sweep_20260826_025615": {
+   "baseline": 20798.8,
+   "spec-dflash-n1": 20295.6,
+   "spec-dflash-n2": 19797.6,
+   "spec-dflash-n3": 19333.6,
+   "spec-dflash-n4": 18697.74,
+   "spec-dflash-n6": 17735.74,
+   "spec-dflash-n8": 16807.74
+  },
+  "matrix_K_conc4_20260826_025615": {
+   "baseline": 20798.8,
+   "spec-dflash-n4": 18697.74
+  },
+  "matrix_K_conc8_20260826_025615": {
+   "baseline": 20295.6,
+   "spec-dflash-n4": 16343.74
+  },
+  "matrix_M2_conc4_20260826_081806": {
+   "baseline": 19797.6,
+   "spec-mtp-n2": 17271.74
+  },
+  "matrix_M2_conc8_20260826_081806": {
+   "baseline": 19333.6,
+   "spec-mtp-n2": 15879.74
+  },
+  "matrix_I2_conc1_20260826_014750": {
+   "baseline": 20798.8,
+   "spec-draft-n8": 20798.8
+  },
+  "matrix_I2_conc4_20260826_014750": {
+   "baseline": 20798.8,
+   "spec-draft-n8": 20798.8
+  },
+  "matrix_I2_conc8_20260826_014750": {
+   "baseline": 20798.8,
+   "spec-draft-n8": 20798.8
+  }
+ }
+}

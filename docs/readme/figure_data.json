@@ -14,7 +14,11 @@
     ],
     "drafted": 21969,
     "accepted": 15894,
-    "generated": 27000
+    "generated": 27000,
+    "no_answer": 90,
+    "requests": 90,
+    "drafter_drafted": 24138,
+    "drafter_accepted": 17496
    },
    {
     "arm": "spec-mtp-n2",
@@ -26,7 +30,11 @@
     ],
     "drafted": 20916,
     "accepted": 16398,
-    "generated": 27000
+    "generated": 27000,
+    "no_answer": 90,
+    "requests": 90,
+    "drafter_drafted": 22977,
+    "drafter_accepted": 18054
    },
    {
     "arm": "spec-dflash-n4",
@@ -38,7 +46,11 @@
     ],
     "drafted": 33489,
     "accepted": 18477,
-    "generated": 27000
+    "generated": 27000,
+    "no_answer": 90,
+    "requests": 90,
+    "drafter_drafted": 36648,
+    "drafter_accepted": 20376
    },
    {
     "arm": "baseline",
@@ -50,7 +62,11 @@
     ],
     "drafted": 0,
     "accepted": 0,
-    "generated": 27000
+    "generated": 27000,
+    "no_answer": 81,
+    "requests": 90,
+    "drafter_drafted": 0,
+    "drafter_accepted": 0
    },
    {
     "arm": "ngram-map-k4v-m8",
@@ -62,7 +78,11 @@
     ],
     "drafted": 216,
     "accepted": 108,
-    "generated": 27000
+    "generated": 27000,
+    "no_answer": 81,
+    "requests": 90,
+    "drafter_drafted": 396,
+    "drafter_accepted": 306
    },
    {
     "arm": "ngram-mod-n24",
@@ -74,7 +94,11 @@
     ],
     "drafted": 5184,
     "accepted": 261,
-    "generated": 27000
+    "generated": 27000,
+    "no_answer": 90,
+    "requests": 90,
+    "drafter_drafted": 5274,
+    "drafter_accepted": 432
    },
    {
     "arm": "ngram-cache",
@@ -86,7 +110,11 @@
     ],
     "drafted": 4698,
     "accepted": 243,
-    "generated": 27000
+    "generated": 27000,
+    "no_answer": 81,
+    "requests": 90,
+    "drafter_drafted": 5517,
+    "drafter_accepted": 1269
    },
    {
     "arm": "spec-draft-n8",
@@ -98,7 +126,11 @@
     ],
     "drafted": 50112,
     "accepted": 14805,
-    "generated": 27000
+    "generated": 27000,
+    "no_answer": 81,
+    "requests": 90,
+    "drafter_drafted": 55773,
+    "drafter_accepted": 22518
    },
    {
     "arm": "spec-draft-n1",
@@ -110,7 +142,130 @@
     ],
     "drafted": 13410,
     "accepted": 9342,
-    "generated": 27000
+    "generated": 27000,
+    "no_answer": 90,
+    "requests": 90,
+    "drafter_drafted": 14751,
+    "drafter_accepted": 14751
+   }
+  ],
+  "prompt_tokens": [
+   25,
+   76
+  ]
+ },
+ "other_prompts": {
+  "rows": [
+   {
+    "arm": "spec-dflash-n2",
+    "change_pct": 20.35454077581755
+   },
+   {
+    "arm": "spec-mtp-n2",
+    "change_pct": 20.996528382621086
+   }
+  ]
+ },
+ "memory": {
+  "o2": {
+   "baseline": 19797.6,
+   "ngram-cache": 19797.6,
+   "ngram-map-k4v-m8": 19797.6,
+   "ngram-mod-n24": 19797.6,
+   "spec-dflash-n2": 18697.74,
+   "spec-dflash-n4": 17735.74,
+   "spec-draft-n1": 19014.67,
+   "spec-draft-n8": 19014.67,
+   "spec-mtp-n2": 17271.74
+  },
+  "depth": {
+   "DFlash": {
+    "0": 20798.8,
+    "1": 20295.6,
+    "2": 19797.6,
+    "3": 19333.6,
+    "4": 18697.74,
+    "6": 17735.74,
+    "8": 16807.74
+   },
+   "MTP": {
+    "0": 19797.6,
+    "1": 17735.74,
+    "2": 17271.74,
+    "8": 14340.67,
+    "4": 16343.74
+   }
+  },
+  "concurrency": {
+   "spec-draft-n8": {
+    "1": [
+     20798.8,
+     20798.8
+    ],
+    "4": [
+     20798.8,
+     20798.8
+    ],
+    "8": [
+     20798.8,
+     20798.8
+    ]
+   },
+   "spec-dflash-n4": {
+    "1": [
+     20798.8,
+     18697.74
+    ],
+    "4": [
+     20798.8,
+     18697.74
+    ],
+    "8": [
+     20295.6,
+     16343.74
+    ]
+   },
+   "spec-mtp-n2": {
+    "1": [
+     19797.6,
+     17271.74
+    ],
+    "4": [
+     19797.6,
+     17271.74
+    ],
+    "8": [
+     19333.6,
+     15879.74
+    ]
+   }
+  }
+ },
+ "depth": {
+  "repeats": 3,
+  "rows": [
+   {
+    "name": "DFlash",
+    "run": "matrix_K1_sweep_20260826_025615",
+    "fit_target": "2048",
+    "change_pct": {
+     "1": 9.647429609506897,
+     "2": 20.84523308310384,
+     "3": 21.545464388514713,
+     "4": 21.50587442341269,
+     "6": -7.186452919606479,
+     "8": -15.144476585898282
+    }
+   },
+   {
+    "name": "MTP",
+    "run": "matrix_M1_20260826_075816",
+    "fit_target": "3072",
+    "change_pct": {
+     "1": 16.780798060100484,
+     "2": 22.09860381907162,
+     "8": -31.789856154899425
+    }
    }
   ]
  },
@@ -204,9 +359,15 @@
   "blocks": 43,
   "min_pct": 17.295274295610064,
   "max_pct": 26.70312372969179,
-  "baseline_cv_pct": 0.42403484941172237
+  "median_pct": 24.24420165575716,
+  "baseline_range_pct": 1.3146098552755894,
+  "target_mib": [
+   19797.6,
+   18697.74
+  ]
  },
  "concurrency": {
+  "repeats": 3,
   "rows": [
    {
     "arm": "spec-draft-n8",
@@ -222,7 +383,8 @@
      "1": 17.335554592457324,
      "4": 0.41547163320205804,
      "8": -74.14944443777524
-    }
+    },
+    "first_eight_pct": -14.684315478400581
    },
    {
     "arm": "spec-mtp-n2",
@@ -230,10 +392,10 @@
      "1": 18.626149374120438,
      "4": 3.444562889260938,
      "8": -7.5763501952684
-    }
+    },
+    "first_eight_pct": -11.490848682361396
    }
-  ],
-  "repeats": 3
+  ]
  },
  "thinking_off": {
   "sessions": 12,
@@ -244,7 +406,8 @@
     "ci95_pct": [
      17.975067830877673,
      18.790411512720055
-    ]
+    ],
+    "free_pct": 9.880985483210033
    },
    {
     "arm": "spec-mtp-n2",
@@ -252,7 +415,8 @@
     "ci95_pct": [
      20.727925001556706,
      21.011749293739943
-    ]
+    ],
+    "free_pct": 11.270722812298919
    },
    {
     "arm": "spec-dflash-n4",
@@ -260,7 +424,8 @@
     "ci95_pct": [
      10.286703148809863,
      10.453134575082128
-    ]
+    ],
+    "free_pct": -1.7550451116979706
    },
    {
     "arm": "spec-draft-n8",
@@ -268,7 +433,8 @@
     "ci95_pct": [
      -70.39908409406429,
      -70.3535013244999
-    ]
+    ],
+    "free_pct": -76.71892865943808
    }
   ]
  },
@@ -280,6 +446,8 @@
     "arm": "spec-dflash-n2",
     "p_tok_s": 140.32702601437992,
     "e_tok_s": 120.06800354522505,
+    "p_busy_pct": 75.16666666666667,
+    "e_busy_pct": 56.083333333333336,
     "change_pct": -14.420138775149022,
     "ci95_pct": [
      -15.548588329796024,
@@ -290,6 +458,8 @@
     "arm": "baseline",
     "p_tok_s": 114.66411486782984,
     "e_tok_s": 97.76291114350991,
+    "p_busy_pct": 67.08333333333333,
+    "e_busy_pct": 65.08333333333333,
     "change_pct": -14.73354173595135,
     "ci95_pct": [
      -15.427992014302664,

@@ -1187,6 +1187,30 @@ MUTATIONS = [
      '',
      'tests.test_harness_invariants.TheFrontPageIsRebuiltFromTheRecords.'
      'test_the_claims_job_and_the_gate_run_it'),
+    ('a memory record that drops an arm is accepted',
+     'analysis/placement_from_logs.py',
+     '        require(sorted(arms) == sorted(expected), f"{RECORD}: {run} arms differ from the records")\n',
+     '',
+     'tests.test_harness_invariants.TheFrontPageIsRebuiltFromTheRecords.'
+     'test_a_memory_record_that_drops_an_arm_is_refused'),
+    ("the fitter's trial loads count as the target's buffer",
+     'analysis/placement_from_logs.py',
+     '                if size and float(size[1]) > 0:\n',
+     '                if size:\n',
+     'tests.test_harness_invariants.TheFrontPageIsRebuiltFromTheRecords.'
+     'test_the_parser_reads_the_target_and_not_the_trials_or_the_drafter'),
+    ('a server log the manifest does not hold is read',
+     'analysis/placement_from_logs.py',
+     '    require(held.get(name) == hashlib.sha256(data).hexdigest(),\n',
+     '    require(True,\n',
+     'tests.test_harness_invariants.TheFrontPageIsRebuiltFromTheRecords.'
+     'test_a_log_that_is_not_the_attested_one_is_refused'),
+    ('a request that ran alone counts as full load',
+     'analysis/readme_frontpage.py',
+     '               if sum(r["t_start"] <= (a + b) / 2 < r["t_end"] for r in rows) >= level)\n',
+     '               if sum(r["t_start"] <= (a + b) / 2 < r["t_end"] for r in rows) >= 1)\n',
+     'tests.test_harness_invariants.TheFrontPageIsRebuiltFromTheRecords.'
+     'test_a_request_that_ran_alone_is_not_counted_as_full'),
     ('the claims job stops running the registry',
      '.github/workflows/audit.yml',
      '        run: python analysis/figure_registry.py --strict\n',

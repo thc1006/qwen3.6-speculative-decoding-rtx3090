@@ -156,12 +156,12 @@ def invocations(theme_name: str, narrow: bool):
     rows = DATA["twelve"]["rows"]
     if narrow:
         fig = canvas(t, (3.75, 4.9), "DFlash at depth 2 in twelve\nruns on 26 August",
-                     "Each against its own run without\nspeculation")
+                     "Against no speculation in the\nsame run")
         ax = axes(fig, t, (0.12, 0.17, 0.62, 0.62))
         value_x = 1.30
     else:
         fig = canvas(t, (8.38, 4.6), "DFlash at depth 2 in twelve runs on 26 August",
-                     "Each run is compared with its own run without speculation")
+                     "Each run against no speculation measured in the same run")
         ax = axes(fig, t, (0.09, 0.19, 0.70, 0.62))
         value_x = 1.16
     ys = list(range(len(rows) - 1, -1, -1))
