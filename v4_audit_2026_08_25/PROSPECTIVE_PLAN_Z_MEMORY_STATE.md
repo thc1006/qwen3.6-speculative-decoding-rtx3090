@@ -1,5 +1,9 @@
 # Plan Z: memory state, and whether it can reach A16's step
 
+**Correction, 2026-12-30.** This plan says every layer is on the card. At the
+3,072 MiB margin part of the target is in host memory and the CPU computes it
+([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
+
 **This cannot be executed yet.** Six things have to exist first and they are the
 last section. Written 2026-10-01, before any measurement it describes, and the
 figures it quotes about data already committed are derived by

@@ -454,6 +454,11 @@ it is checked directly:
 Both load `41/41` target layers to GPU; the DFlash arm additionally loads `9/9`
 drafter layers. The control is not being handicapped.
 
+**Correction, 2026-12-30.** `41/41` does not mean every weight is on the card.
+The baseline had the whole target there. The DFlash arms had 1,173 MiB of it in
+host memory at `n_max 4`, 3,063 MiB at 8 and 7,067 MiB at 16, and the CPU
+computed what was there ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
+
 | arm | pooled | aggregate | vs no speculation | drafted | acceptance |
 |---|---|---|---|---|---|
 | **`spec-dflash-n4`** | **151.6** | **130.2 ± 1.21** | **+18.7 %** | 11 070 | 55.8 % |
@@ -602,6 +607,10 @@ different context and a different fitter margin:
 | 4 | +18.7 % | +17.3 % |
 | 8 | −14.8 % | −15.8 % |
 
+**Correction, 2026-12-30.** Each deeper draft in the sweep above also left more
+of the target in host memory, from 503 MiB at `n_max 1` to 3,991 MiB at 8
+([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
+
 ### Batching destroys it
 
 | | no speculation | `spec-dflash-n4` | vs baseline |
@@ -637,6 +646,12 @@ Two things checked rather than assumed before reading that −74.1 %:
   rather than hidden: run K's c=8 baseline plateaus at 153.2 where run I's, at
   `-c 16384`, reached 180.0. That is a cross-run difference in absolute rate. The
   −74.1 % is a within-run contrast against the 153.2 measured beside it.
+
+**Correction, 2026-12-30.** At eight requests both arms also had more of the
+target in host memory than at one: 503 MiB without speculation and 4,455 MiB
+with DFlash. In 549 of DFlash's 936 drafted steps the step carried 32 tokens or
+more, at which llama.cpp copies host weights to the GPU. The run does not
+separate this from the draft work ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 
 ---
 
@@ -858,6 +873,10 @@ is not the same as correcting it; see [A14](../ERRATA.md#a14-within-run-repeats-
 acceptance at every length and still loses on throughput, because its head is a
 full MoE layer plus `lm_head` while DFlash's is smaller.
 
+**Correction, 2026-12-30.** At the depths both were run, the MTP arms had more of
+the target in host memory than the DFlash arms, 1,426 MiB more at `n_max 2`, so
+this ranking compares two placements as well as two drafters ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
+
 ### The drafter-precision objection, tested
 
 "You quantised the drafter" is the first thing to say about any MTP number here,
@@ -879,6 +898,9 @@ acceptance, and this section originally reported that as measured and
 unexplained. **Five repeats of each drafter dissolved it**: the Q8_0 arm was the
 one that did not replicate, and with it re-measured the Q4_K_M head is ahead at
 *both* draft lengths. See run Q below.
+
+**Correction, 2026-12-30.** At both draft lengths the Q4_K_M arm also had 464 MiB
+more of the target on the GPU than the Q8_0 arm ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 
 ### Thinking off, and batching
 
@@ -908,6 +930,12 @@ Under batching MTP degrades far more gracefully than DFlash:
 
 DFlash collapses at eight concurrent requests; MTP loses eight per cent. Both
 lose their advantage, but only one of them falls off a cliff.
+
+**Correction, 2026-12-30.** The two columns come from runs at different margins,
+K at 2,048 MiB and M2 at 3,072, with different amounts of the target in host
+memory. At eight requests DFlash's long steps copied host experts to the GPU and
+MTP's did not, so part of the difference between the two may come from that
+([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 
 ---
 
@@ -960,6 +988,13 @@ the coverage question, but it contributes nothing to the volume argument.
 ---
 
 ## Run O2 — the same matrix as a balanced Latin square
+
+**Correction, 2026-12-30.** The arms of this matrix, and of runs O and M, do not
+place the target alike. Without speculation 1,001 MiB of it was in host memory;
+the external draft arms had 1,784 MiB there, DFlash at `n_max 2` 2,101 and MTP
+at `n_max 2` 3,527. `ngram-mod-n24` was placed like the baseline, but its
+64-token drafts made steps that copied the host experts to the GPU, which the
+baseline did not ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 
 Run O below was three repeats with the arm list reversed on odd repeats. That is
 forward/reverse/forward: the first arm sits at position 1 on two of the three, so
@@ -1191,6 +1226,10 @@ measurement that did not replicate, which is a different and more useful thing
 to know, and it is what
 [A14](../ERRATA.md#a14-within-run-repeats-are-not-an-error-bar) is about.
 
+**Correction, 2026-12-30.** The Q4_K_M arm also kept 464 MiB more of the target
+on the GPU than the Q8_0 arm at both lengths, so part of its lead may come from
+that rather than from the head ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
+
 ---
 
 ## What is settled, and what is not
@@ -1213,6 +1252,10 @@ beside it:
   thinking off, and the DFlash/MTP ranking flips (runs L, M)
 - speculation is not output-preserving on this build, against a determinism
   control that holds in every run (A11)
+
+**Correction, 2026-12-30.** Runs K and M compare arms whose targets were placed
+differently in memory, and the determinism control holds for one request at a
+time, not with several in flight ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 
 Not settled, and honestly out of reach here:
 
@@ -1469,6 +1512,9 @@ quantisation, parameters activated per proposed token, reuse of the target's
 hidden states, rollback behaviour, full-checkpoint policy and acceptance
 profile, and nothing here varies them one at a time.
 
+**Correction, 2026-12-30.** They also differ in how much of the target sat in host
+memory ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
+
 All three are separately loaded draft models: the harness passes `-md <GGUF>`
 for every one of them, and upstream describes MTP as a distinct model with its
 own context and KV cache even when it comes from the same file. An earlier
@@ -1530,6 +1576,12 @@ the plateau at four concurrent requests (+0.4 %) and collapses it at eight
 *cost* that fails to amortise
 ([run K](../v4_audit_2026_08_25/README.md#run-k--where-the-optimum-is-and-what-batching-does-to-it)).
 On this card, speculation pays for one stream at a time or not at all.
+
+**Correction, 2026-12-30.** At eight requests the DFlash arm had 4,455 MiB of the
+target in host memory against 503 for its baseline, and most of its drafted steps
+copied weights to the GPU; run K does not separate that from the draft cost. The
+reproducibility above is that of one request at a time and one placement
+([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 
 And the win belongs to the workload rather than to the method. Repeated with
 thinking verifiably off on all 250 requests, `n_max 2` falls from +21.1 % to

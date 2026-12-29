@@ -229,6 +229,7 @@ def twelve(root: Path) -> dict:
     return {"rows": out, "blocks": sum(r["blocks"] for r in out),
             "min_pct": min(changes), "max_pct": max(changes), "median_pct": st.median(changes),
             "baseline_range_pct": 100 * (max(bases) - min(bases)) / st.mean(bases),
+            "baseline_tok_s": [min(bases), max(bases)],
             "target_mib": list(sizes.pop())}
 
 
@@ -284,6 +285,12 @@ def first_eight_change(run: Path, name: str) -> float:
     return interval(logs)["change_pct"]
 
 
+def decode_change_at(run: Path, name: str) -> float:
+    """Decode-rate change over all ten requests of one concurrency run."""
+    records = arms(run, ("baseline", name))
+    return interval(block_logs(records[name], records["baseline"]))["change_pct"]
+
+
 def concurrency(root: Path) -> dict:
     rows = []
     for name, runs in CONCURRENCY:
@@ -292,6 +299,7 @@ def concurrency(root: Path) -> dict:
                               for level, dirname in runs.items()}}
         if name != "spec-draft-n8":
             row["first_eight_pct"] = first_eight_change(root / V4 / runs[4], name)
+            row["decode_all_pct"] = decode_change_at(root / V4 / runs[4], name)
         rows.append(row)
     return {"repeats": 3, "rows": rows}
 
@@ -310,6 +318,7 @@ def depth(root: Path) -> dict:
         require(all(len(records[a]) == 3 for a in ("baseline", *by_depth.values())),
                 f"{dirname}: not three repeats")
         out.append({"name": label, "run": dirname, "fit_target": m["fit_target"],
+                    "baseline_tok_s": rate(records["baseline"]),
                     "change_pct": {str(n): decode_change(records, arm)
                                    for n, arm in by_depth.items()}})
     return {"repeats": 3, "rows": out}
@@ -327,8 +336,38 @@ def other_prompts(root: Path) -> dict:
                      for a in ("spec-dflash-n2", "spec-mtp-n2")]}
 
 
+def texts_by_tag(run: Path, name: str) -> dict[str, tuple]:
+    """Each prompt's output tokens, the same in every repeat of one arm."""
+    out: dict[str, set] = {}
+    for record in arms(run, (name,))[name].values():
+        for row in record["rows"]:
+            out.setdefault(row["tag"], set()).add(tuple(row["tokens"]))
+    require(all(len(v) == 1 for v in out.values()), f"{run.name}: {name} repeats differ")
+    return {tag: v.pop() for tag, v in out.items()}
+
+
+def repeats_differ(run: Path, name: str) -> int:
+    """The prompts whose output differs between repeats of one arm."""
+    out: dict[str, set] = {}
+    for record in arms(run, (name,))[name].values():
+        for row in record["rows"]:
+            out.setdefault(row["tag"], set()).add(tuple(row["tokens"]))
+    return sum(len(v) > 1 for v in out.values())
+
+
+def footprint(run: Path, name: str) -> float:
+    """GPU memory the server held, from the snapshots around each arm-run, MiB."""
+    column = manifest(run)["gpu_fields"].split(",").index("memory.used")
+    values = {float(r["gpu_after"].split(", ")[column].split()[0])
+              - float(r["gpu_before"].split(", ")[column].split()[0])
+              for r in arms(run, (name,))[name].values()}
+    require(len(values) == 1, f"{run.name}: {name} footprint differs between repeats")
+    return values.pop()
+
+
 def memory(root: Path) -> dict:
-    """The target model's CUDA buffer behind each figure the page compares."""
+    """The target model's CUDA buffer behind each figure the page compares, and
+    what moving part of it to system memory does to the output."""
     held = placement_from_logs.recorded(root)
     o2_run = held[O2]
     require(all(o2_run[a] == o2_run["baseline"] for a in o2_run if a.startswith("ngram"))
@@ -342,12 +381,39 @@ def memory(root: Path) -> dict:
     for name, runs in CONCURRENCY:
         levels[name] = {str(level): [held[dirname]["baseline"], held[dirname][name]]
                         for level, dirname in runs.items()}
+    whole = max(v for arms_ in held.values() for v in arms_.values())
+    k1 = dict((label, run) for label, run, _ in DEPTH)["DFlash"]
+    require(held[k1]["baseline"] == whole and o2_run["baseline"] < whole,
+            "run K is not the whole target on the GPU, or O2 is")
+    on_gpu, moved = (texts_by_tag(root / V4 / run, "baseline") for run in (k1, O2))
+    require(set(on_gpu) == set(moved), "the two runs did not use the same prompts")
+    differ = sum(on_gpu[t] != moved[t] for t in on_gpu)
     external = {tuple(v) for v in levels["spec-draft-n8"].values()}
-    require(len(external) == 1 and len(set(next(iter(external)))) == 1
-            and all("999" in manifest(root / V4 / d)["common_args"]
+    require(external == {(whole, whole)}
+            and all({"999", "16384"} <= set(manifest(root / V4 / d)["common_args"])
                     for d in dict(CONCURRENCY)["spec-draft-n8"].values()),
             "the external model's concurrency runs did not keep every weight on the GPU")
-    return {"o2": o2_run, "depth": by_depth, "concurrency": levels}
+    w2 = {held[d][a] for d in W2_SESSIONS for a in ("spec-dflash-n2",)}
+    require(len(w2) == 1 and len({held[d]["spec-mtp-n2"] for d in W2_SESSIONS}) == 1,
+            "W2's sessions differ in their memory split")
+    # Drafted steps of 32 tokens or more copy weights held in host memory to
+    # the GPU: [such steps, all drafted steps, the largest].
+    steps = json.loads((root / placement_from_logs.RECORD).read_text(encoding="utf-8"))["steps"]
+    require({a for a, v in steps[O2].items() if v[0] and o2_run[a] < whole} == {"ngram-mod-n24"},
+            "the arms of O2 whose long steps copied weights changed")
+    runs = dict(CONCURRENCY)
+    dflash8 = steps[runs["spec-dflash-n4"][8]]["spec-dflash-n4"]
+    mtp8 = steps[runs["spec-mtp-n2"][8]]["spec-mtp-n2"]
+    require(2 * dflash8[0] > dflash8[1], "most DFlash steps at eight requests no longer copy")
+    require(mtp8[0] == 0, "an MTP step at eight requests copies weights")
+    require(all(repeats_differ(root / V4 / dirname, arm)
+                for name, by_level in CONCURRENCY for level, dirname in by_level.items()
+                if level > 1 for arm in ("baseline", name)),
+            "an arm repeated its text with several requests in flight")
+    return {"o2": o2_run, "depth": by_depth, "concurrency": levels, "whole": whole,
+            "long_at_eight": {"spec-dflash-n4": dflash8, "spec-mtp-n2": mtp8},
+            "w2": {a: held[W2_SESSIONS[0]][a] for a in ("spec-dflash-n2", "spec-mtp-n2")},
+            "output_differs": {"prompts": len(on_gpu), "differ": differ}}
 
 
 def predecessors(records: dict[str, dict[int, dict]]) -> dict[tuple[str, str], int]:
@@ -425,7 +491,9 @@ def placement(root: Path) -> dict:
                     "p_busy_pct": st.mean(busy(r, column) for r in fast.values()),
                     "e_busy_pct": st.mean(busy(r, column) for r in slow.values()),
                     **interval(block_logs(slow, fast))})
-    return {"run": RUN_Y, "blocks": 12, "rows": out}
+    footprints = {a: [footprint(root / V4 / O2, a), footprint(run, a)]
+                  for a in ("baseline", "spec-dflash-n2")}
+    return {"run": RUN_Y, "blocks": 12, "rows": out, "footprint_mib": footprints}
 
 
 @functools.lru_cache(maxsize=None)
@@ -475,21 +543,52 @@ def blocks(data: dict) -> dict[str, str]:
         f"thinking off and every reply forced to 300 tokens, they gave {pct(off['spec-dflash-n2']['change_pct'])} and",
         f"{pct(off['spec-mtp-n2']['change_pct'])}.",
         "",
-        "Each drafter needs GPU memory, and llama.cpp moved part of the target model to",
-        "system memory to make room, so these gains are what was left after that",
-        "([GPU memory](#gpu-memory)). With several requests at once they shrank or turned",
-        f"into losses: at eight requests, DFlash at depth 4 cut total throughput by {abs(c['spec-dflash-n4']['change_pct']['8']):.1f} %.",
+        "The drafters take GPU memory, and llama.cpp moved more of the target model to",
+        "system memory for them, so the figures above include that cost",
+        "([GPU memory](#gpu-memory)). With several requests at once the gains",
+        f"shrank or turned into losses: at eight requests, DFlash at depth 4 cut total throughput by {abs(c['spec-dflash-n4']['change_pct']['8']):.1f} %.",
         "DFlash at depths 6 and 8, and MTP at depth 8, were slower than no speculation",
         "([draft depth](#draft-depth)).",
     ))
 
+    whole = held["whole"]
+    k_run = next(r for r in data["depth"]["rows"] if r["name"] == "DFlash")
+    require(str(k_run["fit_target"]) == "2048" and k_run["baseline_tok_s"] > t["baseline_tok_s"][1],
+            "run K no longer decodes faster than the twelve runs")
+    changed = held["output_differs"]
+    require(changed["differ"] > 0, "moving weights to system memory no longer changes output")
     in_memory = "\n".join((
-        "| Setting, run O2 | Target model on the GPU |",
-        "|---|---:|",
-        f"| No speculation, and the n-gram methods | {mib(held['o2']['baseline'])} MiB |",
-        *(f"| {label} | {mib(held['o2'][arm])} MiB |" for label, arm in (
-            (NAMES["spec-dflash-n2"], "spec-dflash-n2"), (NAMES["spec-dflash-n4"], "spec-dflash-n4"),
-            ("External draft model", "spec-draft-n8"), (NAMES["spec-mtp-n2"], "spec-mtp-n2"))),
+        f"With all its weights on the GPU, the target model takes {mib(whole)} MiB there.",
+        "When llama.cpp's `--fit`, on by default, cannot keep its free-memory margin,",
+        "it moves some of the target's expert weights to system memory. The CPU",
+        "computes with them in a decode step of fewer than 32 tokens; a step of 32",
+        "or more copies them to the GPU first. Every log still reads",
+        "`offloaded 41/41 layers to GPU`; the size of the CUDA buffer shows the move.",
+        "A drafter takes more memory, so more of the target moved, and some had moved",
+        "even without one:",
+        "",
+        "| Setting, run O2 | Target on the GPU | Target in system memory |",
+        "|---|---:|---:|",
+        *(f"| {label} | {mib(held['o2'][arm])} MiB | {mib(whole - held['o2'][arm])} MiB |"
+          for label, arm in (("No speculation, and the n-gram methods", "baseline"),
+                             (NAMES["spec-dflash-n2"], "spec-dflash-n2"),
+                             (NAMES["spec-dflash-n4"], "spec-dflash-n4"),
+                             ("External draft model", "spec-draft-n8"),
+                             (NAMES["spec-mtp-n2"], "spec-mtp-n2"))),
+        "",
+        "For DFlash, llama.cpp could not estimate the drafter (its logs say so). The",
+        "extra move comes from the target's rollback buffer, which grows with draft",
+        "depth and which the estimate counts twice; the drafter loaded into the margin.",
+        "n-gram mod drafts up to 64 tokens at once. Its long steps copied the weights",
+        "in system memory to the GPU, which no decode step without speculation did,",
+        "so in its row below the two sides computed those weights in different places.",
+        "",
+        "Where the weights sit changes the text as well as the speed. With one",
+        "request at a time each run repeated its own text exactly, but without",
+        "speculation run K, with the whole target on the GPU, and run O2 produced",
+        f"different text on {changed['differ']} of the {changed['prompts']} prompts. Run K (a 2,048 MiB margin instead of 3,072) also decoded faster",
+        f"without speculation: {k_run['baseline_tok_s']:.1f} tokens per second, against {t['baseline_tok_s'][0]:.1f} to",
+        f"{t['baseline_tok_s'][1]:.1f} in the twelve runs at 3,072 MiB below.",
     ))
 
     table = ["| Setting | tok/s | Change | 95 % interval | Accepted, server count | Accepted, drafter count |",
@@ -555,20 +654,29 @@ def blocks(data: dict) -> dict[str, str]:
     at = {a: held["concurrency"][a] for a in ("spec-dflash-n4", "spec-mtp-n2")}
     require(all(v["4"] == v["1"] for v in at.values()), "the split changed from one request to four")
     require(all(v["8"][1] < v["4"][1] for v in at.values()), "no further move at eight")
+    require(all(c[a]["decode_all_pct"] < 0 and c[a]["first_eight_pct"] < c[a]["decode_all_pct"]
+                for a in ("spec-dflash-n4", "spec-mtp-n2")),
+            "four requests no longer decode slower with speculation")
     conc += [
         "",
-        "At four requests the batch of ten ends with only two running, which helps the",
-        "speculative settings. The first eight requests, which had four in flight for",
-        f"nearly all of their time, decoded {abs(c['spec-dflash-n4']['first_eight_pct']):.1f} % slower with DFlash and",
-        f"{abs(c['spec-mtp-n2']['first_eight_pct']):.1f} % slower with MTP than without speculation.",
+        "Measured as decode speed, DFlash and MTP were already slower than no",
+        f"speculation at four requests: {pct(c['spec-dflash-n4']['decode_all_pct'])} and {pct(c['spec-mtp-n2']['decode_all_pct'])} over all ten requests, and",
+        f"{pct(c['spec-dflash-n4']['first_eight_pct'])} and {pct(c['spec-mtp-n2']['first_eight_pct'])} over the first eight, which ran with four in flight",
+        "for nearly their whole time. The batch of ten ends with only two running.",
         "",
         "At eight requests DFlash and MTP had less of the target model on the GPU than at",
         f"four: {mib(at['spec-dflash-n4']['8'][1])} MiB against {mib(at['spec-dflash-n4']['4'][1])} for DFlash, and "
         f"{mib(at['spec-mtp-n2']['8'][1])} against {mib(at['spec-mtp-n2']['4'][1])}",
         "for MTP. Without speculation the target also lost room there, but less:",
         f"{mib(at['spec-dflash-n4']['4'][0] - at['spec-dflash-n4']['8'][0])} MiB in the DFlash run and "
-        f"{mib(at['spec-mtp-n2']['4'][0] - at['spec-mtp-n2']['8'][0])} in the MTP run. The external draft model ran",
-        f"without `--fit` and had {mib(held['concurrency']['spec-draft-n8']['1'][1])} MiB at every level.",
+        f"{mib(at['spec-mtp-n2']['4'][0] - at['spec-mtp-n2']['8'][0])} in the MTP run. Of DFlash's {held['long_at_eight']['spec-dflash-n4'][1]} drafted",
+        f"steps there, {held['long_at_eight']['spec-dflash-n4'][0]} carried 32 tokens or more and copied the weights in system",
+        f"memory to the GPU; no MTP step carried more than {held['long_at_eight']['spec-mtp-n2'][2]}. The external draft",
+        f"model ran with `-ngl 999` and `-c 16384`, which kept all {mib(whole)} MiB on the",
+        "GPU at every level.",
+        "",
+        "With several requests in flight no arm wrote the same text in all three",
+        "repeats, the arm without speculation included.",
     ]
 
     thinking = ["| Setting | Thinking on, run O2 | Off, 300 tokens forced, run W2 | Off, natural stop, run W2 |",
@@ -577,23 +685,39 @@ def blocks(data: dict) -> dict[str, str]:
         thinking.append("| {} | {} | {} | {} |".format(
             NAMES[name], pct(o[name]["change_pct"]), pct(off[name]["change_pct"]),
             pct(off[name]["free_pct"])))
-    spread_points = t["max_pct"] - t["min_pct"]
-    require(all(abs(table_[a] - table_[b]) < spread_points
-                for a, b in (("spec-dflash-n2", "spec-mtp-n2"),)
-                for table_ in ({n: o[n]["change_pct"] for n in (a, b)},
-                               {n: off[n]["change_pct"] for n in (a, b)},
-                               {n: off[n]["free_pct"] for n in (a, b)})),
-            "DFlash and MTP differ by more than the run-to-run spread")
+    order = [(o["spec-dflash-n2"]["change_pct"], o["spec-mtp-n2"]["change_pct"]),
+             (off["spec-dflash-n2"]["change_pct"], off["spec-mtp-n2"]["change_pct"]),
+             (off["spec-dflash-n2"]["free_pct"], off["spec-mtp-n2"]["free_pct"])]
+    more = held["o2"]["spec-dflash-n2"] - held["o2"]["spec-mtp-n2"]
+    require(order[0][0] > order[0][1] and all(a < b for a, b in order[1:]) and more > 0,
+            "DFlash and MTP no longer change places, or MTP no longer keeps more on the host")
+    require(all(held["w2"][a] == held["o2"][a] for a in ("spec-dflash-n2", "spec-mtp-n2")),
+            "W2's memory split is not O2's")
+    thinking += [
+        "",
+        "Each column is compared with no speculation from its own run. Which of DFlash",
+        "and MTP comes first changes between the columns, and MTP kept more of the",
+        f"target in system memory, {mib(more)} MiB more than DFlash at depth 2, so these runs",
+        "do not rank the two.",
+    ]
 
     moved = y["spec-dflash-n2"], y["baseline"]
     require(abs(moved[1]["e_busy_pct"] - moved[1]["p_busy_pct"]) < 5,
             "utilisation without speculation moved more than the page says")
+    used = data["placement"]["footprint_mib"]
+    require(used["baseline"][1] <= used["baseline"][0] and used["spec-dflash-n2"][1] == used["spec-dflash-n2"][0],
+            "run Y kept more of the target on the GPU than run O2")
     place = "\n".join((
         "In September, on the same host (an i9-13900K), moving `llama-server` from the",
         f"performance cores to the efficiency cores slowed decoding by {abs(y['spec-dflash-n2']['change_pct']):.2f} %",
         f"with DFlash and {abs(y['baseline']['change_pct']):.2f} % without (run Y, {data['placement']['blocks']} blocks, same output on both",
         f"sets of cores). With DFlash the GPU's utilisation fell from {moved[0]['p_busy_pct']:.0f} % to {moved[0]['e_busy_pct']:.0f} %;",
         f"without speculation it barely moved, from {moved[1]['p_busy_pct']:.0f} % to {moved[1]['e_busy_pct']:.0f} %.",
+        "",
+        "Run Y used the same 3,072 MiB margin as run O2. Its memory use shows that",
+        "neither arm, with DFlash or without, held more of the target on the GPU than in",
+        "O2, so the CPU had part of the model to compute. Its server logs are not",
+        "published.",
     ))
 
     return {"headline": headline, "memory": in_memory, "o2-table": "\n".join(table),

@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:description>Drawn from docs/readme/figure_data.json, sha256 e844eab7952841e9590b0883deb7d1daae96f09d4bfeb0e1a95a21b9620a74d8</dc:description>
+    <dc:description>Drawn from docs/readme/figure_data.json, sha256 5428894740d3d8443a2fee8401a8b035cea7973388f3ff3a5ad4506a2217933e</dc:description>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>

@@ -11221,21 +11221,109 @@ class TheFrontPageIsRebuiltFromTheRecords(unittest.TestCase):
 
     def test_a_log_that_is_not_the_attested_one_is_refused(self):
         p = _analysis("placement_from_logs")
-        first = p.arm_logs(self.ROOT, p.RUNS[0])
-        name = first[sorted(first)[0]][0]
-        with tempfile.TemporaryDirectory() as t:
-            (Path(t) / name).parent.mkdir(parents=True)
-            (Path(t) / name).write_text("I load_tensors: offloaded 41/41 layers to GPU\n"
-                                        "I load_tensors:  CUDA0 model buffer size = 1.00 MiB\n",
-                                        encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, "not the log the manifest holds"):
-                p.read_log(Path(t), name, p.attested(self.ROOT))
+        name = next(iter(p.arm_logs(self.ROOT, p.runs_in(self.ROOT)[0]).values()))[0]
+        with self.assertRaisesRegex(ValueError, "not the log the manifest holds"):
+            p.check_log(name, b"I load_tensors:  CUDA0 model buffer size = 1.00 MiB\n",
+                        p.attested(self.ROOT))
+
+    def test_the_rollback_buffer_and_the_estimate_are_the_targets(self):
+        p = _analysis("placement_from_logs")
+        log = ("I load_tensors: offloaded 41/41 layers to GPU\n"
+               "I load_tensors:        CUDA0 model buffer size =     0.00 MiB\n"
+               "I llama_memory_recurrent:      CUDA0 RS buffer size =   251.25 MiB\n"
+               "I load_tensors: offloaded 41/41 layers to GPU\n"
+               "I load_tensors:        CUDA0 model buffer size = 18697.74 MiB\n"
+               "I llama_memory_recurrent:      CUDA0 RS buffer size =   753.75 MiB\n"
+               "I |   - CUDA0 (RTX 3090)   | 24115 = 23769 + (1460 =  1372 +      16 +      72) + -1115 |\n"
+               "I |   - CUDA0 (RTX 3090)   | 24115 = 23015 + (21738 = 20798 +     838 +     100) + -20638 |\n")
+        self.assertEqual(p.rollback_mib(log), 753.75)
+        self.assertEqual(p.estimate_mib(log), (23015, 838))
 
     def test_a_request_that_ran_alone_is_not_counted_as_full(self):
         m = _analysis("readme_frontpage")
         rows = [{"t_start": 0.0, "t_end": 10.0}, {"t_start": 0.0, "t_end": 5.0}]
         self.assertEqual(m.busy_share(rows, rows[0], 2), 0.5)
         self.assertEqual(m.busy_share(rows, rows[1], 2), 1.0)
+
+
+class ErrataA20SaysWhatTheRecordSays(unittest.TestCase):
+    """A20 states how much of the target each arm kept in host memory and what
+    follows from it. `analysis/placement_effects.py` derives its figures and
+    refuses a record that no longer bears out what it says of every run."""
+
+    ROOT = Path(__file__).resolve().parents[1]
+
+    def record(self):
+        p = _analysis("placement_from_logs")
+        return json.loads((self.ROOT / p.RECORD).read_text(encoding="utf-8"))
+
+    def test_the_committed_entry_matches_the_records(self):
+        _analysis("placement_effects").main(["--check"])
+
+    def test_a_changed_figure_in_the_entry_is_found(self):
+        e = _analysis("placement_effects")
+        before, entry = (self.ROOT / "ERRATA.md").read_text(encoding="utf-8").split("### A20.", 1)
+        missing = e.check(before + "### A20." + entry.replace("1,426 MiB", "1,427 MiB", 1), self.ROOT)
+        self.assertEqual(missing, ["MTP had 1,426 MiB more of the target in host memory than DFlash"])
+
+    def test_an_arm_placed_like_its_baseline_is_refused(self):
+        e, record = _analysis("placement_effects"), self.record()
+        run = record["runs"]["matrix_O2_latin_20260826_153711"]
+        run["spec-mtp-n2"] = run["baseline"]
+        with self.assertRaisesRegex(ValueError, "did not keep more in host memory"):
+            e.premises(self.ROOT, record)
+
+    def test_an_ngram_mod_arm_whose_steps_never_copied_is_refused(self):
+        e, record = _analysis("placement_effects"), self.record()
+        record["steps"]["matrix_O2_latin_20260826_153711"]["ngram-mod-n24"][0] = 0
+        with self.assertRaisesRegex(ValueError, "copied weights"):
+            e.premises(self.ROOT, record)
+
+    def test_drafted_steps_sum_the_slots_of_one_step_and_no_more(self):
+        p = _analysis("placement_from_logs")
+        line = ("{} D slot handle_last_: id  {} | task {} | generate_draft: id=1, "
+                "#tokens=9, #draft={}, pos_next=9")
+        text = "\n".join((
+            line.format("0.10.000.000", 3, 0, 4),
+            line.format("0.10.000.200", 2, 1, 4),
+            line.format("0.10.000.400", 3, 0, 4),
+            line.format("0.10.100.000", 2, 1, 7),
+        ))
+        self.assertEqual(p.drafted_steps(text), [10, 5, 8])
+
+    def test_runs_in_flight_do_not_repeat_their_text(self):
+        f = _analysis("readme_frontpage")
+        data = self.ROOT / "v4_audit_2026_08_25" / "data"
+        self.assertEqual(f.repeats_differ(data / "matrix_K1_sweep_20260826_025615", "baseline"), 0)
+        self.assertEqual(f.repeats_differ(data / "matrix_K_conc8_20260826_025615", "baseline"), 8)
+
+    def test_runs_at_one_margin_that_differ_are_refused(self):
+        e, p = _analysis("placement_effects"), _analysis("placement_from_logs")
+        held = p.recorded(self.ROOT)
+        held["matrix_O3_latin_20260826_203251"]["spec-dflash-n2"] -= 176
+        with self.assertRaisesRegex(ValueError, "runs at one margin differ"):
+            e.listing(self.ROOT, held)
+
+    def test_an_estimate_that_does_not_count_the_rollback_twice_is_refused(self):
+        e, record = _analysis("placement_effects"), self.record()
+        estimates = record["estimate"]["matrix_O2_latin_20260826_153711"]
+        estimates["spec-dflash-n2"][0] = estimates["baseline"][0]
+        with self.assertRaisesRegex(ValueError, "twice"):
+            e.premises(self.ROOT, record)
+
+    def test_the_claims_job_and_the_gate_run_it(self):
+        wf = (self.ROOT / ".github" / "workflows" / "audit.yml").read_text(encoding="utf-8")
+        self.assertIn("run: python analysis/placement_effects.py --check\n", wf)
+        gate = (self.ROOT / "bench" / "ci_faithful.sh").read_text(encoding="utf-8")
+        self.assertIn("python3 analysis/placement_effects.py --check\n", gate)
+
+    def test_the_evidence_job_rebuilds_the_record_from_the_archives(self):
+        wf = (self.ROOT / ".github" / "workflows" / "evidence.yml").read_text(encoding="utf-8")
+        step = ("python analysis/placement_from_logs.py "
+                "--logs evidence/raw_logs*.tar.zst --check\n")
+        self.assertIn(step, wf)
+        self.assertLess(wf.index(step), wf.index("rm -rf /tmp/oob"),
+                        "the fourth tranche is deleted before the record is checked")
 
 
 class LayerAsReadingHasTestsOfItsOwn(unittest.TestCase):

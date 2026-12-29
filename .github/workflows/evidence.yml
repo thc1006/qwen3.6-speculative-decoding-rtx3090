@@ -57,6 +57,9 @@ on:
       - analysis/past_threshold_fit.py
       - analysis/table_coverage.py
       - analysis/thermal_report.py
+      # the placement record ERRATA A20 and the front page are derived from
+      - analysis/placement_from_logs.py
+      - docs/readme/placement.json
       - .github/workflows/evidence.yml
       - v4_audit_2026_08_25/EVIDENCE_MANIFEST.sha256
       # the archive step greps each digest in the audit README as well as the
@@ -172,6 +175,16 @@ jobs:
             exit 1
           }
           echo "$got archives, each against a digest this file records"
+
+      - name: the placement record says what the logs say
+        # docs/readme/placement.json holds each arm's placement and its long
+        # drafted steps, read from the server logs; ERRATA A20 and the front
+        # page are derived from it. Streamed from the archives, before the step
+        # below deletes the fourth tranche.
+        run: |
+          set -euo pipefail
+          sudo apt-get -qq update && sudo apt-get -qq install -y zstd
+          python analysis/placement_from_logs.py --logs evidence/raw_logs*.tar.zst --check
 
       - name: unpack, and check every file against the manifest
         run: |

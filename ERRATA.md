@@ -44,6 +44,7 @@ experiment's stated treatment · **E** is a theory error · **F** is metadata.
   - [A17. The thinking-off comparisons are not comparisons of the same amount of work](#a17-the-thinking-off-comparisons-are-not-comparisons-of-the-same-amount-of-work)
   - [A18. Run C's spread claim excluded five arms without saying so](#a18-run-cs-spread-claim-excluded-five-arms-without-saying-so)
   - [A19. How much of what this repository publishes would notice if it were wrong](#a19-how-much-of-what-this-repository-publishes-would-notice-if-it-were-wrong)
+  - [A20. `--fit` kept a different amount of the target model in host memory for different arms](#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)
 - [B — statistics that were reported incorrectly](#b--statistics-that-were-reported-incorrectly)
   - [B1. mean tok/s was the request-mean only; pooled throughput is materially worse](#b1-mean-toks-was-the-request-mean-only-pooled-throughput-is-materially-worse)
   - [B2. The ± column was across-prompt spread, not repeated-run uncertainty](#b2-the--column-was-across-prompt-spread-not-repeated-run-uncertainty)
@@ -847,6 +848,14 @@ It also explains an observation v3 recorded without a cause: "outputs were not
 token-identical between conditions" was listed there as a limitation of that
 run (D4). It is a property of speculation on this build, and it reproduces.
 
+**Correction, 2026-12-30.** The DFlash arms in run J's table held part of the
+target in host memory and their baseline did not, and placement changes the
+output by itself; the K1 and L rows above mix the two causes the same way. Run
+J's external draft arm, placed like its baseline, still differed on every
+request. The determinism above is that of one request at a time: with four or
+eight requests in flight, the arm without speculation did not repeat itself
+(runs I2, K and M2) ([A20](#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
+
 ---
 
 ### A12. What the checkpoint path costs, measured with timers in the source
@@ -1512,6 +1521,11 @@ same as one this platform lacks; the second addendum below records reading it.
 > and a barrier over split work is set by its slowest thread: one costs what eight do.
 > The entry is not retracted and nothing above it is withdrawn; what changes is
 > that "nothing recorded distinguishes them" has a named, measured quantity now.
+>
+> **Correction, 2026-12-30.** Not every layer of the target sits on the card. At
+> this margin part of it was in host memory, 2,101 MiB of it for this arm, and the
+> CPU computes what is there, so the threads do have arithmetic while decoding
+> ([A20](#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 >
 > The figures are in `v5_pinning_2026_09_26/`, a round of its own: the
 > run-directory count under this archive is pinned in a file bound to the `v4.2`
@@ -2229,7 +2243,7 @@ tables happen to reach, which is the only reason the figure moved. The prose
 half of this repository is, to a first approximation, unchecked.
 
 **And that census counts decimals only.** In the same prose, on the same lines,
-sit **2 657** whole numbers, **359** of which are not a string literal in the
+sit **2 866** whole numbers, **388** of which are not a string literal in the
 checker either. They are reported beside the decimals rather than folded into
 them, because the probe below sampled the decimal population and the rate it
 publishes is about that population; widening what a measured rate refers to,
@@ -2579,6 +2593,131 @@ deleted fails. The numbers above are reproduced by `python
 analysis/table_coverage.py --probe`, `--probe --covered` and `--prose --probe`.
 
 ---
+
+---
+
+### A20. `--fit` kept a different amount of the target model in host memory for different arms
+
+Found on 2026-12-30. From run J on, except I2 and N, the server ran without
+`-ngl 999`, so llama.cpp's `--fit` chose where the weights went, keeping
+1,024 MiB (J), 2,048 MiB (K and L) or 3,072 MiB (M to W2, and run Y) of GPU
+memory free. It was turned on because the DFlash drafter would not load with
+`-ngl` pinned ([BENCHMARK_ENV](BENCHMARK_ENV.md)). When it cannot keep the
+margin, it places expert tensors of the target, `blk.N.ffn_*_exps`, and a few
+MiB of the router and shared experts, in host memory. The server still logs
+`offloaded 41/41 layers to GPU`, and this repository read that line as the whole
+target being on the card. It was not.
+
+Target model in host memory, in MiB of its 20,799:
+
+- 1,024 MiB margin (J): none without speculation or with the external draft
+  model, 1,173 with DFlash at depth 4, 3,063 at 8 and 7,067 at 16.
+- 2,048 (K and L): none without speculation, 709 with the external draft model,
+  1,001 with DFlash at depth 2 and 2,101 at depth 4. At eight requests (K): 503
+  without speculation and 4,455 with DFlash.
+- 3,072 (M to W2): 1,001 without speculation, 1,784 with the external draft
+  model, 2,101 with DFlash at depth 2 and 3,063 at depth 4, 3,527 with MTP at
+  depth 2. At eight requests (M2): 1,465 without speculation and 4,919 with MTP.
+
+Every run at one margin and number of requests kept the same amounts, except
+that with the Q4_K_M MTP head (M4, and half of Q) the MTP arm kept 3,063 at depth
+2. At four requests the amounts are those at one. The sizes come from the server
+logs, each checked against the evidence manifest by
+`analysis/placement_from_logs.py`, and are recorded in
+`docs/readme/placement.json`. `analysis/placement_effects.py --check` derives the
+figures in this entry from that record and the request records.
+
+**Why the arms differ.** `--fit` sizes each server from its own estimate, and a
+server with a drafter needs more. The drafter takes memory, and for DFlash and
+MTP the target's rollback buffer grows with the draft depth: 251 MiB without
+speculation, 754 MiB at draft depth 2 and 1,256 MiB at depth 4. The estimate
+counts that buffer twice, in the memory already taken when it reads what is free
+and again in the context, so each MiB of growth costs the target two. For DFlash
+the drafter was not estimated at all: every DFlash log says `failed to measure
+the memory of the extra model, fitting without it`, so the drafter loaded into
+the margin, and the extra host share comes from the rollback buffer.
+
+**The CPU computes what stays in host memory, except in long steps.** llama.cpp
+copies a host-resident expert to the GPU for a step only when the step carries at
+least 32 tokens (`ggml_backend_cuda_device_offload_op` and
+`GGML_OP_OFFLOAD_MIN_BATCH`, at `3737e4137`). Decoding one request, with or
+without a short draft, stays below that, so at the 3,072 MiB margin even the arm
+without speculation computed part of the target on the CPU. Among the arms with
+part of the target in host memory, two had longer steps: `ngram-mod-n24`, whose
+64-token drafts made steps of up to 65 tokens (81 of its 171 drafted steps in O2
+and as many in O3, 27 of 57 in O), and DFlash at depth 4 with eight requests in
+flight (549 of 936 drafted steps, up to 40). In those steps the host experts were
+copied to the GPU, which no decode step without speculation did.
+
+**The output changes with the placement.** Without speculation, one request at a
+time, on one build and the same ten prompts with thinking on, the runs with the
+whole target on the GPU (J, K1, L, I2 and N: 17 arm-runs) produced one set of
+outputs, and the runs at 3,072 MiB (16 runs, 62 arm-runs) produced another. Each
+set repeated itself exactly, and the two differ on 6 of the 10 prompts. C, E and
+H, which pinned `-ngl 999` too, gave the first set. Run Y's arm without
+speculation held 172 MiB less GPU memory than O2's, about the size of one expert
+tensor, and produced a third set. Its server logs are not published, so where its
+weights were is not known. With four or eight requests in flight (I2, K and M2)
+no arm repeated itself; without speculation, 4 to 10 of the 10 prompts differ
+between the three repeats.
+
+**What this changes.**
+
+- From run J on, every DFlash, MTP and external draft arm kept more of the target
+  in host memory than its baseline, except the external draft arms of J and I2.
+  Its change in speed includes the effect of that difference. No run from J on
+  holds the placement fixed for DFlash or MTP, so how much of any gain or loss is
+  due to it is not known.
+- Run J says its arms had one placement policy and that both loaded 41/41 target
+  layers. The policy was one; the placement was not. At draft depth 4 the DFlash
+  arm had 1,173 MiB of the target in host memory and its baseline none. That
+  works against DFlash, so it does not explain the gain, but the gain at equal
+  placement was not measured. The comparison that closed D4 carries the same
+  difference.
+- The depth sweeps of J, K and M1 moved more of the target at each deeper draft,
+  so the turn from gain to loss at long drafts is not separated from that move.
+- MTP against DFlash, runs M to W2: at depth 2 MTP had 1,426 MiB more of the
+  target in host memory than DFlash.
+- The Q4_K_M and Q8_0 MTP heads (M4 and Q): at depths 2 and 4 the Q4_K_M arm had
+  464 MiB more of the target on the GPU, so part of its lead may come from that.
+- Concurrency (K and M2): at eight requests every arm had more of the target in
+  host memory than at one, the baseline included. DFlash's long steps there
+  copied host experts to the GPU; MTP's carried at most 24 tokens, so the CPU
+  computed its share. DFlash's collapse at eight requests, and how the two
+  methods compare under load, include these differences as well as the draft work.
+- `ngram-mod` (O, O2 and O3) was placed like its baseline, but its long steps
+  computed the host experts on the GPU. Run C, with the whole target on the GPU,
+  measured the same settings at −7 %, against −11 % in O2; the two runs differ in
+  more than placement.
+- [A11](#a11-speculative-decoding-is-not-output-preserving-on-this-build-and-the-engine-is-deterministic-enough-to-prove-it):
+  speculation still changes the output when both arms compute the same way. The
+  external draft arms of J and I2 differ from no speculation on all 60 requests,
+  and the other n-gram arms on 228 of 600. Where a speculative arm was placed
+  unlike its baseline, or copied host experts where the baseline did not, its
+  count mixes causes. A11's determinism control ran one request at a time and
+  compared runs with the same placement; it holds under those two conditions.
+- A12: the 71 s excess of the external draft arm in run T is against a baseline
+  that had 783 MiB less of the target in host memory, so part of what is not
+  attributed may be CPU work on experts. The timed checkpoint calls are not
+  affected.
+- A16: the addendum of 2026-09-30 says every target and drafter layer sits on the
+  card. Not all the target's weights do. T and T3 placed the target alike, so
+  placement does not by itself account for their step, but in both the DFlash arm
+  had 2,101 MiB of the target computed by the CPU.
+- The run Y plan and report, plans S and Z and `analysis/plan_siblings_power.py`
+  state the same premise. What run Y moved to the efficiency cores includes
+  arithmetic on the target, and plan S's reasoning has to be redone before it is
+  run.
+
+**What stands.** The rates and outputs as recorded; the same output for the same
+placement, one request at a time; the n-gram arms other than `ngram-mod`, which
+were placed like their baseline and copied no host weights; and the external draft
+model's loss, which run I2 shows at −72 % with the whole target on the GPU. v1 to
+v3 pinned `-ngl 999`, so none of this bears on what they measured.
+
+Separating speculation from placement takes a run that places the target the same
+way in every arm: `-ngl 999` where every arm fits, or one `--override-tensor`
+list for all of them, with `--no-op-offload` if any step reaches 32 tokens.
 
 ---
 
@@ -3018,6 +3157,11 @@ So v3's number was not merely unattributable, it pointed the wrong way about
 the method. What v3 measured at n_max 4 was a binary change, and what it read
 as a DFlash penalty is, on one binary, the largest speedup in this repository.
 See [`v4_audit_2026_08_25/README.md`](v4_audit_2026_08_25/README.md#run-j--the-first-configuration-that-is-actually-faster).
+
+**Correction, 2026-12-30.** At `--spec-draft-n-max 4` the DFlash arm also held
+1,173 MiB of the target in host memory and the baseline none, so that gain
+compares two placements as well as two methods
+([A20](#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 
 Note also that `BENCHMARK_ENV.md` recorded `llama-cli --version` as
 `8889 (bcb5eeb64) -- inherited from master at fork point`, while the run logs

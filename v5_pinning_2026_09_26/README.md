@@ -110,6 +110,12 @@ what this run displaced was the MAIN thread's work. And a barrier over staticall
 split work takes its slowest thread's time, so displacing one thread would cost
 what displacing eight does, with nothing linear in between.
 
+**Correction, 2026-12-30.** Not every layer of the target is on the card. Run Y
+used `--fit-target 3072`, at which part of the target's expert weights stay in
+host memory and the CPU computes them, in both settings (read from their memory
+use; the server logs are not published). What the run displaced includes that
+arithmetic ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
+
 Every published run before this one passed no thread count and no affinity, and
 this one passed both. Left to itself llama.cpp chooses
 `n_threads = 8` of the thirty-two logical processors, which is its count of

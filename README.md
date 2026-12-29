@@ -39,6 +39,10 @@
 > table below, are unaffected by the second: 5770 requests recorded
 > `thinking_suppressed` false and every one of them ran to the 300-token cap, as
 > did the 134 in runs A and B, which predate the per-request field.
+> **Added 2026-12-30:** the arms in that table also placed the target model
+> differently. From run J on, an arm with a drafter kept more of the target in
+> host memory than its baseline, run J's external draft arm excepted
+> ([ERRATA A20](ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 >
 > The audit **retracted this repository's headline mechanism.** Earlier versions
 > reported "100 % draft acceptance yet slower, therefore MoE expert-loading
@@ -173,6 +177,14 @@ are the opposite: they draft on a sixth to a fifth of tokens, 0.17 and 0.19 per
 token generated, and have almost all of it rejected, which is what a 10–19 %
 loss is made of.
 
+**Correction, 2026-12-30.** The arms in this table did not place the target
+alike. Without speculation 1,001 MiB of it was in host memory; `spec-dflash-n2`
+had 2,101 MiB there, `spec-dflash-n4` 3,063, `spec-mtp-n2` 3,527 and the external
+draft arms 1,784, and each of their changes includes that difference.
+`ngram-mod-n24` was placed like the baseline, but its 64-token drafts made steps
+that copied host weights to the GPU, so its loss cannot be put down to rejected
+drafts alone ([ERRATA A20](ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
+
 ![One row per configuration, ordered by throughput: the change against no speculation drawn as an interval with a tick at the estimate, all on one scale, and the drafter named beside each row. The purpose-built draft heads sit above the baseline and the general-purpose draft model far below it. The ticks above the top row are the same arm measured again and again across one day](analysis/plot_head_to_head.png)
 
 ## Reproduction
@@ -259,6 +271,7 @@ done
 # runs J / K / L / M - speculation methods. -fit on is REQUIRED: the BF16
 # drafters only load with -ngl unset, and it is applied to every arm including
 # the baseline so placement policy never differs between an arm and its control.
+# The placement itself does differ: see ERRATA A20.
 BENCH_FIT=on BENCH_CTX=8192 BENCH_FIT_TARGET=2048 BENCH_REPEATS=3 \
 MODEL_DFLASH=.../qwen36-dflash-master.gguf \
 BENCH_ARMS=baseline,spec-dflash-n1,spec-dflash-n2,spec-dflash-n4,spec-dflash-n8 \

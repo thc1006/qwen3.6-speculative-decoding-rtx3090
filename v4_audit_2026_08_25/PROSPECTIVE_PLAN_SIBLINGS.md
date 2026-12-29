@@ -1,5 +1,11 @@
 # Plan S: what shares a core with the main thread
 
+**Correction, 2026-12-30.** The argument below starts from every target and
+drafter layer being on the card. At the 3,072 MiB margin part of the target is
+in host memory and the CPU computes it, so the threads have arithmetic to do while
+decoding ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)). The reasoning has to be redone before
+this plan is run.
+
 **One item in the last section is still open, and it is not a blocker.** It is
 the first, and only its second half: the seventy eight runs already committed will
 never carry the two threadpool parameters, which is a permanent fact about the

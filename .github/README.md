@@ -28,34 +28,54 @@ On twenty other prompts, DFlash gave +20.4 % and MTP +21.0 %. With
 thinking off and every reply forced to 300 tokens, they gave +18.4 % and
 +20.9 %.
 
-Each drafter needs GPU memory, and llama.cpp moved part of the target model to
-system memory to make room, so these gains are what was left after that
-([GPU memory](#gpu-memory)). With several requests at once they shrank or turned
-into losses: at eight requests, DFlash at depth 4 cut total throughput by 74.1 %.
+The drafters take GPU memory, and llama.cpp moved more of the target model to
+system memory for them, so the figures above include that cost
+([GPU memory](#gpu-memory)). With several requests at once the gains
+shrank or turned into losses: at eight requests, DFlash at depth 4 cut total throughput by 74.1 %.
 DFlash at depths 6 and 8, and MTP at depth 8, were slower than no speculation
 ([draft depth](#draft-depth)).
 <!-- END:headline -->
 
 ## GPU memory
 
-A drafter needs GPU memory of its own. Except for the external model's
-concurrency runs, the runs here used llama.cpp's `--fit`, which made room by
-moving some of the target model's expert weights to system memory. Every log
-still reads `offloaded 41/41 layers to GPU`; the size of the CUDA buffer shows
-the move.
-
 <!-- BEGIN:memory -->
-| Setting, run O2 | Target model on the GPU |
-|---|---:|
-| No speculation, and the n-gram methods | 19,798 MiB |
-| DFlash, depth 2 | 18,698 MiB |
-| DFlash, depth 4 | 17,736 MiB |
-| External draft model | 19,015 MiB |
-| MTP, depth 2 | 17,272 MiB |
+With all its weights on the GPU, the target model takes 20,799 MiB there.
+When llama.cpp's `--fit`, on by default, cannot keep its free-memory margin,
+it moves some of the target's expert weights to system memory. The CPU
+computes with them in a decode step of fewer than 32 tokens; a step of 32
+or more copies them to the GPU first. Every log still reads
+`offloaded 41/41 layers to GPU`; the size of the CUDA buffer shows the move.
+A drafter takes more memory, so more of the target moved, and some had moved
+even without one:
+
+| Setting, run O2 | Target on the GPU | Target in system memory |
+|---|---:|---:|
+| No speculation, and the n-gram methods | 19,798 MiB | 1,001 MiB |
+| DFlash, depth 2 | 18,698 MiB | 2,101 MiB |
+| DFlash, depth 4 | 17,736 MiB | 3,063 MiB |
+| External draft model | 19,015 MiB | 1,784 MiB |
+| MTP, depth 2 | 17,272 MiB | 3,527 MiB |
+
+For DFlash, llama.cpp could not estimate the drafter (its logs say so). The
+extra move comes from the target's rollback buffer, which grows with draft
+depth and which the estimate counts twice; the drafter loaded into the margin.
+n-gram mod drafts up to 64 tokens at once. Its long steps copied the weights
+in system memory to the GPU, which no decode step without speculation did,
+so in its row below the two sides computed those weights in different places.
+
+Where the weights sit changes the text as well as the speed. With one
+request at a time each run repeated its own text exactly, but without
+speculation run K, with the whole target on the GPU, and run O2 produced
+different text on 6 of the 10 prompts. Run K (a 2,048 MiB margin instead of 3,072) also decoded faster
+without speculation: 123.3 tokens per second, against 115.7 to
+117.3 in the twelve runs at 3,072 MiB below.
 <!-- END:memory -->
 
-So the drafter figures on this page, apart from the external model's concurrency
-column, include the cost of that move. The runs do not measure how large it is.
+So every DFlash, MTP and external draft figure from the August runs compares two
+different placements, except the external model's concurrency column. No run here holds the placement fixed
+for DFlash or MTP. The external model's loss does not depend on the move: in that
+column the whole target was on the GPU in every arm.
+[ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms) says which other results this touches.
 
 ## One request at a time
 
@@ -125,9 +145,9 @@ without speculation. These are rates on reasoning text.
 Change in decode speed against no speculation in the same run, one request at a
 time, three repeats: run K for DFlash, run M1 for MTP. The two used different
 `--fit-target` margins (2048 and 3072), so compare within a drafter rather than
-between them. Past a short depth, longer drafts did worse, and each step also left
-less of the target model on the GPU, so these runs do not show how much of the
-loss comes from the longer draft. M1's depth-4 MTP result did not replicate
+between them. Past a short depth, longer drafts did worse, and each deeper draft
+also left less of the target model on the GPU, so these runs do not show how much
+of the loss comes from the longer draft. M1's depth-4 MTP result did not replicate
 ([ERRATA A14](../ERRATA.md#a14-within-run-repeats-are-not-an-error-bar)), so it is
 left out.
 
@@ -166,16 +186,22 @@ and an interval from one run, like those in the table above, does not cover it.
 | 4 | −82.5 % | +0.4 % | +3.4 % |
 | 8 | −84.4 % | −74.1 % | −7.6 % |
 
-At four requests the batch of ten ends with only two running, which helps the
-speculative settings. The first eight requests, which had four in flight for
-nearly all of their time, decoded 14.7 % slower with DFlash and
-11.5 % slower with MTP than without speculation.
+Measured as decode speed, DFlash and MTP were already slower than no
+speculation at four requests: −9.9 % and −4.7 % over all ten requests, and
+−14.7 % and −11.5 % over the first eight, which ran with four in flight
+for nearly their whole time. The batch of ten ends with only two running.
 
 At eight requests DFlash and MTP had less of the target model on the GPU than at
 four: 16,344 MiB against 18,698 for DFlash, and 15,880 against 17,272
 for MTP. Without speculation the target also lost room there, but less:
-503 MiB in the DFlash run and 464 in the MTP run. The external draft model ran
-without `--fit` and had 20,799 MiB at every level.
+503 MiB in the DFlash run and 464 in the MTP run. Of DFlash's 936 drafted
+steps there, 549 carried 32 tokens or more and copied the weights in system
+memory to the GPU; no MTP step carried more than 24. The external draft
+model ran with `-ngl 999` and `-c 16384`, which kept all 20,799 MiB on the
+GPU at every level.
+
+With several requests in flight no arm wrote the same text in all three
+repeats, the arm without speculation included.
 <!-- END:concurrency -->
 
 Change in total throughput (output tokens over wall-clock time) against no
@@ -186,18 +212,19 @@ of two. DFlash at depth 2 was not measured with concurrent requests.
 
 [Run K](../v4_audit_2026_08_25/README.md#batching-destroys-it) reads the DFlash
 loss as draft work that is not shared between requests. Its eight-request figure
-also carries the memory move above, which that run did not separate.
+also carries the memory move above, which that run did not separate
+([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 
 ## Thinking off
 
 With thinking off, replies end on their own at different lengths, and decode
 speed depends on length
 ([ERRATA A17](../ERRATA.md#a17-the-thinking-off-comparisons-are-not-comparisons-of-the-same-amount-of-work)).
-So run W2, on 30 and 31 August, ran each setting twice: left to stop, and with the
-end-of-sequence token ignored so that every reply was 300 tokens. Forcing a reply
-past its end is not how the model is used; it makes the settings produce the same
-number of tokens. W2's schedule balanced where each setting ran and which one ran
-before it, over twelve sessions.
+So run W2, on 30 and 31 August, ran each setting in two forms: left to stop, and
+with the end-of-sequence token ignored so that every reply was 300 tokens. Forcing
+a reply past its end is not how the model is used; it makes the settings produce
+the same number of tokens. W2's schedule balanced where in a session each setting
+ran and which one ran before it, over twelve sessions.
 
 <!-- BEGIN:thinking-off -->
 | Setting | Thinking on, run O2 | Off, 300 tokens forced, run W2 | Off, natural stop, run W2 |
@@ -206,11 +233,12 @@ before it, over twelve sessions.
 | MTP, depth 2 | +22.7 % | +20.9 % | +11.3 % |
 | DFlash, depth 4 | +19.2 % | +10.4 % | −1.8 % |
 | External draft, depth 8 | −73.3 % | −70.4 % | −76.7 % |
-<!-- END:thinking-off -->
 
-Each column is compared with no speculation from its own run. Which of DFlash and
-MTP comes first changes between the columns, and the gaps are smaller than the
-DFlash gain varied across the twelve runs, so these runs do not rank the two.
+Each column is compared with no speculation from its own run. Which of DFlash
+and MTP comes first changes between the columns, and MTP kept more of the
+target in system memory, 1,426 MiB more than DFlash at depth 2, so these runs
+do not rank the two.
+<!-- END:thinking-off -->
 
 ## CPU placement
 
@@ -220,6 +248,11 @@ performance cores to the efficiency cores slowed decoding by 14.42 %
 with DFlash and 14.73 % without (run Y, 12 blocks, same output on both
 sets of cores). With DFlash the GPU's utilisation fell from 75 % to 56 %;
 without speculation it barely moved, from 67 % to 65 %.
+
+Run Y used the same 3,072 MiB margin as run O2. Its memory use shows that
+neither arm, with DFlash or without, held more of the target on the GPU than in
+O2, so the CPU had part of the model to compute. Its server logs are not
+published.
 <!-- END:placement -->
 
 <a href="../docs/readme/figures/placement.svg">
@@ -232,7 +265,9 @@ without speculation it barely moved, from 67 % to 65 %.
 </a>
 
 The [run Y report](../v5_pinning_2026_09_26/README.md) attributes the slowdown to
-host work on the processor. From the ratio of the two core clocks, that work is
+host work on the processor, and took every layer to be on the card. With part of
+the target on the CPU, that work includes the model's own arithmetic
+([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)). From the ratio of the two core clocks, it is
 [between about a half and three fifths](../v4_audit_2026_08_25/PROSPECTIVE_PLAN_Y_CORE_PINNING.md)
 of each token's time, which is an inference rather than a measurement. Whether
 processor placement explains the spread across the twelve runs is not
@@ -253,6 +288,8 @@ front page is the [root README](../README.md).
   short prompts.
 - Speculative runs can produce different text from runs without speculation
   ([ERRATA A11](../ERRATA.md#a11-speculative-decoding-is-not-output-preserving-on-this-build-and-the-engine-is-deterministic-enough-to-prove-it)).
+  Where the target's weights sit changes the text too ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)),
+  and with several requests at once it differs between repeats of one setting.
   Equal token counts do not mean equal answers.
 - Decode speed leaves out prompt processing and queueing. Only the concurrency
   table uses wall-clock time.
@@ -274,9 +311,11 @@ python3 analysis/readme_frontpage.py --check   # the tables and figures here
 python3 analysis/verify_claims.py               # the audit documents; needs the full history
 ```
 
-The GPU memory figures come from the server logs. Unpack `raw_logs.tar.zst` from
-the [raw evidence release](https://github.com/thc1006/qwen3.6-speculative-decoding-rtx3090/releases/tag/raw-evidence-2026-08-27)
-and run `python3 analysis/placement_from_logs.py --logs <directory> --check`.
+The GPU memory figures come from the server logs. Download the four
+`raw_logs*.tar.zst` archives from the
+[raw evidence release](https://github.com/thc1006/qwen3.6-speculative-decoding-rtx3090/releases/tag/raw-evidence-2026-08-27)
+and run `python3 analysis/placement_from_logs.py --logs raw_logs*.tar.zst --check`,
+which needs `zstd`.
 
 To run the measurements again, each run's `manifest.json` records its server
 flags, [retest_runner.py](../bench/retest_runner.py) is the harness, and
