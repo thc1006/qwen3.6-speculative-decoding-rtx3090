@@ -266,6 +266,11 @@ jobs:
         # run found plan X still quoting run Y's log-ratio defect, corrected in
         # the two documents that carry the table and missed in the third.
         run: python analysis/figure_registry.py --strict
+      - name: the front page says what the records say
+        # .github/README.md is the page GitHub shows. Each measured figure on it
+        # sits in a block rebuilt from the arm-runs, and each of its figures
+        # records the data it was drawn from.
+        run: python analysis/readme_frontpage.py --check
       - name: plan Z's premises and design table are what the committed data says
         # A pre-registration that quotes the recorded state on both sides of A16's
         # step, and the reason run T4's trace cannot be attributed to an arm-run,

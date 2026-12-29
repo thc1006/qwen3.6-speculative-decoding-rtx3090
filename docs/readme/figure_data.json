@@ -1,0 +1,301 @@
+{
+ "o2": {
+  "run": "matrix_O2_latin_20260826_153711",
+  "blocks": 9,
+  "requests": 810,
+  "rows": [
+   {
+    "arm": "spec-dflash-n2",
+    "tok_s": 146.16309769494353,
+    "change_pct": 26.30451745833422,
+    "ci95_pct": [
+     25.5136832907123,
+     27.100334498454824
+    ],
+    "drafted": 21969,
+    "accepted": 15894,
+    "generated": 27000
+   },
+   {
+    "arm": "spec-mtp-n2",
+    "tok_s": 141.94780792550023,
+    "change_pct": 22.661483083867186,
+    "ci95_pct": [
+     22.048687571664725,
+     23.277355387367006
+    ],
+    "drafted": 20916,
+    "accepted": 16398,
+    "generated": 27000
+   },
+   {
+    "arm": "spec-dflash-n4",
+    "tok_s": 137.9160148474865,
+    "change_pct": 19.178225019725396,
+    "ci95_pct": [
+     18.503846247939997,
+     19.856441529628448
+    ],
+    "drafted": 33489,
+    "accepted": 18477,
+    "generated": 27000
+   },
+   {
+    "arm": "baseline",
+    "tok_s": 115.72127775920404,
+    "change_pct": 0.0,
+    "ci95_pct": [
+     0.0,
+     0.0
+    ],
+    "drafted": 0,
+    "accepted": 0,
+    "generated": 27000
+   },
+   {
+    "arm": "ngram-map-k4v-m8",
+    "tok_s": 115.38578156997184,
+    "change_pct": -0.29106416863888146,
+    "ci95_pct": [
+     -0.6207102992260594,
+     0.039675414837105565
+    ],
+    "drafted": 216,
+    "accepted": 108,
+    "generated": 27000
+   },
+   {
+    "arm": "ngram-mod-n24",
+    "tok_s": 103.05978784570118,
+    "change_pct": -10.942450178908995,
+    "ci95_pct": [
+     -11.376538859005919,
+     -10.506235278737137
+    ],
+    "drafted": 5184,
+    "accepted": 261,
+    "generated": 27000
+   },
+   {
+    "arm": "ngram-cache",
+    "tok_s": 93.73342806010429,
+    "change_pct": -19.00204435611203,
+    "ci95_pct": [
+     -19.45446471388021,
+     -18.547082775178644
+    ],
+    "drafted": 4698,
+    "accepted": 243,
+    "generated": 27000
+   },
+   {
+    "arm": "spec-draft-n8",
+    "tok_s": 30.85301927178085,
+    "change_pct": -73.33899613084583,
+    "ci95_pct": [
+     -73.47170924625321,
+     -73.20561909135965
+    ],
+    "drafted": 50112,
+    "accepted": 14805,
+    "generated": 27000
+   },
+   {
+    "arm": "spec-draft-n1",
+    "tok_s": 29.156315679662928,
+    "change_pct": -74.80516697211928,
+    "ci95_pct": [
+     -74.9243475506977,
+     -74.68541994725044
+    ],
+    "drafted": 13410,
+    "accepted": 9342,
+    "generated": 27000
+   }
+  ]
+ },
+ "twelve": {
+  "rows": [
+   {
+    "tag": "M1",
+    "run": "matrix_M1_20260826_075816",
+    "blocks": 3,
+    "timed_build": false,
+    "change_pct": 26.70312372969179
+   },
+   {
+    "tag": "O",
+    "run": "matrix_O_headtohead_20260826_081806",
+    "blocks": 3,
+    "timed_build": false,
+    "change_pct": 24.613869887082316
+   },
+   {
+    "tag": "O2",
+    "run": "matrix_O2_latin_20260826_153711",
+    "blocks": 9,
+    "timed_build": false,
+    "change_pct": 26.306156071905495
+   },
+   {
+    "tag": "T",
+    "run": "matrix_T_timers_20260826_182639",
+    "blocks": 4,
+    "timed_build": true,
+    "change_pct": 25.910360514333462
+   },
+   {
+    "tag": "T3",
+    "run": "matrix_T3_timers_20260826_203251",
+    "blocks": 3,
+    "timed_build": true,
+    "change_pct": 20.678371071877997
+   },
+   {
+    "tag": "O3",
+    "run": "matrix_O3_latin_20260826_203251",
+    "blocks": 9,
+    "timed_build": false,
+    "change_pct": 23.443417645756593
+   },
+   {
+    "tag": "U1",
+    "run": "matrix_U1_dflashvar_20260826_210153",
+    "blocks": 2,
+    "timed_build": false,
+    "change_pct": 22.33882846638369
+   },
+   {
+    "tag": "U2",
+    "run": "matrix_U2_dflashvar_20260826_210153",
+    "blocks": 2,
+    "timed_build": false,
+    "change_pct": 24.172720994761377
+   },
+   {
+    "tag": "U3",
+    "run": "matrix_U3_dflashvar_20260826_210153",
+    "blocks": 2,
+    "timed_build": false,
+    "change_pct": 17.295274295610064
+   },
+   {
+    "tag": "U4",
+    "run": "matrix_U4_dflashvar_20260826_210153",
+    "blocks": 2,
+    "timed_build": false,
+    "change_pct": 19.881713558857506
+   },
+   {
+    "tag": "U5",
+    "run": "matrix_U5_dflashvar_20260826_210153",
+    "blocks": 2,
+    "timed_build": false,
+    "change_pct": 25.618396709355974
+   },
+   {
+    "tag": "U6",
+    "run": "matrix_U6_dflashvar_20260826_210153",
+    "blocks": 2,
+    "timed_build": false,
+    "change_pct": 24.31568231675294
+   }
+  ],
+  "blocks": 43,
+  "min_pct": 17.295274295610064,
+  "max_pct": 26.70312372969179,
+  "baseline_cv_pct": 0.42403484941172237
+ },
+ "concurrency": {
+  "rows": [
+   {
+    "arm": "spec-draft-n8",
+    "change_pct": {
+     "1": -72.08006259398462,
+     "4": -82.48046783275001,
+     "8": -84.4077428110779
+    }
+   },
+   {
+    "arm": "spec-dflash-n4",
+    "change_pct": {
+     "1": 17.335554592457324,
+     "4": 0.41547163320205804,
+     "8": -74.14944443777524
+    }
+   },
+   {
+    "arm": "spec-mtp-n2",
+    "change_pct": {
+     "1": 18.626149374120438,
+     "4": 3.444562889260938,
+     "8": -7.5763501952684
+    }
+   }
+  ],
+  "repeats": 3
+ },
+ "thinking_off": {
+  "sessions": 12,
+  "rows": [
+   {
+    "arm": "spec-dflash-n2",
+    "change_pct": 18.382037724779096,
+    "ci95_pct": [
+     17.975067830877673,
+     18.790411512720055
+    ]
+   },
+   {
+    "arm": "spec-mtp-n2",
+    "change_pct": 20.869753838757436,
+    "ci95_pct": [
+     20.727925001556706,
+     21.011749293739943
+    ]
+   },
+   {
+    "arm": "spec-dflash-n4",
+    "change_pct": 10.369887490826182,
+    "ci95_pct": [
+     10.286703148809863,
+     10.453134575082128
+    ]
+   },
+   {
+    "arm": "spec-draft-n8",
+    "change_pct": -70.37630147670765,
+    "ci95_pct": [
+     -70.39908409406429,
+     -70.3535013244999
+    ]
+   }
+  ]
+ },
+ "placement": {
+  "run": "matrix_Y_pinning_20260926_131110",
+  "blocks": 12,
+  "rows": [
+   {
+    "arm": "spec-dflash-n2",
+    "p_tok_s": 140.32702601437992,
+    "e_tok_s": 120.06800354522505,
+    "change_pct": -14.420138775149022,
+    "ci95_pct": [
+     -15.548588329796024,
+     -13.276610746712198
+    ]
+   },
+   {
+    "arm": "baseline",
+    "p_tok_s": 114.66411486782984,
+    "e_tok_s": 97.76291114350991,
+    "change_pct": -14.73354173595135,
+    "ci95_pct": [
+     -15.427992014302664,
+     -14.033389083959062
+    ]
+   }
+  ]
+ }
+}

@@ -1162,6 +1162,31 @@ MUTATIONS = [
      '    return sorted(table_coverage.EXCLUDED)[:4]',
      'tests.test_harness_invariants.EveryProseFigureOutsideTheCensusIsAccountedFor.'
      'test_the_tree_is_clean_and_the_scope_is_the_census_exclusions'),
+    # --- the front page -------------------------------------------------------
+    ('the front page check stops comparing its blocks',
+     'analysis/readme_frontpage.py',
+     '        if len(hits) != 1 or hits[0][2] != body + "\\n":\n',
+     '        if False:\n',
+     'tests.test_harness_invariants.TheFrontPageIsRebuiltFromTheRecords.'
+     'test_a_changed_figure_on_the_page_fails_the_check'),
+    ('a front page picture drawn from other data is accepted',
+     'analysis/readme_frontpage.py',
+     '        elif digest not in path.read_text(encoding="utf-8"):\n',
+     '        elif False:\n',
+     'tests.test_harness_invariants.TheFrontPageIsRebuiltFromTheRecords.'
+     'test_a_figure_drawn_from_other_data_fails'),
+    ('the claims job stops checking the front page',
+     '.github/workflows/audit.yml',
+     '        run: python analysis/readme_frontpage.py --check\n',
+     '',
+     'tests.test_harness_invariants.TheFrontPageIsRebuiltFromTheRecords.'
+     'test_the_claims_job_and_the_gate_run_it'),
+    ('the gate stops checking the front page',
+     'bench/ci_faithful.sh',
+     'run readme_frontpage -- python3 analysis/readme_frontpage.py --check\n',
+     '',
+     'tests.test_harness_invariants.TheFrontPageIsRebuiltFromTheRecords.'
+     'test_the_claims_job_and_the_gate_run_it'),
     ('the claims job stops running the registry',
      '.github/workflows/audit.yml',
      '        run: python analysis/figure_registry.py --strict\n',

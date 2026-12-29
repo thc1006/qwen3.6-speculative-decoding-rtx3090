@@ -11155,6 +11155,46 @@ class EachDerivationChecksWhatItReports(unittest.TestCase):
         self.assertTrue(any("hours for 6 blocks" in b for b in bad), bad)
 
 
+class TheFrontPageIsRebuiltFromTheRecords(unittest.TestCase):
+    """`.github/README.md` is the page GitHub shows. `analysis/readme_frontpage.py`
+    rebuilds its figures from the arm-runs and checks what its pictures were
+    drawn from."""
+
+    ROOT = Path(__file__).resolve().parents[1]
+
+    def test_the_committed_page_matches_the_records(self):
+        _analysis("readme_frontpage").main(["--check"])
+
+    def test_a_changed_figure_on_the_page_fails_the_check(self):
+        m = _analysis("readme_frontpage")
+        wrong = m.read_page(self.ROOT).replace("+26.3 %", "+26.4 %", 1)
+        real = m.read_page
+        try:
+            m.read_page = lambda root: wrong
+            with self.assertRaises(SystemExit) as caught:
+                m.main(["--check"])
+        finally:
+            m.read_page = real
+        self.assertIn("block headline differs", str(caught.exception))
+
+    def test_a_figure_drawn_from_other_data_fails(self):
+        m = _analysis("readme_frontpage")
+        text = m.read_page(self.ROOT)
+        with tempfile.TemporaryDirectory() as t:
+            shutil.copytree(self.ROOT / "docs" / "readme", Path(t) / "docs" / "readme")
+            self.assertEqual(m.check_figure_files(Path(t), text), [])
+            data = Path(t) / m.DATA
+            data.write_text(data.read_text(encoding="utf-8") + " ", encoding="utf-8")
+            bad = m.check_figure_files(Path(t), text)
+        self.assertTrue(bad and all("not drawn from the current" in b for b in bad), bad)
+
+    def test_the_claims_job_and_the_gate_run_it(self):
+        wf = (self.ROOT / ".github" / "workflows" / "audit.yml").read_text(encoding="utf-8")
+        self.assertIn("run: python analysis/readme_frontpage.py --check\n", wf)
+        gate = (self.ROOT / "bench" / "ci_faithful.sh").read_text(encoding="utf-8")
+        self.assertIn("python3 analysis/readme_frontpage.py --check\n", gate)
+
+
 class LayerAsReadingHasTestsOfItsOwn(unittest.TestCase):
     """`analysis/layer_a_slope.py` had none, in the unit job or the mutations.
 
