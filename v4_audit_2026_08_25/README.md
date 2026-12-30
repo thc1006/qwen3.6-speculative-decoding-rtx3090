@@ -923,7 +923,7 @@ pooled decode rate. The flip is not an artefact of that. On pooled rates both
 ways it is the same: +26.7 % against +22.1 % with thinking on, +8.5 % against
 +11.4 % with it off.
 
-The ranking **flips**: with thinking on DFlash leads, with it off MTP does. MTP
+The ranking **flips**: with thinking on DFlash leads, with it off MTP does. The two arms were placed differently, so this does not rank them ([A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)). MTP
 keeps more of its acceptance when the text stops being planning prose, which is
 what a head trained on the target's own hidden states should do.
 
@@ -1262,10 +1262,10 @@ beside it:
   control that holds in every run (A11)
 
 **Correction, 2026-12-30.** Runs K, L, M and O compare arms whose targets were placed
-differently in memory, so DFlash's loss of its lead at eight requests and run O's factor of
-five include that difference, and K, L and M do not rank DFlash against MTP across runs.
-The determinism control holds for one request at a time, not with several in flight
-([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
+differently in memory, so DFlash's loss of its lead and MTP's partial loss at eight requests,
+and run O's factor of five, include that difference. K, L and M do not rank DFlash against
+MTP, within a run or across runs, thinking on or off. The determinism control holds with one
+request in flight only ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 
 Not settled, and honestly out of reach here:
 

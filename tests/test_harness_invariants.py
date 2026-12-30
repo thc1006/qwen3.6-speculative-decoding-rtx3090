@@ -1929,6 +1929,8 @@ class EveryPublishedFixIsStillHere(unittest.TestCase):
          "flags are counted over loaded samples"),
         ("bench/convert_dflash.sh", "Only now is the conversion a success",
          "the drafter is promoted after the load check"),
+        ("bench/convert_dflash.sh", 'mkdir -p "$LOG_DIR"',
+         "the log directory exists before the load check writes there"),
         ("bench/collect_evidence.sh", "nothing to archive",
          "an empty archive is refused"),
         ("analysis/plot_v4_runs.py", "if not CHECK", "--check is read-only"),
@@ -8711,6 +8713,20 @@ class RunYsTableMustBeDerivedFromItsData(unittest.TestCase):
         import rederive_run_y
         return rederive_run_y
 
+    def test_the_trace_stretches_a_document_states_are_the_ones_counted(self):
+        m = self._mod()
+        doc, read = m.ROOT / m.DOCS[0], Path.read_text
+        said = " ".join(read(doc, encoding="utf-8").split())
+        self.assertEqual(m.check_trace(m.DOCS[0]), [])
+        for right, wrong in (("48 stretches", "47 stretches"), ("2,000 MiB in use", "200 MiB in use")):
+            self.assertEqual(said.count(right), 1, right)
+
+            def changed(path, *args, **kwargs):
+                return said.replace(right, wrong) if path == doc else read(path, *args, **kwargs)
+
+            with mock.patch.object(Path, "read_text", changed):
+                self.assertEqual(len(m.check_trace(m.DOCS[0])), 1, wrong)
+
     def test_utilisation_falls_in_both_arms_over_the_trace(self):
         m = self._mod()
         med = m.trace_utilisation()
@@ -11217,6 +11233,29 @@ class TheFrontPageIsRebuiltFromTheRecords(unittest.TestCase):
                 self.assertRaises(SystemExit) as caught:
             m.main(["--check"])
         self.assertIn("methods.svg is not described as", str(caught.exception))
+
+    def test_a_picture_that_is_not_as_written_is_refused(self):
+        m = _analysis("readme_frontpage")
+        real = m.read_page(self.ROOT)
+        alts = m.alt_texts(m.compute())
+        self.assertEqual(m.bad_pictures(real, alts), [])
+        to = f"../{m.FIGURES}/methods"
+        phone, link = f'srcset="{to}_narrow.svg"', f'<a href="{to}.svg">'
+        for right, wrong in (
+                (phone, f'srcset="../{m.FIGURES}/placement_narrow.svg"'),
+                (phone, f'srcset="{to}.svg"'),
+                (phone, f'srcset="{to[3:]}_narrow.svg"'),
+                (link, f'<a href="{to}.svg" target="_blank">'),
+                (link, f'<a href="../{m.FIGURES}/placement.svg">')):
+            self.assertEqual(real.count(right), 1, right)
+            self.assertTrue(m.bad_pictures(real.replace(right, wrong), alts), wrong)
+        self.assertTrue(m.bad_pictures(real + m.picture("methods", alts["methods"]), alts))
+        self.assertEqual(len(m.bad_pictures(real + f'<img src="{to}.svg">', alts)), 1)
+        wrong = real.replace(phone, f'srcset="{to}_dark.svg"')
+        with mock.patch.object(m, "read_page", lambda root: wrong), \
+                self.assertRaises(SystemExit) as caught:
+            m.main(["--check"])
+        self.assertIn("the picture of methods is not as it has to be", str(caught.exception))
 
     def test_a_methods_description_the_data_no_longer_bears_out_is_refused(self):
         m = _analysis("readme_frontpage")

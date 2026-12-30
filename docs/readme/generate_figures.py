@@ -202,13 +202,13 @@ def placement(theme_name: str, narrow: bool):
     t = THEMES[theme_name]
     rows = DATA["placement"]["rows"]
     if narrow:
-        fig = canvas(t, (3.75, 3.5), "Server on performance or\nefficiency cores, run Y",
+        fig = canvas(t, (3.75, 4.0), "Server on performance or\nefficiency cores, run Y",
                      "i9-13900K host, one RTX 3090")
-        ax = axes(fig, t, (0.06, 0.20, 0.88, 0.44))
+        ax = axes(fig, t, (0.06, 0.30, 0.88, 0.385))
     else:
-        fig = canvas(t, (8.38, 2.9), "Server on performance or efficiency cores, run Y",
+        fig = canvas(t, (8.38, 3.07), "Server on performance or efficiency cores, run Y",
                      "i9-13900K host, one RTX 3090, twelve blocks")
-        ax = axes(fig, t, (0.17, 0.23, 0.79, 0.44))
+        ax = axes(fig, t, (0.17, 0.273, 0.79, 0.416))
     ax.set_xlim(0, 160)
     ax.set_xticks([0, 40, 80, 120, 160])
     ax.set_ylim(-0.6, 1.7)
@@ -232,9 +232,14 @@ def placement(theme_name: str, narrow: bool):
     handles = [Line2D([], [], marker="o", linestyle="", color=t["blue"], label="performance cores"),
                Line2D([], [], marker="o", linestyle="", color=t["orange"], label="efficiency cores")]
     fig.legend(handles=handles, loc="lower left",
-               bbox_to_anchor=(0.02, 0.66 if narrow else 0.68), ncol=2, frameon=False,
+               bbox_to_anchor=(0.02, 0.70 if narrow else 0.70), ncol=2, frameon=False,
                fontsize=8, labelcolor=t["muted"], handletextpad=0.3, columnspacing=1.0)
-    footer(fig, t, "Decode speed in tokens per second, averaged over the blocks.", 0.08)
+    # Both arms had part of the target in host memory, by their memory use.
+    footer(fig, t, "Decode speed in tokens per second, averaged over the blocks.\n"
+                   "By memory use, the CPU computed part of the target in both arms."
+           if not narrow else
+           "Decode speed in tokens per second,\naveraged over the blocks. By memory\n"
+           "use, the CPU computed part of the\ntarget in both arms.", 0.08)
     save(fig, "placement", theme_name, narrow)
 
 

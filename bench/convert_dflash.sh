@@ -27,6 +27,7 @@
 #   TARGET_META  directory holding the TARGET model's tokenizer + config
 #   OUT_GGUF     where to write the converted drafter
 #   TARGET_GGUF  target model, used only for the post-conversion load check
+#   LOG_DIR      where the two logs go (default ~/bench, made if absent)
 
 set -uo pipefail
 
@@ -51,6 +52,8 @@ git -C "$LLAMA_REPO" rev-parse --git-dir >/dev/null 2>&1 \
 [ -f "$DFLASH_SRC/config.json" ]          || die "no HF drafter at $DFLASH_SRC"
 [ -f "$TARGET_META/config.json" ]         || die "no target metadata at $TARGET_META"
 [ -f "$LLAMA_REPO/convert_hf_to_gguf.py" ] || die "converter missing in $LLAMA_REPO"
+# without it the load check cannot write its log, and the drafter is thrown away
+mkdir -p "$LOG_DIR" || die "cannot make the log directory $LOG_DIR"
 
 if pgrep -f 'retest_runner.py|llama-server' >/dev/null 2>&1; then
     die "a benchmark or server is running on this host; CPU contention would bias it"

@@ -835,6 +835,38 @@ def check_figure_files(root: Path, text: str) -> list[str]:
     return bad
 
 
+def picture(name: str, alt: str) -> str:
+    """One figure on the page: a link to it, and the file each screen is shown."""
+    to = f"../{FIGURES}/{name}"
+    wide_dark = "(prefers-color-scheme: dark)"
+    narrow = "(max-width: 600px)"
+    return "\n".join((
+        f'<a href="{to}.svg">',
+        "<picture>",
+        f'  <source media="{wide_dark} and {narrow}" srcset="{to}_narrow_dark.svg">',
+        f'  <source media="{narrow}" srcset="{to}_narrow.svg">',
+        f'  <source media="{wide_dark}" srcset="{to}_dark.svg">',
+        f'  <img src="{to}.svg" width="838" alt="{alt}">',
+        "</picture>",
+        "</a>",
+    ))
+
+
+def bad_pictures(text: str, alts: dict[str, str]) -> list[str]:
+    """Each figure is on the page once, as `picture` writes it, and nothing else
+    on the page points at a figure. A check of the `<img>` alone passes a page
+    that shows a phone some other file, or none."""
+    out = []
+    for name, alt in alts.items():
+        block = picture(name, alt)
+        if text.count(block) != 1:
+            out.append(f"{PAGE}: the picture of {name} is not as it has to be")
+        text = text.replace(block, "")
+    if f"{FIGURES}/" in text or "<picture" in text:
+        out.append(f"{PAGE}: a figure or a picture outside those blocks")
+    return out
+
+
 def serialise(data: dict) -> str:
     return json.dumps(data, indent=1, ensure_ascii=False) + "\n"
 
@@ -858,6 +890,7 @@ def main(argv: list[str] | None = None) -> None:
     bad = check_page(text, blocks(data))
     bad += [f"{PAGE}: {name}.svg is not described as: {alt}" for name, alt in alt_texts(data).items()
             if not re.search(rf'<img src="\.\./{FIGURES}/{name}\.svg"[^>]* alt="{re.escape(alt)}"', text)]
+    bad += bad_pictures(text, alt_texts(data))
     if not (ROOT / DATA).is_file() or (ROOT / DATA).read_text(encoding="utf-8") != serialise(data):
         bad.append(f"{DATA} differs from the records")
     else:

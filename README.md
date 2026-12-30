@@ -248,41 +248,41 @@ speculates; the runner's `BENCH_FLAVOR` switch handles both spellings.
 
 ### Reproducing the 2026-08-26 runs
 
-Every setting below is recorded in the corresponding `manifest.json`, so this
+Every setting below but `BENCH_ORDER` is in the corresponding `manifest.json`, so this
 recipe is checkable against the committed data rather than trusted.
 
 ```bash
-git clone https://github.com/ggml-org/llama.cpp.git && cd llama.cpp
-git checkout 3737e41370da1830a44c663f9929a0f27591ffa6      # the audit binary
-cmake -S . -B build -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=86 && cmake --build build -j
+git clone https://github.com/ggml-org/llama.cpp.git ../llama.cpp   # beside this repository, not in it
+git -C ../llama.cpp checkout 3737e41370da1830a44c663f9929a0f27591ffa6      # the audit binary
+cmake -S ../llama.cpp -B ../llama.cpp/build -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=86 && cmake --build ../llama.cpp/build -j
 
-export LLAMA_SERVER_BIN=$PWD/build/bin/llama-server
+export LLAMA_SERVER_BIN=$PWD/../llama.cpp/build/bin/llama-server
 export MODEL_TARGET=.../Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf
 export MODEL_DRAFT=.../Qwen3.5-0.8B-Q4_K_M.gguf
 export BENCH_FLAVOR=master BENCH_GPU=0 BENCH_MAX_TOKENS=300
 
-# run I - concurrency. Client requests in flight are read back from timestamps;
-# --parallel alone allocates slots that an unmodified client never uses.
+# run I - concurrency. Client requests in flight are read back from timestamps; --parallel alone
+# allocates slots an unmodified client never uses. For its two arms cyclic is August's order.
 for C in 1 4 8; do
-  BENCH_CONCURRENCY=$C BENCH_REPEATS=3 BENCH_THINK=on \
+  BENCH_CONCURRENCY=$C BENCH_REPEATS=3 BENCH_THINK=on BENCH_ORDER=cyclic \
   BENCH_ARMS=baseline,spec-draft-n8 BENCH_OUT=out/I_conc$C python bench/retest_runner.py
 done
 
-# runs J / K / L / M - speculation methods. -fit on is REQUIRED: the BF16
-# drafters only load with -ngl unset, and it is applied to every arm including
-# the baseline so placement policy never differs between an arm and its control.
-# The placement itself does differ: see ERRATA A20.
-BENCH_FIT=on BENCH_CTX=8192 BENCH_FIT_TARGET=2048 BENCH_REPEATS=3 \
+# run K1, one of J to M (J used a 1024 MiB margin and -c 16384, M 3072). cyclic rotates the arms
+# where August reversed them on the second repeat. -fit on is REQUIRED: the BF16 drafters only
+# load with -ngl unset, and the baseline gets it too, so placement policy never differs between
+# an arm and its control. The placement itself does differ: see ERRATA A20.
+BENCH_FIT=on BENCH_CTX=8192 BENCH_FIT_TARGET=2048 BENCH_REPEATS=3 BENCH_ORDER=cyclic \
 MODEL_DFLASH=.../qwen36-dflash-master.gguf \
-BENCH_ARMS=baseline,spec-dflash-n1,spec-dflash-n2,spec-dflash-n4,spec-dflash-n8 \
+BENCH_ARMS=baseline,spec-dflash-n1,spec-dflash-n2,spec-dflash-n3,spec-dflash-n4,spec-dflash-n6,spec-dflash-n8 \
 BENCH_OUT=out/K1 python bench/retest_runner.py
 ```
 
 The two drafters that are not off-the-shelf downloads:
 
 ```bash
-# DFlash - the archived v3 GGUF lacks `target_layers` and master rejects it
-bash bench/convert_dflash.sh
+# DFlash - the archived v3 GGUF lacks `target_layers` and master rejects it. Inputs: the script's header
+LLAMA_REPO=$PWD/../llama.cpp TARGET_GGUF="$MODEL_TARGET" bash bench/convert_dflash.sh
 
 # MTP - export the target's own multi-token-prediction head as a drafter.
 # Stock llama.cpp: `supports_mtp_export` is already True for this architecture
@@ -290,11 +290,11 @@ bash bench/convert_dflash.sh
 # exists only because conversion/base.py's AWQ guard dispatches on config.json's
 # quant_method rather than on the tensors being exported, and every tensor in
 # the --mtp export set is unquantised. The script verifies that and refuses if
-# it is ever untrue.
+# it is ever untrue. Which AWQ checkpoint it read (MTP_SRC) is not recorded here.
 python bench/stage_mtp_source.py
-python convert_hf_to_gguf.py ~/models/qwen36-mtp-src --mtp --outtype bf16 \
-       --outfile qwen36-mtp-bf16.gguf
-./build/bin/llama-quantize qwen36-mtp-bf16.gguf qwen36-mtp-q8_0.gguf Q8_0
+python ../llama.cpp/convert_hf_to_gguf.py ~/models/qwen36-mtp-src --mtp --outtype bf16 \
+       --outfile ~/models/qwen36-mtp-bf16.gguf
+../llama.cpp/build/bin/llama-quantize ~/models/qwen36-mtp-bf16.gguf ~/models/qwen36-mtp-q8_0.gguf Q8_0
 ```
 
 Then check the numbers against the documents:

@@ -334,9 +334,11 @@ def check_trace(doc: str) -> list[str]:
     med = trace_utilisation()
     if not all(med[fast] > med[slow] for fast, slow in CONTRASTS):
         return [f"utilisation did not fall in both arms over the trace: {med}"]
-    want = trace_sentence(med)
+    runs = len(list(RUN.glob("*__rep*.json")))
+    wants = [trace_sentence(med),
+             f"the {runs} stretches with a model in memory, over {LOADED_MIB:,} MiB in use"]
     text = " ".join((ROOT / doc).read_text(encoding="utf-8").split())
-    return [] if want in text else [f"{doc}: does not say {want!r}"]
+    return [f"{doc}: does not say {want!r}" for want in wants if want not in text]
 
 
 def a16_step_pct() -> float:

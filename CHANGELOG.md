@@ -334,8 +334,8 @@ group: it reads the tag's ref, and fired twice that day, before the merge.
 Added 2026-12-30. llama.cpp's `--fit`, on for every run from J except I2 and N,
 kept part of the target model in host memory, more of it for arms with a
 drafter than for their baselines (run J's external draft arm excepted). While
-reading its prompts, every arm with part of the target there and a published log,
-baselines included, copied experts to the GPU at least once. While generating, the
+reading its prompts, every arm with part of the target there, baselines included, in the runs
+with committed records and published logs, copied experts to the GPU at least once. While generating, the
 CPU computed that part, except in micro-batches of 32 tokens or more, which only
 `ngram-mod` and DFlash at eight requests had. Without speculation the output
 itself differs between placements, and with several requests in flight no arm

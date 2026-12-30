@@ -2647,9 +2647,9 @@ llama.cpp copies host-resident experts to the GPU only for a micro-batch of at
 least 32 tokens, and only the experts that micro-batch uses
 (`ggml_backend_cuda_device_offload_op`, `GGML_OP_OFFLOAD_MIN_BATCH` and
 `ggml_backend_sched_compute_splits`, at `3737e4137`). The server reads a prompt
-in a few pieces, and every arm with part of the target in host memory and a published
-log read at least one piece of 32 tokens or more, so each copied experts while reading
-its prompts. With one request at a time the decode rates time generation only; the
+in a few pieces, and in the runs with committed records and published logs, every arm with
+part of the target in host memory read at least one piece of 32 tokens or more, so each
+copied experts while reading its prompts. With one request at a time the decode rates time generation only; the
 throughput of concurrent runs includes the prompts. With one request in flight a
 generation step is one micro-batch, and without speculation, or with a short
 draft, it stays below 32 tokens, so at the 3,072 MiB margin even the arm without
@@ -2708,7 +2708,7 @@ between the three repeats.
   speculation still changes the output when both arms keep the weights in the same
   places. The
   external draft arms of J and I2 differ from no speculation on all 60 requests,
-  and the other n-gram arms on 228 of 600. Where a speculative arm was placed
+  and the n-gram arms other than `ngram-mod` on 228 of 600. Where a speculative arm was placed
   unlike its baseline, or copied host experts while generating where the
   baseline did not, its count mixes causes. A11's determinism control ran one
   request at a time and compared runs with the same placement; it holds under

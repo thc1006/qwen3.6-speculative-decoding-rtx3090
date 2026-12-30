@@ -360,7 +360,7 @@ def statements(root: Path = ROOT) -> list[str]:
         margins(root, held),
         f"in MiB of the {round(whole):,} that all 41 layers take on the GPU",
         "No run from J on holds the placement fixed for DFlash or MTP",
-        "every arm with part of the target in host memory and a published log read at least one "
+        "in the runs with committed records and published logs, every arm with part of the target in host memory read at least one "
         f"piece of {placement_from_logs.COPIED} tokens or more, so each copied experts while reading its "
         "prompts",
         f"the MTP arms kept {q4[2]:,} at depth 2 and {q4[4]:,} at depth 4, against "
@@ -382,7 +382,7 @@ def statements(root: Path = ROOT) -> list[str]:
         f"MTP's micro-batches with drafted or generated tokens held at most {mtp8[2]}",
         f"at {pct_whole(c_change)}, against {pct_whole(o2_change)} in O2",
         f"on all {same['external draft'][0]} requests",
-        f"the other n-gram arms on {same['n-gram'][0]} of {same['n-gram'][1]}",
+        f"the n-gram arms other than `ngram-mod` on {same['n-gram'][0]} of {same['n-gram'][1]}",
         f"had {external:,} MiB less of the target in host memory",
         f"in both the DFlash arm had {t_dflash:,} MiB of the target in host memory",
         f"run I2 shows at {pct_whole(loss)} with the whole target on the GPU",
