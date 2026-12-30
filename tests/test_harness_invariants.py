@@ -11202,7 +11202,7 @@ class TheFrontPageIsRebuiltFromTheRecords(unittest.TestCase):
 
     def test_a_changed_figure_on_the_page_fails_the_check(self):
         m = _analysis("readme_frontpage")
-        wrong = m.read_page(self.ROOT).replace("+26.3 %", "+26.4 %", 1)
+        wrong = m.read_page(self.ROOT).replace("+20.4 %", "+20.5 %", 1)
         real = m.read_page
         try:
             m.read_page = lambda root: wrong
@@ -11215,19 +11215,19 @@ class TheFrontPageIsRebuiltFromTheRecords(unittest.TestCase):
     def test_a_figure_description_with_another_number_fails(self):
         m = _analysis("readme_frontpage")
         real = m.read_page(self.ROOT)
-        wrong = real.replace("about 17 to about 27 per cent", "about 17 to about 28 per cent", 1)
+        wrong = real.replace("MTP 19 to 26 per cent faster", "MTP 19 to 27 per cent faster", 1)
         self.assertNotEqual(wrong, real)
         with mock.patch.object(m, "read_page", lambda root: wrong), \
                 self.assertRaises(SystemExit) as caught:
             m.main(["--check"])
-        self.assertIn("invocations.svg is not described as", str(caught.exception))
+        self.assertIn("methods.svg is not described as", str(caught.exception))
 
-    def test_a_description_on_another_figure_fails(self):
+    def test_a_description_on_another_image_fails(self):
         m = _analysis("readme_frontpage")
         real = m.read_page(self.ROOT)
         alts = m.alt_texts(m.compute())
-        wrong = (real.replace(alts["methods"], "@", 1).replace(alts["placement"], alts["methods"], 1)
-                 .replace("@", alts["placement"], 1))
+        wrong = (real.replace(f'alt="{alts["methods"]}"', 'alt=""', 1)
+                 + f'<img src="x.png" alt="{alts["methods"]}">\n')
         self.assertNotEqual(wrong, real)
         with mock.patch.object(m, "read_page", lambda root: wrong), \
                 self.assertRaises(SystemExit) as caught:
@@ -11242,11 +11242,11 @@ class TheFrontPageIsRebuiltFromTheRecords(unittest.TestCase):
         to = f"../{m.FIGURES}/methods"
         phone, link = f'srcset="{to}_narrow.svg"', f'<a href="{to}.svg">'
         for right, wrong in (
-                (phone, f'srcset="../{m.FIGURES}/placement_narrow.svg"'),
+                (phone, f'srcset="../{m.FIGURES}/other_narrow.svg"'),
                 (phone, f'srcset="{to}.svg"'),
                 (phone, f'srcset="{to[3:]}_narrow.svg"'),
                 (link, f'<a href="{to}.svg" target="_blank">'),
-                (link, f'<a href="../{m.FIGURES}/placement.svg">')):
+                (link, f'<a href="../{m.FIGURES}/other.svg">')):
             self.assertEqual(real.count(right), 1, right)
             self.assertTrue(m.bad_pictures(real.replace(right, wrong), alts), wrong)
         self.assertTrue(m.bad_pictures(real + m.picture("methods", alts["methods"]), alts))

@@ -13,29 +13,34 @@ since then, so measure your own build before relying on them.
 
 ## Results
 
+<a href="../docs/readme/figures/methods.svg">
+<picture>
+  <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="../docs/readme/figures/methods_narrow_dark.svg">
+  <source media="(max-width: 600px)" srcset="../docs/readme/figures/methods_narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../docs/readme/figures/methods_dark.svg">
+  <img src="../docs/readme/figures/methods.svg" width="838" alt="Only DFlash and MTP made Qwen3.6 faster. Decode speed against no speculation in run O2, one request at a time with thinking on: DFlash and MTP 19 to 26 per cent faster, the n-gram methods level to 19 per cent slower, and a small general model as the drafter about three quarters slower.">
+</picture>
+</a>
+
 <!-- BEGIN:headline -->
-With one request at a time and thinking on, DFlash and MTP, two drafters built
-for this model, made decoding faster at short draft depths. A small general model
-used as the drafter made it much slower:
+The figure shows run O2: ten prompts, thinking on, one request at a time.
+Beyond that setting:
 
-- **DFlash, draft depth 2: +26.3 %** tokens per second over no speculation.
-  The same setting, run twelve times on one day, gave +17.3 % to +26.7 %,
-  median +24.2 %.
-- **MTP, draft depth 2: +22.7 %.**
-- **Qwen3.5-0.8B as the draft model, depth 1: −74.8 %.**
-
-On twenty other prompts, DFlash gave +20.4 % and MTP +21.0 %. With
-thinking off, on the ten prompts of the figures above, they gave
-+9.9 % and +11.3 % when replies ended on their own, and
-+18.4 % and +20.9 % when every reply was forced to 300
-tokens (run W2).
+- **Twenty other prompts:** DFlash +20.4 % and MTP +21.0 %.
+- **Thinking off,** on the ten prompts of the figure: DFlash and MTP gave
+  +9.9 % and +11.3 % when replies ended on their own, and
+  +18.4 % and +20.9 % when every reply was forced to 300
+  tokens (run W2).
+- **The same setting run again:** DFlash at depth 2, run twelve times on one
+  day, gave +17.3 % to +26.7 %, median +24.2 %.
+- **Several requests at once:** the gains shrank or turned into losses; at eight
+  requests, DFlash at depth 4 cut total throughput by 74.1 %.
+- **Deeper drafts:** DFlash at depths 6 and 8, and MTP at depth 8, were slower
+  than no speculation ([draft depth](#draft-depth)).
 
 The drafters take GPU memory, and llama.cpp moved more of the target model to
-system memory for them, so the figures above include that cost
-([GPU memory](#gpu-memory)). With several requests at once the gains
-shrank or turned into losses: at eight requests, DFlash at depth 4 cut total throughput by 74.1 %.
-DFlash at depths 6 and 8, and MTP at depth 8, were slower than no speculation
-([draft depth](#draft-depth)).
+system memory for them, so these figures include that cost
+([GPU memory](#gpu-memory)).
 <!-- END:headline -->
 
 ## GPU memory
@@ -96,15 +101,6 @@ speculation under the same flags (`--fit on`, context 8192, `--fit-target 3072`)
 The change is the geometric mean of the nine within-block ratios, with a 95 % t
 interval over those blocks.
 
-<a href="../docs/readme/figures/methods.svg">
-<picture>
-  <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="../docs/readme/figures/methods_narrow_dark.svg">
-  <source media="(max-width: 600px)" srcset="../docs/readme/figures/methods_narrow.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="../docs/readme/figures/methods_dark.svg">
-  <img src="../docs/readme/figures/methods.svg" width="838" alt="Change in decode speed in run O2. DFlash and MTP at short draft depth are faster than no speculation, the n-gram methods are level or slower, and the external draft model is about three quarters slower.">
-</picture>
-</a>
-
 <!-- BEGIN:o2-table -->
 | Setting | tok/s | Change | 95 % interval | Accepted, server count | Accepted, drafter count |
 |---|---:|---:|---:|---:|---:|
@@ -164,16 +160,9 @@ left out.
 
 ## Twelve runs of the same setting
 
-<a href="../docs/readme/figures/invocations.svg">
-<picture>
-  <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="../docs/readme/figures/invocations_narrow_dark.svg">
-  <source media="(max-width: 600px)" srcset="../docs/readme/figures/invocations_narrow.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="../docs/readme/figures/invocations_dark.svg">
-  <img src="../docs/readme/figures/invocations.svg" width="838" alt="DFlash at depth 2 in twelve runs on the same day, each against no speculation in the same run. The gains spread from about 17 to about 27 per cent.">
-</picture>
-</a>
-
 <!-- BEGIN:spread -->
+DFlash at depth 2, run twelve times on one day, gave +17.3 % to +26.7 %
+over no speculation in the same run.
 The twelve runs hold 43 blocks. With DFlash every block produced the same text,
 and so did every block without it; DFlash drafted, and had accepted, the same
 number of tokens each time, and in all twelve the target had 18,698 MiB
@@ -268,15 +257,6 @@ neither arm, with DFlash or without, held more of the target on the GPU than in
 O2, so the CPU had part of the model to compute. Its server logs are not
 published.
 <!-- END:placement -->
-
-<a href="../docs/readme/figures/placement.svg">
-<picture>
-  <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="../docs/readme/figures/placement_narrow_dark.svg">
-  <source media="(max-width: 600px)" srcset="../docs/readme/figures/placement_narrow.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="../docs/readme/figures/placement_dark.svg">
-  <img src="../docs/readme/figures/placement.svg" width="838" alt="Decode speed with the server on performance cores and on efficiency cores. Both DFlash and no speculation are between 14 and 15 per cent slower on efficiency cores.">
-</picture>
-</a>
 
 The [run Y report](../v5_pinning_2026_09_26/README.md) attributes the slowdown to
 host work on the processor, and took every layer to be on the card. With part of
