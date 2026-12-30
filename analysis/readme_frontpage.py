@@ -395,6 +395,8 @@ def memory(root: Path) -> dict:
     require(all(o2_run[a] == o2_run["baseline"] for a in o2_run if a.startswith("ngram"))
             and o2_run["spec-draft-n1"] == o2_run["spec-draft-n8"],
             "O2's memory split does not group as the page says")
+    require(all(o2_run[a] < o2_run["baseline"] for a in o2_run if a.startswith("spec-draft")),
+            "the external model in O2 kept the baseline's placement")
     by_depth = {label: {"0": held[run]["baseline"],
                         **{str(n): held[run][a] for n, a in arms_.items()}}
                 for label, run, arms_ in DEPTH}

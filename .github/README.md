@@ -331,7 +331,12 @@ The GPU memory figures come from the server logs. Download the four
 and run `python3 analysis/placement_from_logs.py --logs raw_logs*.tar.zst --check`,
 which needs `zstd`.
 
-To run the measurements again, each run's `manifest.json` records its server
+To run the measurements again, start with the
+[reproduction steps in the root README](../README.md#reproducing-the-2026-08-26-runs),
+which build llama.cpp and make the DFlash and MTP drafter files. In every August
+run with a server log, DFlash and MTP had less of the target on the GPU than the
+baseline, so compare the target's `CUDA0 model buffer size` in the two server
+logs before comparing speeds. Each run's `manifest.json` records its server
 flags, [retest_runner.py](../bench/retest_runner.py) is the harness, and
 [BENCHMARK_ENV.md](../BENCHMARK_ENV.md) lists the builds and model files.
 

@@ -1876,6 +1876,12 @@ MUTATIONS = [
      '            if f\'alt="{alt}"\' not in text]\n',
      '            if False]\n',
      'tests.test_harness_invariants.TheFrontPageIsRebuiltFromTheRecords.test_a_figure_description_with_another_number_fails'),
+    ('the external model at the baseline placement goes unnoticed',
+     'analysis/readme_frontpage.py',
+     '    require(all(o2_run[a] < o2_run["baseline"] for a in o2_run if a.startswith("spec-draft")),\n',
+     '    require(True or all(o2_run[a] < o2_run["baseline"] for a in o2_run if a.startswith("spec-draft")),\n',
+     'tests.test_harness_invariants.TheFrontPageIsRebuiltFromTheRecords.'
+     'test_an_external_model_at_the_baseline_placement_is_refused'),
     ('the drawing script takes its labels from the page module',
      'docs/readme/generate_figures.py',
      'NAMES = DATA["names"]\n',

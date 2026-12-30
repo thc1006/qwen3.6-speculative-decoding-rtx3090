@@ -103,14 +103,14 @@ def methods(theme_name: str, narrow: bool):
     t = THEMES[theme_name]
     rows = DATA["o2"]["rows"]
     if narrow:
-        fig = canvas(t, (3.75, 6.9), "Decode speed against no\nspeculation, run O2",
+        fig = canvas(t, (3.75, 7.57), "Decode speed against no\nspeculation, run O2",
                      "Qwen3.6 UD-Q4_K_XL, one RTX 3090")
-        ax = axes(fig, t, (0.06, 0.135, 0.88, 0.72))
+        ax = axes(fig, t, (0.06, 0.211, 0.88, 0.657))
         step = 1.35
     else:
-        fig = canvas(t, (8.38, 4.6), "Decode speed against no speculation, run O2",
+        fig = canvas(t, (8.38, 4.77), "Decode speed against no speculation, run O2",
                      "Qwen3.6 UD-Q4_K_XL on one RTX 3090, llama.cpp 3737e4137")
-        ax = axes(fig, t, (0.25, 0.17, 0.53, 0.64))
+        ax = axes(fig, t, (0.25, 0.2, 0.53, 0.617))
         step = 1.0
     ys = [(len(rows) - 1 - i) * step for i in range(len(rows))]
     ax.set_xlim(-80, 32)
@@ -146,11 +146,17 @@ def methods(theme_name: str, narrow: bool):
         for x, head in ((1.14, "tok/s"), (1.38, "change")):
             ax.text(x, 1.02, head, color=t["muted"], fontsize=8.5, ha="right",
                     va="bottom", transform=ax.transAxes)
+    # The drafter arms did not keep the baseline's placement (ERRATA A20).
+    held = DATA["memory"]["o2"]
+    less = [held["baseline"] - held[r["arm"]] for r in rows if r["arm"].startswith("spec-")]
+    span = f"{min(less):,.0f} to {max(less):,.0f} MiB"
     footer(fig, t, "Nine blocks, ten prompts, thinking on, 300-token replies.\n"
-                   "95% intervals over blocks are narrower than the markers."
+                   "95% intervals over blocks are narrower than the markers.\n"
+                   f"DFlash, MTP and external draft: {span} less of the target on the GPU than no speculation."
            if not narrow else
            "Nine blocks, ten prompts, thinking on,\n300-token replies. 95% intervals are\n"
-           "narrower than the markers.", 0.08)
+           "narrower than the markers. DFlash, MTP\nand external draft had "
+           f"{min(less):,.0f} to\n{max(less):,.0f} MiB less of the target on the GPU\nthan no speculation.", 0.08)
     save(fig, "methods", theme_name, narrow)
 
 
@@ -158,14 +164,14 @@ def invocations(theme_name: str, narrow: bool):
     t = THEMES[theme_name]
     rows = DATA["twelve"]["rows"]
     if narrow:
-        fig = canvas(t, (3.75, 4.9), "DFlash at depth 2 in twelve\nruns on 26 August",
+        fig = canvas(t, (3.75, 5.3), "DFlash at depth 2 in twelve\nruns on 26 August",
                      "Against no speculation in the\nsame run")
-        ax = axes(fig, t, (0.12, 0.17, 0.62, 0.62))
+        ax = axes(fig, t, (0.12, 0.233, 0.62, 0.573))
         value_x = 1.30
     else:
-        fig = canvas(t, (8.38, 4.6), "DFlash at depth 2 in twelve runs on 26 August",
+        fig = canvas(t, (8.38, 4.77), "DFlash at depth 2 in twelve runs on 26 August",
                      "Each run against no speculation measured in the same run")
-        ax = axes(fig, t, (0.09, 0.19, 0.70, 0.62))
+        ax = axes(fig, t, (0.09, 0.219, 0.70, 0.598))
         value_x = 1.16
     ys = list(range(len(rows) - 1, -1, -1))
     ax.set_xlim(0, 30)
@@ -180,10 +186,15 @@ def invocations(theme_name: str, narrow: bool):
     ax.set_yticks(ys, labels=[r["tag"] for r in rows])
     for tick in ax.get_yticklabels():
         tick.set_color(t["ink"])
+    whole, dflash = DATA["twelve"]["target_mib"]
+    less = f"{whole - dflash:,.0f} MiB"
     footer(fig, t, "Squares are builds with timers added. The spread is what was observed,\n"
-                   "not a confidence interval." if not narrow else
+                   "not a confidence interval.\n"
+                   f"In all twelve, DFlash had {less} less of the target on the GPU than the baseline."
+           if not narrow else
            "Squares are builds with timers added.\nThe spread is what was observed,\n"
-           "not a confidence interval.", 0.08)
+           f"not a confidence interval. In all twelve,\nDFlash had {less} less of the\n"
+           "target on the GPU than the baseline.", 0.08)
     save(fig, "invocations", theme_name, narrow)
 
 

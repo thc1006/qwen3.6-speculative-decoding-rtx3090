@@ -11214,6 +11214,18 @@ class TheFrontPageIsRebuiltFromTheRecords(unittest.TestCase):
                 self.assertRaisesRegex(ValueError, "read no prompt in a long micro-batch"):
             m.memory(self.ROOT)
 
+    def test_an_external_model_at_the_baseline_placement_is_refused(self):
+        """The O2 figure's note says the external model left less of the target
+        on the GPU; the other drafters are held to that for every run."""
+        m = _analysis("readme_frontpage")
+        record = m.placement_from_logs
+        held = record.recorded(self.ROOT)
+        base = held[m.O2]["baseline"]
+        held = {**held, m.O2: {**held[m.O2], "spec-draft-n1": base, "spec-draft-n8": base}}
+        with mock.patch.object(record, "recorded", lambda root: held), \
+                self.assertRaisesRegex(ValueError, "kept the baseline's placement"):
+            m.memory(self.ROOT)
+
     def test_the_drawing_script_reads_only_the_data_file(self):
         """figures.sha256 covers the script and the data file, so a label or a
         format taken from another module would change no hash."""
