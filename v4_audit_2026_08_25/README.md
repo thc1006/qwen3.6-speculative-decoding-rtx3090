@@ -649,8 +649,8 @@ Two things checked rather than assumed before reading that −74.1 %:
 
 **Correction, 2026-12-30.** At eight requests both arms also had more of the
 target in host memory than at one: 503 MiB without speculation and 4,455 MiB
-with DFlash. In 549 of DFlash's 936 drafted steps the step carried 32 tokens or
-more, at which llama.cpp copies host weights to the GPU. The run does not
+with DFlash. In 509 of DFlash's 936 drafted steps a micro-batch carried 32 tokens
+or more, at which llama.cpp copies host weights to the GPU. The run does not
 separate this from the draft work ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 
 ---
@@ -696,6 +696,13 @@ would mix decode rate with output length.
 Thinking was verifiably suppressed on 250/250 requests in the left half and on
 0/250 in the right, measured from the reasoning channel rather than assumed from
 the flag.
+
+**Correction, 2026-12-30.** Each deeper draft also kept more of the target in
+host memory: 1,001, 2,101 and 3,063 MiB at `n_max` 2, 4 and 6, against none
+without speculation, and 709 MiB with `spec-draft-n8`. The two halves placed each
+arm alike. The changes against no speculation and across depths, and the
+acceptance line fitted below, include these differences
+([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 
 **The win survives, and shrinks by two thirds.** At `n_max 2` it goes from
 +21.1 % to +7.6 %. At `n_max 4`, the configuration run J headlined, it goes
@@ -933,8 +940,9 @@ lose their advantage, but only one of them falls off a cliff.
 
 **Correction, 2026-12-30.** The two columns come from runs at different margins,
 K at 2,048 MiB and M2 at 3,072, with different amounts of the target in host
-memory. At eight requests DFlash's long steps copied host experts to the GPU and
-MTP's did not, so part of the difference between the two may come from that
+memory. At eight requests many of DFlash's drafted steps copied host experts to
+the GPU and none of MTP's did, so part of the difference between the two may come
+from that
 ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 
 ---
@@ -989,8 +997,8 @@ the coverage question, but it contributes nothing to the volume argument.
 
 ## Run O2 — the same matrix as a balanced Latin square
 
-**Correction, 2026-12-30.** The arms of this matrix, and of runs O and M, do not
-place the target alike. Without speculation 1,001 MiB of it was in host memory;
+**Correction, 2026-12-30.** The arms of this matrix, and of runs O, O3, M1 and
+M3, do not place the target alike. Without speculation 1,001 MiB of it was in host memory;
 the external draft arms had 1,784 MiB there, DFlash at `n_max 2` 2,101 and MTP
 at `n_max 2` 3,527. `ngram-mod-n24` was placed like the baseline, but its
 64-token drafts made steps that copied the host experts to the GPU, which the
@@ -1578,9 +1586,10 @@ the plateau at four concurrent requests (+0.4 %) and collapses it at eight
 On this card, speculation pays for one stream at a time or not at all.
 
 **Correction, 2026-12-30.** At eight requests the DFlash arm had 4,455 MiB of the
-target in host memory against 503 for its baseline, and most of its drafted steps
-copied weights to the GPU; run K does not separate that from the draft cost. The
-reproducibility above is that of one request at a time and one placement
+target in host memory against 503 for its baseline, and more than half of its
+drafted steps copied weights to the GPU; run K does not separate that from the
+draft cost. The run L figures below compare arms that placed it differently too.
+The reproducibility above is that of one request at a time and one placement
 ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 
 And the win belongs to the workload rather than to the method. Repeated with

@@ -11190,9 +11190,9 @@ class TheFrontPageIsRebuiltFromTheRecords(unittest.TestCase):
 
     def test_the_claims_job_and_the_gate_run_it(self):
         wf = (self.ROOT / ".github" / "workflows" / "audit.yml").read_text(encoding="utf-8")
-        self.assertIn("run: python analysis/readme_frontpage.py --check\n", wf)
+        self.assertRegex(wf, r"(?m)^ +run: python analysis/readme_frontpage\.py --check$")
         gate = (self.ROOT / "bench" / "ci_faithful.sh").read_text(encoding="utf-8")
-        self.assertIn("python3 analysis/readme_frontpage.py --check\n", gate)
+        self.assertRegex(gate, r"(?m)^run \S+ -- python3 analysis/readme_frontpage\.py --check$")
 
     def test_a_memory_record_that_drops_an_arm_is_refused(self):
         p = _analysis("placement_from_logs")
@@ -11279,17 +11279,77 @@ class ErrataA20SaysWhatTheRecordSays(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "copied weights"):
             e.premises(self.ROOT, record)
 
-    def test_drafted_steps_sum_the_slots_of_one_step_and_no_more(self):
+    def test_micro_batches_split_as_llama_cpp_does(self):
+        """Sizes from split_equal of llama.cpp 3737e4137, compiled unchanged."""
         p = _analysis("placement_from_logs")
-        line = ("{} D slot handle_last_: id  {} | task {} | generate_draft: id=1, "
-                "#tokens=9, #draft={}, pos_next=9")
-        text = "\n".join((
-            line.format("0.10.000.000", 3, 0, 4),
-            line.format("0.10.000.200", 2, 1, 4),
-            line.format("0.10.000.400", 3, 0, 4),
-            line.format("0.10.100.000", 2, 1, 7),
-        ))
-        self.assertEqual(p.drafted_steps(text), [10, 5, 8])
+
+        def ids(slots, lengths):
+            return [slot for slot, n in zip(slots, lengths) for _ in range(n)]
+
+        def sizes(seqs, keep, sequential):
+            return [len(u) for u in p.micro_batches(seqs, keep, sequential)]
+
+        self.assertEqual(sizes(ids(range(8), (5, 5, 4, 5, 5, 5, 5, 5)), 5, True), [5, 5, 4, 25])
+        self.assertEqual(sizes(ids(range(8), (9, 9, 9, 9, 9, 9, 9, 1)), 0, True), [8, 56])
+        gap = ids((0, 1, 3), (5, 5, 5))
+        self.assertEqual(sizes(gap, 5, True), [10, 5])
+        self.assertEqual(sizes(gap, 5, False), [15])
+        real, p.UBATCH = p.UBATCH, 8
+        try:
+            self.assertEqual(sizes([0] * 12, 5, True), [7, 5])
+            self.assertEqual(sizes(list(range(10)), 0, False), [9, 1])
+        finally:
+            p.UBATCH = real
+
+    def test_drafted_steps_read_the_largest_micro_batch_holding_a_drafted_token(self):
+        p = _analysis("placement_from_logs")
+        draft = "D slot handle_last_: id  {} | task {} | generate_draft: id=1, #tokens=9, #draft={}, pos_next=9"
+        single = "D slot handle_last_: id  {} | task {} | slot decode token, id=1, n_ctx = 1024"
+        prompt = "I slot   operator(): id  2 | task {} | new prompt, n_ctx_slot = 1024, n_keep = 0, task.n_tokens = {}"
+        cached = "I slot   operator(): id  2 | task {} | cached n_tokens = {}, memory_seq_rm [0, end)"
+        pair = [draft.format(0, 0, 4), draft.format(1, 1, 4)]
+        calls = (
+            # run K at eight requests: the split llama.cpp makes is 5, 5, 4 and 25
+            [draft.format(slot, slot, n) for slot, n in enumerate((4, 4, 3, 4, 4, 4, 4, 4))],
+            # a prompt of 43 tokens goes in three calls, as 3, 37 and 3
+            pair + [prompt.format(2, 43), cached.format(2, 0)],
+            # the micro-batch of 32 holds prompt tokens only
+            pair + [cached.format(2, 3)],
+            pair + [cached.format(2, 40)],
+            # no draft: 33 slots each decoding one token
+            [single.format(slot, slot) for slot in range(33)],
+            # slot 2's next task, its prompt counted apart
+            [prompt.format(9, 10), cached.format(9, 0)],
+        )
+        head = ["I llama_context: n_rs_seq              = 0",
+                "I llama_context: n_rs_seq              = 4",
+                "I llama_context: kv_unified            = false"]
+        decode = "D srv        decode: n_batch (effective) = 2048, off = 0"
+        text = "\n".join(head + [line for call in calls for line in (*call, decode)])
+        self.assertEqual(p.drafted_steps(text), ([25, 5, 15, 5], 1))
+
+    def test_a_log_the_manifest_does_not_hold_stops_the_record(self):
+        p = _analysis("placement_from_logs")
+        run = p.runs_in(self.ROOT)[0]
+        name = sorted(next(iter(p.arm_logs(self.ROOT, run).values())))[0]
+        with tempfile.TemporaryDirectory() as t:
+            (Path(t) / name).parent.mkdir(parents=True)
+            (Path(t) / name).write_text("another log\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "not the log the manifest holds"):
+                p.from_logs(self.ROOT, [Path(t)])
+
+    def test_an_n_gram_arm_without_its_steps_is_refused(self):
+        e, record = _analysis("placement_effects"), self.record()
+        del record["steps"]["matrix_O2_latin_20260826_153711"]["ngram-cache"]
+        with self.assertRaisesRegex(ValueError, "drafted steps do not match"):
+            e.premises(self.ROOT, record)
+
+    def test_a_deeper_draft_that_moves_no_more_is_refused(self):
+        e, record = _analysis("placement_effects"), self.record()
+        run = record["runs"]["matrix_L_thinkon_20260826_032652"]
+        run["spec-dflash-n4"] = run["spec-dflash-n2"]
+        with self.assertRaisesRegex(ValueError, "did not move more"):
+            e.premises(self.ROOT, record)
 
     def test_runs_in_flight_do_not_repeat_their_text(self):
         f = _analysis("readme_frontpage")
@@ -11313,16 +11373,16 @@ class ErrataA20SaysWhatTheRecordSays(unittest.TestCase):
 
     def test_the_claims_job_and_the_gate_run_it(self):
         wf = (self.ROOT / ".github" / "workflows" / "audit.yml").read_text(encoding="utf-8")
-        self.assertIn("run: python analysis/placement_effects.py --check\n", wf)
+        self.assertRegex(wf, r"(?m)^ +run: python analysis/placement_effects\.py --check$")
         gate = (self.ROOT / "bench" / "ci_faithful.sh").read_text(encoding="utf-8")
-        self.assertIn("python3 analysis/placement_effects.py --check\n", gate)
+        self.assertRegex(gate, r"(?m)^run \S+ -- python3 analysis/placement_effects\.py --check$")
 
     def test_the_evidence_job_rebuilds_the_record_from_the_archives(self):
         wf = (self.ROOT / ".github" / "workflows" / "evidence.yml").read_text(encoding="utf-8")
-        step = ("python analysis/placement_from_logs.py "
-                "--logs evidence/raw_logs*.tar.zst --check\n")
-        self.assertIn(step, wf)
-        self.assertLess(wf.index(step), wf.index("rm -rf /tmp/oob"),
+        step = re.search(r"(?m)^ +python analysis/placement_from_logs\.py "
+                         r"--logs evidence/raw_logs\*\.tar\.zst --check$", wf)
+        self.assertIsNotNone(step, "the step is missing or commented out")
+        self.assertLess(step.start(), wf.index("rm -rf /tmp/oob"),
                         "the fourth tranche is deleted before the record is checked")
 
 

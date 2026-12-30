@@ -334,12 +334,12 @@ group: it reads the tag's ref, and fired twice that day, before the merge.
 Added 2026-12-30. llama.cpp's `--fit`, on for every run from J except I2 and N,
 kept part of the target model in host memory, more of it for arms with a drafter
 than for their baselines (run J's external draft arm excepted). The CPU computed
-that part, except in decode steps of 32 tokens or more, which `ngram-mod` and
+that part, except in micro-batches of 32 tokens or more, which `ngram-mod` and
 DFlash at eight requests had. Without speculation the output itself differs
 between placements, and with several requests in flight no arm reproduced its
 own output. ERRATA A20 sets out which results this affects; the notes in the
-audit report, the run Y plan and report, plans S and Z, BENCHMARK_ENV and the
-root README point there. `analysis/placement_from_logs.py` records
+audit report, the v3 report, RETEST_TODO, the run Y plan and report, plans S and
+Z, BENCHMARK_ENV and the root README point there. `analysis/placement_from_logs.py` records
 the placement of every run from the server logs, and
 `analysis/placement_effects.py` derives the figures of A20.
 

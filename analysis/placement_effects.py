@@ -135,9 +135,9 @@ def run_y(root: Path, base: dict) -> dict:
 
 
 def copying_arms(record: dict) -> dict:
-    """Arm-runs with part of the target in host memory whose drafted steps reached
-    32 tokens, so that the weights were copied to the GPU for those steps:
-    [such steps, all drafted steps, the largest]."""
+    """Arm-runs with part of the target in host memory and drafted steps with a
+    micro-batch of 32 tokens or more, for which the weights were copied to the
+    GPU: [such steps, all drafted steps, the largest micro-batch]."""
     held = record["runs"]
     whole = max(v for arms in held.values() for v in arms.values())
     return {(run, arm): v for run, arms in record["steps"].items()
@@ -230,13 +230,30 @@ def premises(root: Path, record: dict) -> None:
             require(abs((free - f) - grown) <= 3 and abs((c - context) - grown) <= 3,
                     f"{run} {arm}: the estimate does not count the rollback growth twice")
         drafted = record["steps"].get(run, {})
-        require(all(arm in drafted for arm in held[run] if arm.startswith("spec-"))
-                and not any(arm.startswith("baseline") for arm in drafted),
+        require(sorted(drafted) == sorted(a for a in held[run] if kind(a) != "baseline"),
                 f"{run}: the drafted steps do not match the arms")
+        for method in ("DFlash", "MTP"):
+            moved: dict[int, float] = {}
+            for arm, size in held[run].items():
+                if kind(arm) == method:
+                    moved[int(arm.removesuffix("-cap").rsplit("-n", 1)[1])] = size
+            on_gpu = [moved[depth] for depth in sorted(moved)]
+            require(all(a > b for a, b in zip(on_gpu, on_gpu[1:])),
+                    f"{run}: a deeper {method} draft did not move more of the target")
+
+
+def depth_sweeps(held: dict) -> list[str]:
+    """The runs that drafted with one method at three depths or more."""
+    out = set()
+    for run, arms in held.items():
+        for method in ("DFlash", "MTP"):
+            if len({a for a in arms if kind(a) == method and not a.endswith("-cap")}) >= 3:
+                out.add(run.split("_")[1])
+    return sorted(out)
 
 
 def copied(record: dict) -> None:
-    """A20 names the arms whose long steps copied weights to the GPU."""
+    """A20 names the arms whose long micro-batches copied weights to the GPU."""
     keys = {(run.split("_")[1], arm) for run, arm in copying_arms(record)}
     require(keys == {("O", "ngram-mod-n24"), ("O2", "ngram-mod-n24"), ("O3", "ngram-mod-n24"),
                      ("K", "spec-dflash-n4")}, f"the arms that copied weights are {sorted(keys)}")
@@ -299,6 +316,8 @@ def statements(root: Path = ROOT) -> list[str]:
     require(all(len(v) == 1 for v in (*q4.values(), *q8.values())), "the MTP heads' runs differ")
     q4, q8 = ({d: v.pop() for d, v in head.items()} for head in (q4, q8))
     require(q8[2] - q4[2] == q8[4] - q4[4] > 0, "the Q4_K_M head's lead on the GPU differs by depth")
+    require(depth_sweeps(held) == ["J2", "K1", "L", "M1"],
+            f"the depth sweeps are {depth_sweeps(held)}")
     mtp, dflash = host("matrix_O2_", "spec-mtp-n2"), host("matrix_O2_", "spec-dflash-n2")
     external = host("matrix_T_", "spec-draft-n8") - host("matrix_T_", "baseline")
     t_dflash = host("matrix_T_", "spec-dflash-n2")
@@ -314,7 +333,9 @@ def statements(root: Path = ROOT) -> list[str]:
     require(c_flags == o2_flags, "run C did not use O2's n-gram mod settings")
     loss = readme_frontpage.throughput_change(root / DATA / "matrix_I2_conc1_20260826_014750", "spec-draft-n8", 1)
     return listing(root, held) + [
-        f"kept {q4[2]:,} at depth 2",
+        f"the MTP arms kept {q4[2]:,} at depth 2 and {q4[4]:,} at depth 4, against "
+        f"{q8[2]:,} and {q8[4]:,} with the Q8_0 head",
+        "The depth sweeps of J, K, L and M1 moved more of the target at each deeper draft",
         f"{rs['none']:,} MiB without speculation, {rs['2']:,} MiB at draft depth 2 and {rs['4']:,} MiB at depth 4",
         f"steps of up to {o2[2]} tokens ({o2[0]} of its {o2[1]} drafted steps in O2 and as many in O3, "
         f"{o[0]} of {o[1]} in O)",
@@ -328,7 +349,7 @@ def statements(root: Path = ROOT) -> list[str]:
         f"DFlash arm had {j4:,} MiB of the target in host memory and its baseline none",
         f"MTP had {mtp - dflash:,} MiB more of the target in host memory than DFlash",
         f"at depths 2 and 4 the Q4_K_M arm had {q8[2] - q4[2]:,} MiB more of the target on the GPU",
-        f"MTP's carried at most {mtp8[2]}",
+        f"MTP's micro-batches held at most {mtp8[2]} tokens",
         f"at {pct_whole(c_change)}, against {pct_whole(o2_change)} in O2",
         f"on all {same['external draft'][0]} requests",
         f"the other n-gram arms on {same['n-gram'][0]} of {same['n-gram'][1]}",

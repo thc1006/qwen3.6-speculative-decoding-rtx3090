@@ -41,7 +41,7 @@
 > did the 134 in runs A and B, which predate the per-request field.
 > **Added 2026-12-30:** the arms in that table also placed the target model
 > differently. From run J on, an arm with a drafter kept more of the target in
-> host memory than its baseline, run J's external draft arm excepted
+> host memory than its baseline, the external draft arms of runs J and I2 excepted
 > ([ERRATA A20](ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 >
 > The audit **retracted this repository's headline mechanism.** Earlier versions

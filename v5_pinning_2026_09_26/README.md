@@ -110,7 +110,7 @@ what this run displaced was the MAIN thread's work. And a barrier over staticall
 split work takes its slowest thread's time, so displacing one thread would cost
 what displacing eight does, with nothing linear in between.
 
-**Correction, 2026-12-30.** Not every layer of the target is on the card. Run Y
+**Correction, 2026-12-30.** Not all of the target's weights are on the card. Run Y
 used `--fit-target 3072`, at which part of the target's expert weights stay in
 host memory and the CPU computes them, in both settings (read from their memory
 use; the server logs are not published). What the run displaced includes that

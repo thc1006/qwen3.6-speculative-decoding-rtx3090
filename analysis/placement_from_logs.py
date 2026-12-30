@@ -2,16 +2,16 @@
 """Where the target model sat in each arm, from the server logs.
 
 llama.cpp's `--fit` moves expert tensors of the target to host memory when the
-memory margin cannot be met, and the CPU computes them unless a step carries at
-least 32 tokens. Every log still says `offloaded 41/41 layers to GPU`; the size
+memory margin cannot be met, and the CPU computes them unless a micro-batch holds
+at least 32 tokens. Every log still says `offloaded 41/41 layers to GPU`; the size
 of the target's CUDA buffer shows where the weights are. The logs are release
 assets, not files in this tree, so this records what they say.
 
     python3 analysis/placement_from_logs.py --logs raw_logs*.tar.zst --write
     python3 analysis/placement_from_logs.py --logs raw_logs*.tar.zst --check
 
---logs takes the archives of release raw-evidence-2026-08-27, read as streams
-through zstd, or one directory they were unpacked into. Each log is read only
+--logs takes the raw_logs archives of release v4.2, read as streams through
+zstd, or one directory they were unpacked into. Each log is read only
 if its SHA-256 is the one EVIDENCE_MANIFEST.sha256 holds for it. The record
 covers every run directory v4_audit_2026_08_25/data/matrix_*.
 analysis/readme_frontpage.py and analysis/placement_effects.py read it.
@@ -37,10 +37,19 @@ ROLLBACK = re.compile(r"llama_memory_recurrent:\s+CUDA0 RS buffer size =\s+([\d.
 # `total = free + (self = model + context + compute) + ...`, printed by the fitter.
 ESTIMATE = re.compile(r"CUDA0 \([^)]*\)\s+\|\s+\d+\s+=\s+(\d+)\s+\+\s+\(\s*\d+\s+=\s+(\d+)\s+\+\s+(\d+)\s+\+")
 UNMEASURED = "failed to measure the memory of the extra model, fitting without it"
-# One line per slot per drafted step.
-DRAFT = re.compile(r"^(\d+)\.(\d+)\.(\d+)\.(\d+) .* id +(\d+) \| task \d+ \| generate_draft: .*#draft=(\d+)")
-# llama.cpp copies weights held in host memory to the GPU for a step of this many
-# tokens or more (GGML_OP_OFFLOAD_MIN_BATCH).
+# Before each decode call every generating slot prints one line, a draft or a
+# single token. A slot starting a prompt prints the prompt's size once, and
+# before each call that takes more of it, how many of its tokens are decoded.
+DECODE = re.compile(r"srv +decode: n_batch \(effective\)")
+DRAFTED = re.compile(r"id +(\d+) \| task \d+ \| generate_draft: .*#draft=(\d+)")
+SINGLE = re.compile(r"id +(\d+) \| task \d+ \| slot decode token")
+PROMPT = re.compile(r"id +(\d+) \| task (\d+) \| new prompt, .*task\.n_tokens = (\d+)")
+CACHED = re.compile(r"id +(\d+) \| task (\d+) \| cached n_tokens = (\d+)")
+N_RS = re.compile(r"llama_context: n_rs_seq\s+=\s+(\d+)")
+UNIFIED = re.compile(r"llama_context: kv_unified\s+=\s+(true|false)")
+UBATCH = 512
+# llama.cpp copies weights held in host memory to the GPU for a micro-batch of
+# this many tokens or more (GGML_OP_OFFLOAD_MIN_BATCH).
 COPIED = 32
 
 
@@ -114,23 +123,127 @@ def estimate_mib(text: str) -> tuple[int, int] | None:
     return None
 
 
-def drafted_steps(text: str) -> list[int]:
-    """The tokens of every drafted decode step: the sampled token and the draft,
-    summed over the slots drafting in it. Lines of different slots within 10 ms
-    of each other are one step; a slot's second line is the next one."""
-    steps: list[dict[str, int]] = []
-    last = None
+def micro_batches(seqs: list[int], keep: int, sequential: bool) -> list[list[int]]:
+    """llama_batch_allocr::split_equal of llama.cpp 3737e41, for the sequence id
+    of each batch token: each micro-batch takes as many tokens from every
+    sequence in it, keeps each sequence's last `keep` together, and, when the KV
+    cache is not unified, takes only consecutive sequence ids."""
+    by: dict[int, list[int]] = {}
+    for i, seq in enumerate(seqs):
+        by.setdefault(seq, []).append(i)
+    if len(by) == 1 and len(seqs) <= UBATCH:
+        return [list(range(len(seqs)))]
+    used = [False] * len(seqs)
+    out = []
+    while True:
+        cur: list[int] = []
+        for i, seq in enumerate(seqs):
+            if not used[i] and seq not in cur and not (sequential and cur and seq != cur[-1] + 1):
+                cur.append(seq)
+                if len(cur) > UBATCH:
+                    break
+        if not cur:
+            break
+        at = [0] * len(cur)
+        for k, seq in enumerate(cur):
+            while used[by[seq][at[k]]]:
+                at[k] += 1
+        taken: list[list[int]] = [[] for _ in cur]
+
+        def take(k: int) -> None:
+            taken[k].append(by[cur[k]][at[k]])
+            used[by[cur[k]][at[k]]] = True
+            at[k] += 1
+
+        def left(k: int) -> int:
+            return len(by[cur[k]]) - at[k]
+
+        while all(left(k) for k in range(len(cur))):
+            for k in range(len(cur)):
+                take(k)
+            if (len(taken[0]) + 1) * len(cur) > UBATCH:
+                break
+        n = len(cur)
+        if keep:
+            n = 0
+            while n < len(cur) and not 0 < left(n) < keep:
+                n += 1
+            if n == 0:
+                if len(taken[0]) + left(0) <= UBATCH:
+                    while left(0):
+                        take(0)
+                else:
+                    while left(0) < keep:
+                        used[taken[0].pop()] = False
+                        at[0] -= 1
+                n = 1
+            for k in range(n, len(cur)):
+                for i in taken[k]:
+                    used[i] = False
+        out.append([i for k in range(n) for i in taken[k]])
+    require(all(used), "the split left tokens out")
+    return out
+
+
+def decode_calls(text: str) -> list[tuple[dict[int, int], dict[int, int], bool]]:
+    """For each llama_decode call the server made, each slot's generated and
+    drafted tokens, each slot's prompt tokens, and whether a slot drafted.
+
+    A prompt goes in several calls. Its piece in one call is the decoded count
+    the server logs before the next piece, less the one before this; the last
+    piece ends at the prompt's size."""
+    calls, sizes = [], {}
+    gen: dict[int, int] = {}
+    decoded: dict[int, tuple[tuple[str, str], int]] = {}
+    drafting = False
     for line in text.splitlines():
-        found = DRAFT.match(line)
-        if not found:
+        if "id " not in line and "decode:" not in line:
             continue
-        minutes, seconds, ms, us, slot, drafted = found.groups()
-        now = int(minutes) * 60 + int(seconds) + int(ms) / 1e3 + int(us) / 1e6
-        if not steps or now - last >= 0.010 or slot in steps[-1]:
-            steps.append({})
-        steps[-1][slot] = int(drafted) + 1
-        last = now
-    return [sum(step.values()) for step in steps]
+        if found := DRAFTED.search(line):
+            gen[int(found[1])] = int(found[2]) + 1
+            drafting = True
+        elif found := SINGLE.search(line):
+            gen[int(found[1])] = 1
+        elif found := PROMPT.search(line):
+            sizes[found[1], found[2]] = int(found[3])
+        elif found := CACHED.search(line):
+            decoded[int(found[1])] = (found[1], found[2]), int(found[3])
+        elif DECODE.search(line):
+            calls.append((gen, decoded, drafting))
+            gen, decoded, drafting = {}, {}, False
+    out, later = [], {}
+    for gen, decoded, drafting in reversed(calls):
+        prompts = {}
+        for slot, (task, done) in decoded.items():
+            end = later.get(task, sizes[task])
+            require(end >= done, "a prompt's decoded count fell")
+            prompts[slot], later[task] = end - done, done
+        out.append((gen, prompts, drafting))
+    return out[::-1]
+
+
+def drafted_steps(text: str) -> tuple[list[int], int]:
+    """For each decode call with a draft, the largest micro-batch holding a
+    generated or drafted token; and how many calls without one had such a
+    micro-batch of 32 tokens or more."""
+    rs = [int(v) for v in N_RS.findall(text)]
+    unified = set(UNIFIED.findall(text))
+    require(bool(rs) and len(unified) == 1, "the log does not state its context's split settings")
+    keep = max(rs) + 1 if max(rs) else 0
+    sequential = unified == {"false"}
+    drafted, long_plain = [], 0
+    for gen, prompts, drafting in decode_calls(text):
+        if not gen:
+            continue
+        seqs = [slot for slot in sorted(gen) for _ in range(gen[slot])]
+        generated = len(seqs)
+        seqs += [slot for slot in sorted(prompts) for _ in range(prompts[slot])]
+        largest = max(len(u) for u in micro_batches(seqs, keep, sequential) if min(u) < generated)
+        if drafting:
+            drafted.append(largest)
+        else:
+            long_plain += largest >= COPIED
+    return drafted, long_plain
 
 
 def check_log(name: str, data: bytes, held: dict[str, str]) -> str:
@@ -171,7 +284,9 @@ def from_logs(root: Path, sources: list[Path]) -> dict:
         build = set(BUILD.findall(text))
         require(len(build) == 1, f"{name}: build reads {sorted(build)}")
         builds |= build
-        seen[name] = (target_mib(text), rollback_mib(text), estimate_mib(text), drafted_steps(text))
+        steps_of, long_plain = drafted_steps(text)
+        require(not long_plain, f"{name}: a step without a draft copied weights")
+        seen[name] = (target_mib(text), rollback_mib(text), estimate_mib(text), steps_of)
     missing = sorted(set(wanted) - set(seen))
     require(not missing, f"{len(missing)} logs not found, the first {missing[:3]}")
     require(len(builds) == 1, f"the runs used more than one build: {sorted(builds)}")
@@ -193,8 +308,9 @@ def from_logs(root: Path, sources: list[Path]) -> dict:
                 steps.setdefault(run, {})[arm] = [sum(n >= COPIED for n in tokens), len(tokens), max(tokens)]
     return {"what": "CUDA0 model buffer of the target model, its recurrent-state buffer "
                     "(rollback), and the free memory and context of the fitter's estimate "
-                    "(estimate), MiB; and the drafted steps of 32 tokens or more, all "
-                    "drafted steps and the largest (steps), from each arm's server logs",
+                    "(estimate), MiB; and, for the drafted decode steps, how many had a "
+                    "micro-batch of 32 tokens or more, how many there were and the largest "
+                    "micro-batch (steps), from each arm's server logs",
             "written_by": "analysis/placement_from_logs.py", "build": builds.pop(),
             "runs": runs, "rollback": rollback, "estimate": estimates, "steps": steps}
 

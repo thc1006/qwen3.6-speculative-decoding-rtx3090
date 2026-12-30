@@ -550,6 +550,13 @@ pinned one at identical 41/41 placement. D4 is closed and v3's conclusion is
 retracted; what v3 measured was a binary change, and the method it blamed is
 the fastest thing in this repository at a short draft window.
 
+**Added 2026-12-30:** 41/41 layers did not mean identical placement. At draft
+depth 4 the DFlash arm had 1,173 MiB of the target in host memory and the
+baseline none. That works against DFlash, so it does not explain the gain, but
+the gain at equal placement was not measured. The losses at depths 8 and 16,
+where it had 3,063 and 7,067 MiB there, include that difference
+([ERRATA A20](ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
+
 Still open from this: the configuration is marginal on a 24 GiB card (peaks at
 23946 MiB of 24576), five repeats were not run, and the draft-length optimum is
 being bracketed in run K.

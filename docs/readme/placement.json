@@ -1,5 +1,5 @@
 {
- "what": "CUDA0 model buffer of the target model, its recurrent-state buffer (rollback), and the free memory and context of the fitter's estimate (estimate), MiB; and the drafted steps of 32 tokens or more, all drafted steps and the largest (steps), from each arm's server logs",
+ "what": "CUDA0 model buffer of the target model, its recurrent-state buffer (rollback), and the free memory and context of the fitter's estimate (estimate), MiB; and, for the drafted decode steps, how many had a micro-batch of 32 tokens or more, how many there were and the largest micro-batch (steps), from each arm's server logs",
  "written_by": "analysis/placement_from_logs.py",
  "build": "10622 (3737e4137)",
  "runs": {
@@ -2832,14 +2832,14 @@
   },
   "matrix_I2_conc4_20260826_014750": {
    "spec-draft-n8": [
-    203,
+    126,
     1640,
     36
    ]
   },
   "matrix_I2_conc8_20260826_014750": {
    "spec-draft-n8": [
-    828,
+    138,
     1283,
     72
    ]
@@ -2907,7 +2907,7 @@
   },
   "matrix_K_conc8_20260826_025615": {
    "spec-dflash-n4": [
-    549,
+    509,
     936,
     40
    ]

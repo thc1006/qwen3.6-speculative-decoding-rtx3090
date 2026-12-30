@@ -39,11 +39,12 @@ DFlash at depths 6 and 8, and MTP at depth 8, were slower than no speculation
 ## GPU memory
 
 <!-- BEGIN:memory -->
-With all its weights on the GPU, the target model takes 20,799 MiB there.
+With every layer on the GPU, the target model takes 20,799 MiB there.
 When llama.cpp's `--fit`, on by default, cannot keep its free-memory margin,
 it moves some of the target's expert weights to system memory. The CPU
-computes with them in a decode step of fewer than 32 tokens; a step of 32
-or more copies them to the GPU first. Every log still reads
+computes with them unless a micro-batch holds 32 tokens or more, when they
+are copied to the GPU first; with one request in flight a micro-batch is a
+whole decode step. Every log still reads
 `offloaded 41/41 layers to GPU`; the size of the CUDA buffer shows the move.
 A drafter takes more memory, so more of the target moved, and some had moved
 even without one:
@@ -60,7 +61,7 @@ For DFlash, llama.cpp could not estimate the drafter (its logs say so). The
 extra move comes from the target's rollback buffer, which grows with draft
 depth and which the estimate counts twice; the drafter loaded into the margin.
 n-gram mod drafts up to 64 tokens at once. Its long steps copied the weights
-in system memory to the GPU, which no decode step without speculation did,
+in system memory to the GPU, which no generation step without speculation did,
 so in its row below the two sides computed those weights in different places.
 
 Where the weights sit changes the text as well as the speed. With one
@@ -71,7 +72,7 @@ without speculation: 123.3 tokens per second, against 115.7 to
 117.3 in the twelve runs at 3,072 MiB below.
 <!-- END:memory -->
 
-So every DFlash, MTP and external draft figure from the August runs compares two
+So every August DFlash, MTP and external draft figure on this page compares two
 different placements, except the external model's concurrency column. No run here holds the placement fixed
 for DFlash or MTP. The external model's loss does not depend on the move: in that
 column the whole target was on the GPU in every arm.
@@ -195,8 +196,8 @@ At eight requests DFlash and MTP had less of the target model on the GPU than at
 four: 16,344 MiB against 18,698 for DFlash, and 15,880 against 17,272
 for MTP. Without speculation the target also lost room there, but less:
 503 MiB in the DFlash run and 464 in the MTP run. Of DFlash's 936 drafted
-steps there, 549 carried 32 tokens or more and copied the weights in system
-memory to the GPU; no MTP step carried more than 24. The external draft
+steps there, 509 had a micro-batch of 32 tokens or more, which copied the weights
+in system memory to the GPU; no MTP micro-batch held more than 24. The external draft
 model ran with `-ngl 999` and `-c 16384`, which kept all 20,799 MiB on the
 GPU at every level.
 
@@ -289,7 +290,7 @@ front page is the [root README](../README.md).
 - Speculative runs can produce different text from runs without speculation
   ([ERRATA A11](../ERRATA.md#a11-speculative-decoding-is-not-output-preserving-on-this-build-and-the-engine-is-deterministic-enough-to-prove-it)).
   Where the target's weights sit changes the text too ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)),
-  and with several requests at once it differs between repeats of one setting.
+  and with several requests at once the text differs between repeats of one setting.
   Equal token counts do not mean equal answers.
 - Decode speed leaves out prompt processing and queueing. Only the concurrency
   table uses wall-clock time.
@@ -312,8 +313,8 @@ python3 analysis/verify_claims.py               # the audit documents; needs the
 ```
 
 The GPU memory figures come from the server logs. Download the four
-`raw_logs*.tar.zst` archives from the
-[raw evidence release](https://github.com/thc1006/qwen3.6-speculative-decoding-rtx3090/releases/tag/raw-evidence-2026-08-27)
+`raw_logs*.tar.zst` archives from
+[release v4.2](https://github.com/thc1006/qwen3.6-speculative-decoding-rtx3090/releases/tag/v4.2)
 and run `python3 analysis/placement_from_logs.py --logs raw_logs*.tar.zst --check`,
 which needs `zstd`.
 

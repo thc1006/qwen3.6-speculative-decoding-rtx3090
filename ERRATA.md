@@ -1522,7 +1522,7 @@ same as one this platform lacks; the second addendum below records reading it.
 > The entry is not retracted and nothing above it is withdrawn; what changes is
 > that "nothing recorded distinguishes them" has a named, measured quantity now.
 >
-> **Correction, 2026-12-30.** Not every layer of the target sits on the card. At
+> **Correction, 2026-12-30.** Not all of the target's weights sit on the card. At
 > this margin part of it was in host memory, 2,101 MiB of it for this arm, and the
 > CPU computes what is there, so the threads do have arithmetic while decoding
 > ([A20](#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
@@ -2243,7 +2243,7 @@ tables happen to reach, which is the only reason the figure moved. The prose
 half of this repository is, to a first approximation, unchecked.
 
 **And that census counts decimals only.** In the same prose, on the same lines,
-sit **2 866** whole numbers, **388** of which are not a string literal in the
+sit **2 902** whole numbers, **392** of which are not a string literal in the
 checker either. They are reported beside the decimals rather than folded into
 them, because the probe below sampled the decimal population and the rate it
 publishes is about that population; widening what a measured rate refers to,
@@ -2599,16 +2599,17 @@ analysis/table_coverage.py --probe`, `--probe --covered` and `--prose --probe`.
 ### A20. `--fit` kept a different amount of the target model in host memory for different arms
 
 Found on 2026-12-30. From run J on, except I2 and N, the server ran without
-`-ngl 999`, so llama.cpp's `--fit` chose where the weights went, keeping
-1,024 MiB (J), 2,048 MiB (K and L) or 3,072 MiB (M to W2, and run Y) of GPU
-memory free. It was turned on because the DFlash drafter would not load with
+`-ngl 999`, so llama.cpp's `--fit` chose where the weights went, with a margin
+of GPU memory to keep free: 1,024 MiB (J), 2,048 MiB (K and L) or 3,072 MiB (M
+to W2, and run Y). It was turned on because the DFlash drafter would not load with
 `-ngl` pinned ([BENCHMARK_ENV](BENCHMARK_ENV.md)). When it cannot keep the
 margin, it places expert tensors of the target, `blk.N.ffn_*_exps`, and a few
 MiB of the router and shared experts, in host memory. The server still logs
 `offloaded 41/41 layers to GPU`, and this repository read that line as the whole
 target being on the card. It was not.
 
-Target model in host memory, in MiB of its 20,799:
+Target model in host memory, in MiB of the 20,799 that all 41 layers take on the
+GPU (the token embedding stays in host memory in every arm and is not counted):
 
 - 1,024 MiB margin (J): none without speculation or with the external draft
   model, 1,173 with DFlash at depth 4, 3,063 at 8 and 7,067 at 16.
@@ -2620,8 +2621,9 @@ Target model in host memory, in MiB of its 20,799:
   depth 2. At eight requests (M2): 1,465 without speculation and 4,919 with MTP.
 
 Every run at one margin and number of requests kept the same amounts, except
-that with the Q4_K_M MTP head (M4, and half of Q) the MTP arm kept 3,063 at depth
-2. At four requests the amounts are those at one. The sizes come from the server
+that with the Q4_K_M MTP head (M4, and half of Q) the MTP arms kept 3,063 at
+depth 2 and 3,991 at depth 4, against 3,527 and 4,455 with the Q8_0 head. At four
+requests the amounts are those at one. The sizes come from the server
 logs, each checked against the evidence manifest by
 `analysis/placement_from_logs.py`, and are recorded in
 `docs/readme/placement.json`. `analysis/placement_effects.py --check` derives the
@@ -2637,17 +2639,20 @@ the drafter was not estimated at all: every DFlash log says `failed to measure
 the memory of the extra model, fitting without it`, so the drafter loaded into
 the margin, and the extra host share comes from the rollback buffer.
 
-**The CPU computes what stays in host memory, except in long steps.** llama.cpp
-copies a host-resident expert to the GPU for a step only when the step carries at
+**The CPU computes what stays in host memory, except in long micro-batches.**
+llama.cpp copies a host-resident expert to the GPU only for a micro-batch of at
 least 32 tokens (`ggml_backend_cuda_device_offload_op` and
-`GGML_OP_OFFLOAD_MIN_BATCH`, at `3737e4137`). Decoding one request, with or
-without a short draft, stays below that, so at the 3,072 MiB margin even the arm
-without speculation computed part of the target on the CPU. Among the arms with
-part of the target in host memory, two had longer steps: `ngram-mod-n24`, whose
-64-token drafts made steps of up to 65 tokens (81 of its 171 drafted steps in O2
-and as many in O3, 27 of 57 in O), and DFlash at depth 4 with eight requests in
-flight (549 of 936 drafted steps, up to 40). In those steps the host experts were
-copied to the GPU, which no decode step without speculation did.
+`GGML_OP_OFFLOAD_MIN_BATCH`, at `3737e4137`). With one request in flight a
+micro-batch is the whole decode step, and without speculation, or with a short
+draft, it stays below that, so at the 3,072 MiB margin even the arm without
+speculation computed part of the target on the CPU. With several requests in
+flight llama.cpp can split a step into several micro-batches. Among the arms with
+part of the target in host memory, two had micro-batches of 32 tokens or more:
+`ngram-mod-n24`, whose 64-token drafts made steps of up to 65 tokens (81 of its
+171 drafted steps in O2 and as many in O3, 27 of 57 in O), and DFlash at depth 4
+with eight requests in flight (509 of 936 drafted steps, up to 40). In those
+micro-batches the host experts were copied to the GPU, which no generation step
+without speculation did.
 
 **The output changes with the placement.** Without speculation, one request at a
 time, on one build and the same ten prompts with thinking on, the runs with the
@@ -2674,23 +2679,25 @@ between the three repeats.
   works against DFlash, so it does not explain the gain, but the gain at equal
   placement was not measured. The comparison that closed D4 carries the same
   difference.
-- The depth sweeps of J, K and M1 moved more of the target at each deeper draft,
+- The depth sweeps of J, K, L and M1 moved more of the target at each deeper draft,
   so the turn from gain to loss at long drafts is not separated from that move.
+  Run L's acceptance line was fitted across three such placements.
 - MTP against DFlash, runs M to W2: at depth 2 MTP had 1,426 MiB more of the
   target in host memory than DFlash.
 - The Q4_K_M and Q8_0 MTP heads (M4 and Q): at depths 2 and 4 the Q4_K_M arm had
   464 MiB more of the target on the GPU, so part of its lead may come from that.
 - Concurrency (K and M2): at eight requests every arm had more of the target in
-  host memory than at one, the baseline included. DFlash's long steps there
-  copied host experts to the GPU; MTP's carried at most 24 tokens, so the CPU
-  computed its share. DFlash's collapse at eight requests, and how the two
+  host memory than at one, the baseline included. Many of DFlash's drafted steps
+  there copied host experts to the GPU; MTP's micro-batches held at most 24 tokens,
+  so the CPU computed its share. DFlash's collapse at eight requests, and how the two
   methods compare under load, include these differences as well as the draft work.
 - `ngram-mod` (O, O2 and O3) was placed like its baseline, but its long steps
   computed the host experts on the GPU. Run C, with the whole target on the GPU,
   measured the same settings at −7 %, against −11 % in O2; the two runs differ in
   more than placement.
 - [A11](#a11-speculative-decoding-is-not-output-preserving-on-this-build-and-the-engine-is-deterministic-enough-to-prove-it):
-  speculation still changes the output when both arms compute the same way. The
+  speculation still changes the output when both arms keep the weights in the same
+  places. The
   external draft arms of J and I2 differ from no speculation on all 60 requests,
   and the other n-gram arms on 228 of 600. Where a speculative arm was placed
   unlike its baseline, or copied host experts where the baseline did not, its
@@ -2717,7 +2724,7 @@ v3 pinned `-ngl 999`, so none of this bears on what they measured.
 
 Separating speculation from placement takes a run that places the target the same
 way in every arm: `-ngl 999` where every arm fits, or one `--override-tensor`
-list for all of them, with `--no-op-offload` if any step reaches 32 tokens.
+list for all of them, with `--no-op-offload` if any micro-batch reaches 32 tokens.
 
 ---
 

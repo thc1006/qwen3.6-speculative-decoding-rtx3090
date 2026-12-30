@@ -396,8 +396,8 @@ def memory(root: Path) -> dict:
     w2 = {held[d][a] for d in W2_SESSIONS for a in ("spec-dflash-n2",)}
     require(len(w2) == 1 and len({held[d]["spec-mtp-n2"] for d in W2_SESSIONS}) == 1,
             "W2's sessions differ in their memory split")
-    # Drafted steps of 32 tokens or more copy weights held in host memory to
-    # the GPU: [such steps, all drafted steps, the largest].
+    # A micro-batch of 32 tokens or more copies weights held in host memory to
+    # the GPU: [drafted steps with one, all drafted steps, the largest].
     steps = json.loads((root / placement_from_logs.RECORD).read_text(encoding="utf-8"))["steps"]
     require({a for a, v in steps[O2].items() if v[0] and o2_run[a] < whole} == {"ngram-mod-n24"},
             "the arms of O2 whose long steps copied weights changed")
@@ -558,11 +558,12 @@ def blocks(data: dict) -> dict[str, str]:
     changed = held["output_differs"]
     require(changed["differ"] > 0, "moving weights to system memory no longer changes output")
     in_memory = "\n".join((
-        f"With all its weights on the GPU, the target model takes {mib(whole)} MiB there.",
+        f"With every layer on the GPU, the target model takes {mib(whole)} MiB there.",
         "When llama.cpp's `--fit`, on by default, cannot keep its free-memory margin,",
         "it moves some of the target's expert weights to system memory. The CPU",
-        "computes with them in a decode step of fewer than 32 tokens; a step of 32",
-        "or more copies them to the GPU first. Every log still reads",
+        "computes with them unless a micro-batch holds 32 tokens or more, when they",
+        "are copied to the GPU first; with one request in flight a micro-batch is a",
+        "whole decode step. Every log still reads",
         "`offloaded 41/41 layers to GPU`; the size of the CUDA buffer shows the move.",
         "A drafter takes more memory, so more of the target moved, and some had moved",
         "even without one:",
@@ -580,7 +581,7 @@ def blocks(data: dict) -> dict[str, str]:
         "extra move comes from the target's rollback buffer, which grows with draft",
         "depth and which the estimate counts twice; the drafter loaded into the margin.",
         "n-gram mod drafts up to 64 tokens at once. Its long steps copied the weights",
-        "in system memory to the GPU, which no decode step without speculation did,",
+        "in system memory to the GPU, which no generation step without speculation did,",
         "so in its row below the two sides computed those weights in different places.",
         "",
         "Where the weights sit changes the text as well as the speed. With one",
@@ -670,8 +671,8 @@ def blocks(data: dict) -> dict[str, str]:
         "for MTP. Without speculation the target also lost room there, but less:",
         f"{mib(at['spec-dflash-n4']['4'][0] - at['spec-dflash-n4']['8'][0])} MiB in the DFlash run and "
         f"{mib(at['spec-mtp-n2']['4'][0] - at['spec-mtp-n2']['8'][0])} in the MTP run. Of DFlash's {held['long_at_eight']['spec-dflash-n4'][1]} drafted",
-        f"steps there, {held['long_at_eight']['spec-dflash-n4'][0]} carried 32 tokens or more and copied the weights in system",
-        f"memory to the GPU; no MTP step carried more than {held['long_at_eight']['spec-mtp-n2'][2]}. The external draft",
+        f"steps there, {held['long_at_eight']['spec-dflash-n4'][0]} had a micro-batch of 32 tokens or more, which copied the weights",
+        f"in system memory to the GPU; no MTP micro-batch held more than {held['long_at_eight']['spec-mtp-n2'][2]}. The external draft",
         f"model ran with `-ngl 999` and `-c 16384`, which kept all {mib(whole)} MiB on the",
         "GPU at every level.",
         "",
