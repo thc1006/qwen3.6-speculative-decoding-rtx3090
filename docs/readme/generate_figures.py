@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Draw the front page's figures from docs/readme/figure_data.json.
+"""Draw the front page's figure from docs/readme/figure_data.json.
 
     python3 analysis/readme_frontpage.py --write   # recompute the data first
     python3 docs/readme/generate_figures.py        # then draw
 
-Each figure is written in four layouts: wide and narrow, light and dark. The
+The figure is written in four layouts: wide and narrow, light and dark. The
 narrow canvas is smaller so its type stays readable on a phone. Text is drawn
 as paths, so the layout does not depend on the reader's fonts. Each file
 records the SHA-256 of the data it was drawn from, which
@@ -22,14 +22,15 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib.lines import Line2D  # noqa: E402
-from matplotlib.ticker import FuncFormatter  # noqa: E402
+from matplotlib.patches import PathPatch  # noqa: E402
+from matplotlib.path import Path as Outline  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 RAW = (HERE / "figure_data.json").read_bytes()
 DATA = json.loads(RAW)
-# Every label comes from the data file, and nothing else in the repository is
-# imported, so the data and this script are all a figure depends on.
+# The numbers and the settings' names come from the data file, and nothing else
+# in the repository is imported, so the data and this script are all the figure
+# depends on.
 NAMES = DATA["names"]
 SOURCE = "Drawn from docs/readme/figure_data.json, sha256 " + hashlib.sha256(RAW).hexdigest()
 OUT = HERE / "figures"
@@ -42,50 +43,8 @@ THEMES = {
     "light": {"bg": "#ffffff", "ink": "#1f2328", "muted": "#59636e", "grid": "#e4e8ec",
               "blue": "#0072b2", "orange": "#c0561a", "grey": "#7d8590"},
     "dark": {"bg": "#0d1117", "ink": "#e6edf3", "muted": "#9198a1", "grid": "#2a3139",
-             "blue": "#4ea7e6", "orange": "#f0883e", "grey": "#8b949e"},
+             "blue": "#338ced", "orange": "#e76624", "grey": "#8b949e"},
 }
-
-
-def percent(value: float, _pos=None) -> str:
-    return "0%" if value == 0 else f"{value:+.0f}%".replace("-", "−")
-
-
-def canvas(theme: dict, size: tuple[float, float], title: str, subtitle: str):
-    fig = plt.figure(figsize=size, facecolor=theme["bg"])
-    height = size[1]
-    fig.text(0.03, 1 - 0.12 / height, title, color=theme["ink"], fontsize=11.5,
-             fontweight="bold", va="top", linespacing=1.3)
-    lines = title.count("\n") + 1
-    fig.text(0.03, 1 - (0.12 + 0.22 * lines + 0.04) / height, subtitle, color=theme["muted"],
-             fontsize=8.5, va="top", linespacing=1.4)
-    return fig
-
-
-def axes(fig, theme: dict, rect: tuple[float, float, float, float]):
-    ax = fig.add_axes(rect, facecolor=theme["bg"])
-    ax.tick_params(colors=theme["muted"], labelsize=8.5, length=0, pad=5)
-    for spine in ax.spines.values():
-        spine.set_visible(False)
-    ax.xaxis.grid(True, color=theme["grid"], linewidth=0.8)
-    ax.set_axisbelow(True)
-    return ax
-
-
-def signed(value: float, digits: int = 1) -> str:
-    return f"{value:+.{digits}f}".replace("-", "−")
-
-
-def label(ax, theme: dict, x, y, text, **kw):
-    """Text with the background behind it, so grid lines do not cross letters."""
-    kw.setdefault("color", theme["ink"])
-    kw.setdefault("va", "center")
-    ax.text(x, y, text, bbox={"facecolor": theme["bg"], "edgecolor": "none", "pad": 1.0},
-            zorder=6, **kw)
-
-
-def footer(fig, theme: dict, text: str, inches: float):
-    fig.text(0.03, inches / fig.get_figheight(), text, color=theme["muted"], fontsize=8,
-             va="bottom", linespacing=1.5)
 
 
 def save(fig, stem: str, theme_name: str, narrow: bool):
@@ -99,156 +58,148 @@ def colour(theme: dict, change: float) -> str:
     return theme["blue"] if change > 1 else theme["orange"] if change < -1 else theme["grey"]
 
 
+def signed(value: float, digits: int = 0) -> str:
+    return f"{value:+.{digits}f}".replace("-", "−")
+
+
+# The rows by the kind of drafting, so that the eye compares kinds first.
+GROUPS = (
+    (("Drafters made for this model",), ("spec-dflash-n2", "spec-mtp-n2", "spec-dflash-n4")),
+    (("n-gram: guesses from text already seen,", "with no draft model"),
+     ("ngram-map-k4v-m8", "ngram-mod-n24", "ngram-cache")),
+    (("A small general model as the drafter", "(Qwen3.5-0.8B)"), ("spec-draft-n8", "spec-draft-n1")),
+)
+
+
+def bar(fig, x0: float, x1: float, y: float, height: float, color: str) -> None:
+    """A bar in inches from the baseline at x0 to x1, its data end rounded."""
+    r = min(0.035, abs(x1 - x0), height / 2)
+    d = r if x1 >= x0 else -r
+    top, low = y + height / 2, y - height / 2
+    verts = [(x0, top), (x1 - d, top), (x1, top), (x1, top - r), (x1, low + r),
+             (x1, low), (x1 - d, low), (x0, low), (x0, top)]
+    codes = [Outline.MOVETO, Outline.LINETO, Outline.CURVE3, Outline.CURVE3, Outline.LINETO,
+             Outline.CURVE3, Outline.CURVE3, Outline.LINETO, Outline.CLOSEPOLY]
+    fig.add_artist(PathPatch(Outline(verts, codes), facecolor=color, edgecolor="none",
+                             transform=fig.dpi_scale_trans, zorder=3))
+
+
+def line(fig, x0, y0, x1, y1, color, width, dashes=None) -> None:
+    style = (0, dashes) if dashes else "-"
+    fig.add_artist(plt.Line2D([x0, x1], [y0, y1], color=color, linewidth=width, linestyle=style,
+                              transform=fig.dpi_scale_trans, zorder=2))
+
+
+def text(fig, x, y, s, color, size, ha="left", va="center", bold=False, back=None):
+    box = {"facecolor": back, "edgecolor": "none", "pad": 1.0} if back else None
+    fig.text(x, y, s, transform=fig.dpi_scale_trans, color=color, fontsize=size, ha=ha, va=va,
+             fontweight="bold" if bold else "normal", bbox=box, zorder=5, linespacing=1.45)
+
+
 def methods(theme_name: str, narrow: bool):
     t = THEMES[theme_name]
-    rows = DATA["o2"]["rows"]
-    if narrow:
-        fig = canvas(t, (3.75, 7.57), "Decode speed against no\nspeculation, run O2",
-                     "Qwen3.6 UD-Q4_K_XL, one RTX 3090")
-        ax = axes(fig, t, (0.06, 0.211, 0.88, 0.657))
-        step = 1.35
-    else:
-        fig = canvas(t, (8.38, 4.77), "Decode speed against no speculation, run O2",
-                     "Qwen3.6 UD-Q4_K_XL on one RTX 3090, llama.cpp 3737e4137")
-        ax = axes(fig, t, (0.25, 0.2, 0.53, 0.617))
-        step = 1.0
-    ys = [(len(rows) - 1 - i) * step for i in range(len(rows))]
-    ax.set_xlim(-80, 32)
-    ax.set_xticks([-75, -50, -25, 0, 25])
-    ax.xaxis.set_major_formatter(FuncFormatter(percent))
-    ax.set_ylim(-0.6, ys[0] + (0.85 if narrow else 0.6))
-    ax.axvline(0, color=t["muted"], linewidth=0.9, linestyle=(0, (3, 3)), zorder=2)
-    for r, y in zip(rows, ys):
-        name, change = NAMES[r["arm"]], r["change_pct"]
-        if r["arm"] == "baseline":
-            ax.scatter(0, y, s=30, marker="D", color=t["ink"], zorder=5)
-            value = "reference"
-        else:
-            low, high = r["ci95_pct"]
-            ax.errorbar(change, y, xerr=[[change - low], [high - change]], fmt="o",
-                        color=colour(t, change), markersize=5.5, capsize=2.5, zorder=5)
-            value = f"{signed(change)}%"
-        if narrow:
-            label(ax, t, -80, y + 0.42, name, fontsize=8.6)
-            label(ax, t, 32, y + 0.42, f"{value}, {r['tok_s']:.0f} tok/s", fontsize=8.2, ha="right")
-        else:
-            label(ax, t, 1.14, y, f"{r['tok_s']:.1f}", transform=ax.get_yaxis_transform(),
-                  fontsize=9.5, ha="right")
-            label(ax, t, 1.38, y, value, transform=ax.get_yaxis_transform(), fontsize=9.5,
-                  ha="right", fontweight="bold")
-    if narrow:
-        ax.set_yticks([])
-    else:
-        ax.set_yticks(ys, labels=[NAMES[r["arm"]] for r in rows])
-        for tick in ax.get_yticklabels():
-            tick.set_color(t["ink"])
-            tick.set_fontsize(9.5)
-        for x, head in ((1.14, "tok/s"), (1.38, "change")):
-            ax.text(x, 1.02, head, color=t["muted"], fontsize=8.5, ha="right",
-                    va="bottom", transform=ax.transAxes)
-    # The drafter arms did not keep the baseline's placement (ERRATA A20).
+    rows = {r["arm"]: r for r in DATA["o2"]["rows"]}
+    base = rows.pop("baseline")
+    shown = [arm for _, arms in GROUPS for arm in arms]
+    assert sorted(shown) == sorted(rows), "the figure's groups are not the run's settings"
+    # what the title and the note under the figure say, held to the data
+    faster = {a for a, r in rows.items() if r["change_pct"] > 0}
+    assert faster == set(GROUPS[0][1]), "another setting than DFlash and MTP was faster"
+    assert all((r["ci95_pct"][1] - r["ci95_pct"][0]) / 2 < 1 for r in rows.values()), \
+        "an interval is wider than a point each way"
     held = DATA["memory"]["o2"]
-    less = [held["baseline"] - held[r["arm"]] for r in rows if r["arm"].startswith("spec-")]
+    less = [held["baseline"] - held[a] for a in shown if a.startswith("spec-")]
     span = f"{min(less):,.0f} to {max(less):,.0f} MiB"
-    footer(fig, t, "Nine blocks, ten prompts, thinking on, 300-token replies.\n"
-                   "95% intervals over blocks are narrower than the markers.\n"
-                   f"DFlash, MTP and external draft: {span} less of the target on the GPU than no speculation."
-           if not narrow else
-           "Nine blocks, ten prompts, thinking on,\n300-token replies. 95% intervals are\n"
-           "narrower than the markers. DFlash, MTP\nand external draft had "
-           f"{min(less):,.0f} to\n{max(less):,.0f} MiB less of the target on the GPU\nthan no speculation.", 0.08)
+    spread = f"{signed(DATA['twelve']['min_pct'])}% to {signed(DATA['twelve']['max_pct'])}%"
+    # "with short drafts" in the title: in the draft-depth runs these deeper drafts were slower
+    low, high = DATA["o2"]["prompt_tokens"]
+    assert high < 100, "the figure calls the prompts short"
+    deep = {r["name"]: r["change_pct"] for r in DATA["depth"]["rows"]}
+    assert all(deep[name][depth] < 0 for name, depth in (("DFlash", "6"), ("DFlash", "8"), ("MTP", "8"))), \
+        "deeper drafts are no longer slower"
+
+    if narrow:
+        width = 3.75
+        title = "Only DFlash and MTP, with short\ndrafts, made Qwen3.6 faster"
+        subtitle = ("Change in decode speed against no\nspeculation on ten short prompts: one\n"
+                    "request at a time, thinking on,\none RTX 3090.")
+        note = (f"Run O2: ten prompts of {low} to {high}\ntokens, 300-token replies, nine\n"
+                "blocks; each 95% interval over the\nblocks is within 1 point either way.\n"
+                "UD-Q4_K_XL, llama.cpp 3737e4137.\n"
+                f"Over twelve runs on 26 August,\nDFlash at depth 2 gave {spread}.\n"
+                f"DFlash, MTP and the external draft\nmodel had {span} less\n"
+                "of the target on the GPU than with no\nspeculation; the bars include that cost.")
+        left, right, lo, hi = 0.12, 3.66, -92.0, 45.0
+        pitch, head_line, top, note_h = 0.4, 0.17, 1.70, 1.88
+    else:
+        width = 8.38
+        title = "Only DFlash and MTP, with short drafts, made Qwen3.6 faster"
+        subtitle = ("Change in decode speed against no speculation on ten short prompts: one request at a time, "
+                    "thinking on, one RTX 3090.")
+        note = (f"Run O2: ten prompts of {low} to {high} tokens, 300-token replies, nine blocks; each 95% interval over "
+                "the blocks\nis within 1 point either way. UD-Q4_K_XL, llama.cpp 3737e4137.\n"
+                f"Over twelve runs on 26 August, DFlash at depth 2 gave {spread}.\n"
+                f"DFlash, MTP and the external draft model had {span} less of the target on the "
+                "GPU than with no\nspeculation; the bars include that cost.")
+        left, right, lo, hi = 2.0, 8.12, -90.0, 34.0
+        pitch, head_line, top, note_h = 0.29, 0.19, 1.0, 1.06
+
+    # a wide canvas has room for each group's name on one line
+    groups = [(head if narrow else (" ".join(head),), arms) for head, arms in GROUPS]
+    # measure the height first: the canvas is as tall as its parts
+    body = sum(len(head) * head_line + 0.12 + pitch * len(arms) for head, arms in groups)
+    height = top + body + 0.34 + note_h
+    fig = plt.figure(figsize=(width, height), dpi=72, facecolor=t["bg"])
+    zero = left + (0 - lo) / (hi - lo) * (right - left)
+
+    def at(value: float) -> float:
+        return left + (value - lo) / (hi - lo) * (right - left)
+
+    text(fig, 0.12, height - 0.12, title, t["ink"], 12.5, va="top", bold=True)
+    text(fig, 0.12, height - (0.68 if narrow else 0.46), subtitle, t["muted"], 8.8, va="top")
+    plot_top = height - top
+    text(fig, zero, plot_top + 0.11, f"no speculation, {base['tok_s']:.1f} tok/s", t["muted"], 8.5,
+         ha="right" if narrow else "center")
+    plot_low = plot_top - body
+    for tick in (-75, -50, -25, 25):
+        line(fig, at(tick), plot_low, at(tick), plot_top, t["grid"], 0.8)
+    line(fig, zero, plot_low - 0.02, zero, plot_top, t["muted"], 1.2, (4, 3))
+    for tick in (-75, -50, -25, 0, 25):
+        label_ = "0%" if tick == 0 else f"{signed(tick)}%"
+        text(fig, at(tick), plot_low - 0.15, label_, t["muted"], 8.5, ha="center")
+
+    y = plot_top
+    for head, arms in groups:
+        y -= 0.06
+        for part in head:
+            text(fig, 0.12, y - head_line / 2, part, t["ink"], 9.2, bold=True, back=t["bg"])
+            y -= head_line
+        y -= 0.06
+        for arm in arms:
+            r = rows[arm]
+            change = r["change_pct"]
+            value = f"{signed(change, 0 if abs(change) >= 1 else 1)}%"
+            if narrow:
+                text(fig, left, y - 0.11, NAMES[arm], t["ink"], 8.8, back=t["bg"])
+                mid = y - 0.28
+            else:
+                mid = y - pitch / 2
+                text(fig, 0.3, mid, NAMES[arm], t["ink"], 9.5)
+            end = at(change)
+            bar(fig, zero, end, mid, 0.13, colour(t, change))
+            text(fig, end + (0.05 if change > 0 else -0.05), mid, value, t["ink"], 9.5,
+                 ha="left" if change > 0 else "right", bold=True, back=t["bg"])
+            y -= pitch
+
+    text(fig, 0.12, 0.08, note, t["muted"], 8.2, va="bottom")
     save(fig, "methods", theme_name, narrow)
-
-
-def invocations(theme_name: str, narrow: bool):
-    t = THEMES[theme_name]
-    rows = DATA["twelve"]["rows"]
-    if narrow:
-        fig = canvas(t, (3.75, 5.3), "DFlash at depth 2 in twelve\nruns on 26 August",
-                     "Against no speculation in the\nsame run")
-        ax = axes(fig, t, (0.12, 0.233, 0.62, 0.573))
-        value_x = 1.30
-    else:
-        fig = canvas(t, (8.38, 4.77), "DFlash at depth 2 in twelve runs on 26 August",
-                     "Each run against no speculation measured in the same run")
-        ax = axes(fig, t, (0.09, 0.219, 0.70, 0.598))
-        value_x = 1.16
-    ys = list(range(len(rows) - 1, -1, -1))
-    ax.set_xlim(0, 30)
-    ax.set_xticks([0, 10, 20, 30])
-    ax.xaxis.set_major_formatter(FuncFormatter(percent))
-    ax.set_ylim(-0.6, len(rows) - 0.4)
-    for r, y in zip(rows, ys):
-        ax.scatter(r["change_pct"], y, s=34, marker="s" if r["timed_build"] else "o",
-                   color=t["blue"], zorder=5)
-        label(ax, t, value_x, y, f"{signed(r['change_pct'])}%",
-              transform=ax.get_yaxis_transform(), fontsize=8.8, ha="right")
-    ax.set_yticks(ys, labels=[r["tag"] for r in rows])
-    for tick in ax.get_yticklabels():
-        tick.set_color(t["ink"])
-    whole, dflash = DATA["twelve"]["target_mib"]
-    less = f"{whole - dflash:,.0f} MiB"
-    footer(fig, t, "Squares are builds with timers added. The spread is what was observed,\n"
-                   "not a confidence interval.\n"
-                   f"In all twelve, DFlash had {less} less of the target on the GPU than the baseline."
-           if not narrow else
-           "Squares are builds with timers added.\nThe spread is what was observed,\n"
-           f"not a confidence interval. In all twelve,\nDFlash had {less} less of the\n"
-           "target on the GPU than the baseline.", 0.08)
-    save(fig, "invocations", theme_name, narrow)
-
-
-def placement(theme_name: str, narrow: bool):
-    t = THEMES[theme_name]
-    rows = DATA["placement"]["rows"]
-    if narrow:
-        fig = canvas(t, (3.75, 4.0), "Server on performance or\nefficiency cores, run Y",
-                     "i9-13900K host, one RTX 3090")
-        ax = axes(fig, t, (0.06, 0.30, 0.88, 0.385))
-    else:
-        fig = canvas(t, (8.38, 3.07), "Server on performance or efficiency cores, run Y",
-                     "i9-13900K host, one RTX 3090, twelve blocks")
-        ax = axes(fig, t, (0.17, 0.273, 0.79, 0.416))
-    ax.set_xlim(0, 160)
-    ax.set_xticks([0, 40, 80, 120, 160])
-    ax.set_ylim(-0.6, 1.7)
-    names = [NAMES[r["arm"]] for r in rows]
-    for r, y in zip(rows, (1, 0)):
-        fast, slow = r["p_tok_s"], r["e_tok_s"]
-        ax.plot([slow, fast], [y, y], color=t["grey"], linewidth=1.6, zorder=3)
-        ax.scatter(fast, y, s=36, color=t["blue"], zorder=5)
-        ax.scatter(slow, y, s=36, color=t["orange"], zorder=5)
-        label(ax, t, slow - 4, y, f"{slow:.1f}", ha="right", fontsize=9)
-        label(ax, t, fast + 4, y, f"{fast:.1f}", ha="left", fontsize=9)
-        if narrow:
-            label(ax, t, 0, y + 0.38, NAMES[r["arm"]], fontsize=8.6)
-    if narrow:
-        ax.set_yticks([])
-    else:
-        ax.set_yticks((1, 0), labels=names)
-        for tick in ax.get_yticklabels():
-            tick.set_color(t["ink"])
-            tick.set_fontsize(9.5)
-    handles = [Line2D([], [], marker="o", linestyle="", color=t["blue"], label="performance cores"),
-               Line2D([], [], marker="o", linestyle="", color=t["orange"], label="efficiency cores")]
-    fig.legend(handles=handles, loc="lower left",
-               bbox_to_anchor=(0.02, 0.70 if narrow else 0.70), ncol=2, frameon=False,
-               fontsize=8, labelcolor=t["muted"], handletextpad=0.3, columnspacing=1.0)
-    # Both arms had part of the target in host memory, by their memory use.
-    footer(fig, t, "Decode speed in tokens per second, averaged over the blocks.\n"
-                   "By memory use, the CPU computed part of the target in both arms."
-           if not narrow else
-           "Decode speed in tokens per second,\naveraged over the blocks. By memory\n"
-           "use, the CPU computed part of the\ntarget in both arms.", 0.08)
-    save(fig, "placement", theme_name, narrow)
 
 
 def main() -> None:
     OUT.mkdir(exist_ok=True)
     for theme_name in THEMES:
         for narrow in (False, True):
-            for draw in (methods, invocations, placement):
-                draw(theme_name, narrow)
+            methods(theme_name, narrow)
     root = HERE.parents[1]
     drawn = [Path(__file__).resolve(), *sorted(OUT.glob("*.svg"))]
     (HERE / "figures.sha256").write_text("".join(
