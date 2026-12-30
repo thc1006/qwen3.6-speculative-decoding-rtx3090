@@ -230,7 +230,12 @@ def main() -> None:
         for narrow in (False, True):
             for draw in (methods, invocations, placement):
                 draw(theme_name, narrow)
-    print(f"wrote {len(list(OUT.glob('*.svg')))} SVGs to {OUT}")
+    root = HERE.parents[1]
+    drawn = [Path(__file__).resolve(), *sorted(OUT.glob("*.svg"))]
+    (HERE / "figures.sha256").write_text("".join(
+        f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(root).as_posix()}\n"
+        for p in drawn), encoding="utf-8")
+    print(f"wrote {len(drawn) - 1} SVGs to {OUT}")
 
 
 if __name__ == "__main__":

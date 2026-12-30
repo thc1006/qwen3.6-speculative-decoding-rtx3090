@@ -267,8 +267,9 @@ jobs:
         # the two documents that carry the table and missed in the third.
         run: python analysis/figure_registry.py --strict
       - name: the front page says what the records say
-        # .github/README.md is the page GitHub shows. Each measured figure on it
-        # sits in a block rebuilt from the arm-runs, and each of its figures
+        # .github/README.md is the page GitHub shows. Each figure measured in this
+        # repository sits in a block rebuilt from the arm-runs (the two from the
+        # Qwen4 repository are entered in the figure registry), and each chart
         # records the data it was drawn from.
         run: python analysis/readme_frontpage.py --check
       - name: ERRATA A20 says what the placement record says

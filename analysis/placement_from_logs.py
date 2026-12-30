@@ -222,28 +222,33 @@ def decode_calls(text: str) -> list[tuple[dict[int, int], dict[int, int], bool]]
     return out[::-1]
 
 
-def drafted_steps(text: str) -> tuple[list[int], int]:
+def drafted_steps(text: str) -> tuple[list[int], int, int]:
     """For each decode call with a draft, the largest micro-batch holding a
-    generated or drafted token; and how many calls without one had such a
-    micro-batch of 32 tokens or more."""
+    generated or drafted token; how many calls without one had such a
+    micro-batch of 32 tokens or more; and the largest micro-batch of prompt
+    tokens only."""
     rs = [int(v) for v in N_RS.findall(text)]
     unified = set(UNIFIED.findall(text))
     require(bool(rs) and len(unified) == 1, "the log does not state its context's split settings")
     keep = max(rs) + 1 if max(rs) else 0
     sequential = unified == {"false"}
-    drafted, long_plain = [], 0
+    drafted, long_plain, prompt_only = [], 0, 0
     for gen, prompts, drafting in decode_calls(text):
-        if not gen:
-            continue
         seqs = [slot for slot in sorted(gen) for _ in range(gen[slot])]
         generated = len(seqs)
         seqs += [slot for slot in sorted(prompts) for _ in range(prompts[slot])]
-        largest = max(len(u) for u in micro_batches(seqs, keep, sequential) if min(u) < generated)
+        if not seqs:
+            continue
+        ubatches = micro_batches(seqs, keep, sequential)
+        prompt_only = max([prompt_only] + [len(u) for u in ubatches if min(u) >= generated])
+        if not gen:
+            continue
+        largest = max(len(u) for u in ubatches if min(u) < generated)
         if drafting:
             drafted.append(largest)
         else:
             long_plain += largest >= COPIED
-    return drafted, long_plain
+    return drafted, long_plain, prompt_only
 
 
 def check_log(name: str, data: bytes, held: dict[str, str]) -> str:
@@ -284,9 +289,9 @@ def from_logs(root: Path, sources: list[Path]) -> dict:
         build = set(BUILD.findall(text))
         require(len(build) == 1, f"{name}: build reads {sorted(build)}")
         builds |= build
-        steps_of, long_plain = drafted_steps(text)
+        steps_of, long_plain, prompt_only = drafted_steps(text)
         require(not long_plain, f"{name}: a step without a draft copied weights")
-        seen[name] = (target_mib(text), rollback_mib(text), estimate_mib(text), steps_of)
+        seen[name] = (target_mib(text), rollback_mib(text), estimate_mib(text), steps_of, prompt_only)
     missing = sorted(set(wanted) - set(seen))
     require(not missing, f"{len(missing)} logs not found, the first {missing[:3]}")
     require(len(builds) == 1, f"the runs used more than one build: {sorted(builds)}")
@@ -294,11 +299,13 @@ def from_logs(root: Path, sources: list[Path]) -> dict:
     rollback: dict[str, dict[str, float]] = {}
     estimates: dict[str, dict[str, list[int]]] = {}
     steps: dict[str, dict[str, list[int]]] = {}
+    prompts: dict[str, dict[str, int]] = {}
     for run in runs_in(root):
         for arm, names in arm_logs(root, run).items():
             sizes = {seen[name][:2] for name in names}
             require(len(sizes) == 1, f"{run} {arm}: the repeats differ, {sorted(sizes)}")
             runs.setdefault(run, {})[arm], rollback.setdefault(run, {})[arm] = sizes.pop()
+            prompts.setdefault(run, {})[arm] = max(seen[name][4] for name in names)
             # The free memory read moves by a few MiB between repeats; the
             # record keeps the first repeat's.
             if first := seen[sorted(names)[0]][2]:
@@ -310,9 +317,11 @@ def from_logs(root: Path, sources: list[Path]) -> dict:
                     "(rollback), and the free memory and context of the fitter's estimate "
                     "(estimate), MiB; and, for the drafted decode steps, how many had a "
                     "micro-batch of 32 tokens or more, how many there were and the largest "
-                    "micro-batch (steps), from each arm's server logs",
+                    "micro-batch (steps); and the largest micro-batch of prompt tokens only "
+                    "(prompts), from each arm's server logs",
             "written_by": "analysis/placement_from_logs.py", "build": builds.pop(),
-            "runs": runs, "rollback": rollback, "estimate": estimates, "steps": steps}
+            "runs": runs, "rollback": rollback, "estimate": estimates, "steps": steps,
+            "prompts": prompts}
 
 
 def serialise(data: dict) -> str:

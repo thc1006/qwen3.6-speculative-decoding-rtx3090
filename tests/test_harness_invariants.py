@@ -8710,6 +8710,24 @@ class RunYsTableMustBeDerivedFromItsData(unittest.TestCase):
         import rederive_run_y
         return rederive_run_y
 
+    def test_utilisation_falls_in_both_arms_over_the_trace(self):
+        m = self._mod()
+        med = m.trace_utilisation()
+        self.assertEqual(sorted(med), sorted(a for pair in m.CONTRASTS for a in pair))
+        real, argv = m.trace_utilisation, sys.argv
+        # the snapshot figures, under which the arm without speculation barely moved
+        snapshots = {"baseline": 67, "baseline-ecore": 66,
+                     "spec-dflash-n2": 75, "spec-dflash-n2-ecore": 56}
+        try:
+            sys.argv = ["rederive_run_y.py"]
+            with contextlib.redirect_stdout(io.StringIO()):
+                m.main()
+            m.trace_utilisation = lambda: snapshots
+            with self.assertRaises(SystemExit), contextlib.redirect_stdout(io.StringIO()):
+                m.main()
+        finally:
+            m.trace_utilisation, sys.argv = real, argv
+
     def test_a_job_invokes_it(self):
         """`load_run_power.py --check` was written, passed, and nothing ran it."""
         wf = (self.ROOT / ".github" / "workflows" / "audit.yml").read_text(
@@ -11188,6 +11206,36 @@ class TheFrontPageIsRebuiltFromTheRecords(unittest.TestCase):
             bad = m.check_figure_files(Path(t), text)
         self.assertTrue(bad and all("not drawn from the current" in b for b in bad), bad)
 
+    def test_a_run_that_held_the_placement_fixed_is_refused(self):
+        m = _analysis("readme_frontpage")
+        record = m.placement_from_logs
+        held = record.recorded(self.ROOT)
+        run = "matrix_U1_dflashvar_20260826_210153"
+        held = {**held, run: {**held[run], "spec-dflash-n2": held[run]["baseline"]}}
+        real = record.recorded
+        try:
+            record.recorded = lambda root: held
+            with self.assertRaises(ValueError) as caught:
+                m.memory(self.ROOT)
+        finally:
+            record.recorded = real
+        self.assertIn("held the placement fixed", str(caught.exception))
+
+    def test_a_figure_edited_or_drawn_by_another_script_fails(self):
+        m = _analysis("readme_frontpage")
+        text = m.read_page(self.ROOT)
+        with tempfile.TemporaryDirectory() as t:
+            shutil.copytree(self.ROOT / "docs" / "readme", Path(t) / "docs" / "readme")
+            figure = Path(t) / m.FIGURES / "methods.svg"
+            figure.write_text(figure.read_text(encoding="utf-8").replace("#0072b2", "#0072b3", 1),
+                              encoding="utf-8")
+            edited = m.check_figure_files(Path(t), text)
+            drawer = Path(t) / m.DRAWER
+            drawer.write_text(drawer.read_text(encoding="utf-8") + "# changed\n", encoding="utf-8")
+            stale = m.check_figure_files(Path(t), text)
+        self.assertEqual(edited, [f"{m.FIGURES}/methods.svg: not the file {m.DRAWER} wrote"])
+        self.assertTrue(any("not drawn by the current" in b for b in stale), stale)
+
     def test_the_claims_job_and_the_gate_run_it(self):
         wf = (self.ROOT / ".github" / "workflows" / "audit.yml").read_text(encoding="utf-8")
         self.assertRegex(wf, r"(?m)^ +run: python analysis/readme_frontpage\.py --check$")
@@ -11326,7 +11374,12 @@ class ErrataA20SaysWhatTheRecordSays(unittest.TestCase):
                 "I llama_context: kv_unified            = false"]
         decode = "D srv        decode: n_batch (effective) = 2048, off = 0"
         text = "\n".join(head + [line for call in calls for line in (*call, decode)])
-        self.assertEqual(p.drafted_steps(text), ([25, 5, 15, 5], 1))
+        self.assertEqual(p.drafted_steps(text), ([25, 5, 15, 5], 1, 32))
+        # a generated micro-batch larger than any of prompt tokens does not count
+        calls = ([draft.format(slot, slot, 4) for slot in range(8)],
+                 [prompt.format(9, 10), cached.format(9, 0)])
+        text = "\n".join(head + [line for call in calls for line in (*call, decode)])
+        self.assertEqual(p.drafted_steps(text), ([40], 0, 10))
 
     def test_a_log_the_manifest_does_not_hold_stops_the_record(self):
         p = _analysis("placement_from_logs")

@@ -810,6 +810,9 @@ SSM tensor state, and issue #27705 landed a regression test for a
 token-row/output-row permutation mismatch after the commit tested here. Nothing
 here rules those out; nothing here implicates them either.
 
+**Correction, 2026-12-30.** #27705 is a pull request, not an issue, and it was
+still open on that day: the regression test it adds had not been merged.
+
 What this measures is that the configurations are **not token-stream
 equivalent**. The benchmark therefore compares end-to-end throughput at equal
 generated-token counts, not acceleration of an identical token trajectory; once
@@ -2243,7 +2246,7 @@ tables happen to reach, which is the only reason the figure moved. The prose
 half of this repository is, to a first approximation, unchecked.
 
 **And that census counts decimals only.** In the same prose, on the same lines,
-sit **2 902** whole numbers, **392** of which are not a string literal in the
+sit **2 906** whole numbers, **393** of which are not a string literal in the
 checker either. They are reported beside the decimals rather than folded into
 them, because the probe below sampled the decimal population and the rate it
 publishes is about that population; widening what a measured rate refers to,
@@ -2640,19 +2643,22 @@ the memory of the extra model, fitting without it`, so the drafter loaded into
 the margin, and the extra host share comes from the rollback buffer.
 
 **The CPU computes what stays in host memory, except in long micro-batches.**
-llama.cpp copies a host-resident expert to the GPU only for a micro-batch of at
-least 32 tokens (`ggml_backend_cuda_device_offload_op` and
-`GGML_OP_OFFLOAD_MIN_BATCH`, at `3737e4137`). With one request in flight a
-micro-batch is the whole decode step, and without speculation, or with a short
-draft, it stays below that, so at the 3,072 MiB margin even the arm without
-speculation computed part of the target on the CPU. With several requests in
+llama.cpp copies host-resident experts to the GPU only for a micro-batch of at
+least 32 tokens, and only the experts that micro-batch uses
+(`ggml_backend_cuda_device_offload_op`, `GGML_OP_OFFLOAD_MIN_BATCH` and
+`ggml_backend_sched_compute_splits`, at `3737e4137`). Prompts go through in long
+pieces, so every arm with part of the target in host memory copied experts while
+reading its prompts; the decode rates time generation only, and the throughput of
+concurrent runs includes the prompts. With one request in flight a generation
+step is one micro-batch, and without speculation, or with a short draft, it stays
+below 32 tokens, so at the 3,072 MiB margin even the arm without speculation
+computed part of the target on the CPU while generating. With several requests in
 flight llama.cpp can split a step into several micro-batches. Among the arms with
-part of the target in host memory, two had micro-batches of 32 tokens or more:
-`ngram-mod-n24`, whose 64-token drafts made steps of up to 65 tokens (81 of its
-171 drafted steps in O2 and as many in O3, 27 of 57 in O), and DFlash at depth 4
-with eight requests in flight (509 of 936 drafted steps, up to 40). In those
-micro-batches the host experts were copied to the GPU, which no generation step
-without speculation did.
+part of the target in host memory, two had micro-batches of 32 tokens or more
+holding drafted or generated tokens: `ngram-mod-n24`, whose 64-token drafts made
+steps of up to 65 tokens (81 of its 171 drafted steps in O2 and as many in O3, 27
+of 57 in O), and DFlash at depth 4 with eight requests in flight (509 of 936
+drafted steps, up to 40). No generation step without speculation did.
 
 **The output changes with the placement.** Without speculation, one request at a
 time, on one build and the same ten prompts with thinking on, the runs with the
@@ -2688,8 +2694,9 @@ between the three repeats.
   464 MiB more of the target on the GPU, so part of its lead may come from that.
 - Concurrency (K and M2): at eight requests every arm had more of the target in
   host memory than at one, the baseline included. Many of DFlash's drafted steps
-  there copied host experts to the GPU; MTP's micro-batches held at most 24 tokens,
-  so the CPU computed its share. DFlash's collapse at eight requests, and how the two
+  there copied host experts to the GPU; MTP's micro-batches with drafted or
+  generated tokens held at most 24, so the CPU computed its share of the
+  generation. DFlash's collapse at eight requests, and how the two
   methods compare under load, include these differences as well as the draft work.
 - `ngram-mod` (O, O2 and O3) was placed like its baseline, but its long steps
   computed the host experts on the GPU. Run C, with the whole target on the GPU,
@@ -2700,9 +2707,10 @@ between the three repeats.
   places. The
   external draft arms of J and I2 differ from no speculation on all 60 requests,
   and the other n-gram arms on 228 of 600. Where a speculative arm was placed
-  unlike its baseline, or copied host experts where the baseline did not, its
-  count mixes causes. A11's determinism control ran one request at a time and
-  compared runs with the same placement; it holds under those two conditions.
+  unlike its baseline, or copied host experts while generating where the
+  baseline did not, its count mixes causes. A11's determinism control ran one
+  request at a time and compared runs with the same placement; it holds under
+  those two conditions.
 - A12: the 71 s excess of the external draft arm in run T is against a baseline
   that had 783 MiB less of the target in host memory, so part of what is not
   attributed may be CPU work on experts. The timed checkpoint calls are not
@@ -2712,15 +2720,16 @@ between the three repeats.
   placement does not by itself account for their step, but in both the DFlash arm
   had 2,101 MiB of the target computed by the CPU.
 - The run Y plan and report, plans S and Z and `analysis/plan_siblings_power.py`
-  state the same premise. What run Y moved to the efficiency cores includes
-  arithmetic on the target, and plan S's reasoning has to be redone before it is
-  run.
+  state the same premise. By its memory use, what run Y moved to the efficiency
+  cores included arithmetic on the target, and plan S's reasoning has to be
+  redone before it is run.
 
 **What stands.** The rates and outputs as recorded; the same output for the same
 placement, one request at a time; the n-gram arms other than `ngram-mod`, which
-were placed like their baseline and copied no host weights; and the external draft
-model's loss, which run I2 shows at −72 % with the whole target on the GPU. v1 to
-v3 pinned `-ngl 999`, so none of this bears on what they measured.
+were placed like their baseline and, like it, copied no host weights while
+generating; and the external draft model's loss, which run I2 shows at −72 % with
+the whole target on the GPU. v1 to v3 pinned `-ngl 999`, so none of this bears on
+what they measured.
 
 Separating speculation from placement takes a run that places the target the same
 way in every arm: `-ngl 999` where every arm fits, or one `--override-tensor`

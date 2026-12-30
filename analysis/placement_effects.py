@@ -222,6 +222,9 @@ def premises(root: Path, record: dict) -> None:
                 require(size < base, f"{run} {arm}: did not keep more in host memory")
             if kind(arm) == "external":
                 require(rs[run][arm] == rs[run]["baseline"], f"{run} {arm}: its rollback buffer grew")
+        for arm, size in held[run].items():
+            require(size == whole or record["prompts"][run][arm] >= placement_from_logs.COPIED,
+                    f"{run} {arm}: no prompt was read in a long micro-batch")
         estimates = record["estimate"].get(run, {})
         require(sorted(estimates) == sorted(held[run]), f"{run}: an arm has no estimate")
         free, context = estimates["baseline"]
@@ -265,6 +268,19 @@ def same_at_four(held: dict) -> None:
                       ("matrix_M2_conc4_", "matrix_M1_")):
         a, b = (next(held[r] for r in held if r.startswith(p)) for p in (four, one))
         require(all(a[arm] == b[arm] for arm in a), f"{four} and {one} differ in placement")
+
+
+def margins(root: Path, held: dict) -> str:
+    """A20 names the free-memory margin of each run that let --fit place the model."""
+    at: dict[str, set] = {}
+    for run, m in runs_of(root, held):
+        if not run.startswith(PINNED):
+            at.setdefault(str(m.get("fit_target") or "1024"), set()).add(run.split("_")[1])
+    require(at.get("1024") == {"J2"} and at.get("2048") == {"K1", "K", "L"}
+            and set(at) == {"1024", "2048", "3072"}
+            and str(readme_frontpage.manifest(root / Y)["fit_target"]) == "3072",
+            f"the margins are not as A20 says: {at}")
+    return "1,024 MiB (J), 2,048 MiB (K and L) or 3,072 MiB (M to W2, and run Y)"
 
 
 def statements(root: Path = ROOT) -> list[str]:
@@ -333,6 +349,10 @@ def statements(root: Path = ROOT) -> list[str]:
     require(c_flags == o2_flags, "run C did not use O2's n-gram mod settings")
     loss = readme_frontpage.throughput_change(root / DATA / "matrix_I2_conc1_20260826_014750", "spec-draft-n8", 1)
     return listing(root, held) + [
+        margins(root, held),
+        f"in MiB of the {round(whole):,} that all 41 layers take on the GPU",
+        "No run from J on holds the placement fixed for DFlash or MTP",
+        "every arm with part of the target in host memory copied experts while reading its prompts",
         f"the MTP arms kept {q4[2]:,} at depth 2 and {q4[4]:,} at depth 4, against "
         f"{q8[2]:,} and {q8[4]:,} with the Q8_0 head",
         "The depth sweeps of J, K, L and M1 moved more of the target at each deeper draft",
@@ -349,7 +369,7 @@ def statements(root: Path = ROOT) -> list[str]:
         f"DFlash arm had {j4:,} MiB of the target in host memory and its baseline none",
         f"MTP had {mtp - dflash:,} MiB more of the target in host memory than DFlash",
         f"at depths 2 and 4 the Q4_K_M arm had {q8[2] - q4[2]:,} MiB more of the target on the GPU",
-        f"MTP's micro-batches held at most {mtp8[2]} tokens",
+        f"MTP's micro-batches with drafted or generated tokens held at most {mtp8[2]}",
         f"at {pct_whole(c_change)}, against {pct_whole(o2_change)} in O2",
         f"on all {same['external draft'][0]} requests",
         f"the other n-gram arms on {same['n-gram'][0]} of {same['n-gram'][1]}",

@@ -76,10 +76,10 @@ EXCLUDED = {
     ".github/README.md":
         "the front page GitHub shows. Not censused while v4.2 stands: "
         "verify_claims.py pins len(DOCS) and the decimal prose census and is "
-        "bound to that tag. Every measured figure on it sits in a marked block "
-        "that analysis/readme_frontpage.py rebuilds from the arm-runs and "
-        "compares, tables included, and analysis/figure_registry.py accounts "
-        "for the remaining decimals",
+        "bound to that tag. Every figure measured in this repository sits in a "
+        "marked block that analysis/readme_frontpage.py rebuilds from the "
+        "arm-runs and compares, tables included, and "
+        "analysis/figure_registry.py accounts for the remaining decimals",
     "v5_pinning_2026_09_26/README.md":
         "a round of its own, kept out of the v4.2 archive because verify_claims.py "
         "pins the run-directory count under v4_audit_2026_08_25/data and is "

@@ -1002,7 +1002,7 @@ M3, do not place the target alike. Without speculation 1,001 MiB of it was in ho
 the external draft arms had 1,784 MiB there, DFlash at `n_max 2` 2,101 and MTP
 at `n_max 2` 3,527. `ngram-mod-n24` was placed like the baseline, but its
 64-token drafts made steps that copied the host experts to the GPU, which the
-baseline did not ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
+baseline did not while generating ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 
 Run O below was three repeats with the arm list reversed on odd repeats. That is
 forward/reverse/forward: the first arm sits at position 1 on two of the three, so
@@ -1261,9 +1261,10 @@ beside it:
 - speculation is not output-preserving on this build, against a determinism
   control that holds in every run (A11)
 
-**Correction, 2026-12-30.** Runs K and M compare arms whose targets were placed
-differently in memory, and the determinism control holds for one request at a
-time, not with several in flight ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
+**Correction, 2026-12-30.** Runs K, L and M compare arms whose targets were placed
+differently in memory, so they do not rank DFlash against MTP, and the
+determinism control holds for one request at a time, not with several in flight
+([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 
 Not settled, and honestly out of reach here:
 

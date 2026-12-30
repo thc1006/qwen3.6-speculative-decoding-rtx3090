@@ -25,8 +25,10 @@ used as the drafter made it much slower:
 - **Qwen3.5-0.8B as the draft model, depth 1: −74.8 %.**
 
 On twenty other prompts, DFlash gave +20.4 % and MTP +21.0 %. With
-thinking off and every reply forced to 300 tokens, they gave +18.4 % and
-+20.9 %.
+thinking off, on the ten prompts of the figures above, they gave
++9.9 % and +11.3 % when replies ended on their own, and
++18.4 % and +20.9 % when every reply was forced to 300
+tokens (run W2).
 
 The drafters take GPU memory, and llama.cpp moved more of the target model to
 system memory for them, so the figures above include that cost
@@ -42,9 +44,12 @@ DFlash at depths 6 and 8, and MTP at depth 8, were slower than no speculation
 With every layer on the GPU, the target model takes 20,799 MiB there.
 When llama.cpp's `--fit`, on by default, cannot keep its free-memory margin,
 it moves some of the target's expert weights to system memory. The CPU
-computes with them unless a micro-batch holds 32 tokens or more, when they
-are copied to the GPU first; with one request in flight a micro-batch is a
-whole decode step. Every log still reads
+computes with them, except in a micro-batch of 32 tokens or more, for which
+the experts that micro-batch uses are first copied to the GPU. With one
+request in flight a generation step is one micro-batch. Reading a prompt
+passes that length, so every arm here with weights in system memory copied
+experts while doing it. Tokens per second count generation only; the total
+throughput of concurrent runs includes the prompts. Every log still reads
 `offloaded 41/41 layers to GPU`; the size of the CUDA buffer shows the move.
 A drafter takes more memory, so more of the target moved, and some had moved
 even without one:
@@ -60,9 +65,10 @@ even without one:
 For DFlash, llama.cpp could not estimate the drafter (its logs say so). The
 extra move comes from the target's rollback buffer, which grows with draft
 depth and which the estimate counts twice; the drafter loaded into the margin.
-n-gram mod drafts up to 64 tokens at once. Its long steps copied the weights
-in system memory to the GPU, which no generation step without speculation did,
-so in its row below the two sides computed those weights in different places.
+n-gram mod drafts up to 64 tokens at once. In 81 of its 171
+drafted steps in run O2 the experts a step used were copied to the GPU, which
+no generation step without speculation did: part of its generation ran on
+the GPU where the arm without speculation used the CPU.
 
 Where the weights sit changes the text as well as the speed. With one
 request at a time each run repeated its own text exactly, but without
@@ -72,11 +78,14 @@ without speculation: 123.3 tokens per second, against 115.7 to
 117.3 in the twelve runs at 3,072 MiB below.
 <!-- END:memory -->
 
-So every August DFlash, MTP and external draft figure on this page compares two
-different placements, except the external model's concurrency column. No run here holds the placement fixed
-for DFlash or MTP. The external model's loss does not depend on the move: in that
-column the whole target was on the GPU in every arm.
+<!-- BEGIN:placement-caveat -->
+So every August DFlash, MTP and external draft figure on this page compares
+two different placements, except the external model's concurrency column. No
+run here holds the placement fixed for DFlash or MTP. The external model's
+loss does not depend on the move: in that column the whole target was on the
+GPU in every arm.
 [ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms) says which other results this touches.
+<!-- END:placement-caveat -->
 
 ## One request at a time
 
@@ -196,8 +205,9 @@ At eight requests DFlash and MTP had less of the target model on the GPU than at
 four: 16,344 MiB against 18,698 for DFlash, and 15,880 against 17,272
 for MTP. Without speculation the target also lost room there, but less:
 503 MiB in the DFlash run and 464 in the MTP run. Of DFlash's 936 drafted
-steps there, 509 had a micro-batch of 32 tokens or more, which copied the weights
-in system memory to the GPU; no MTP micro-batch held more than 24. The external draft
+steps there, 509 had a micro-batch of 32 tokens or more, and the experts it used were
+copied to the GPU; in MTP's steps no micro-batch with drafted or generated
+tokens held more than 24. The external draft
 model ran with `-ngl 999` and `-c 16384`, which kept all 20,799 MiB on the
 GPU at every level.
 
@@ -239,6 +249,9 @@ Each column is compared with no speculation from its own run. Which of DFlash
 and MTP comes first changes between the columns, and MTP kept more of the
 target in system memory, 1,426 MiB more than DFlash at depth 2, so these runs
 do not rank the two.
+
+Run R, on the twenty other prompts with replies left to stop, gave
++8.6 % for DFlash and +13.2 % for MTP.
 <!-- END:thinking-off -->
 
 ## CPU placement
@@ -247,8 +260,7 @@ do not rank the two.
 In September, on the same host (an i9-13900K), moving `llama-server` from the
 performance cores to the efficiency cores slowed decoding by 14.42 %
 with DFlash and 14.73 % without (run Y, 12 blocks, same output on both
-sets of cores). With DFlash the GPU's utilisation fell from 75 % to 56 %;
-without speculation it barely moved, from 67 % to 65 %.
+sets of cores).
 
 Run Y used the same 3,072 MiB margin as run O2. Its memory use shows that
 neither arm, with DFlash or without, held more of the target on the GPU than in
@@ -363,7 +375,8 @@ differ from the runs above, so the two sets of numbers are not comparable.
 Cite the [concept DOI](https://doi.org/10.5281/zenodo.19776558) or
 [CITATION.cff](../CITATION.cff) and name the version. The latest archive,
 [v4.2-zenodo](https://github.com/thc1006/qwen3.6-speculative-decoding-rtx3090/releases/tag/v4.2-zenodo),
-holds the work up to August; the September and October follow-ups are not in it.
+holds the work up to August; the September and October follow-ups are not in it,
+nor is ERRATA A20, written after it.
 Releases up to v3.0 state claims that [ERRATA.md](../ERRATA.md) withdraws.
 
 Code, text and charts are [MIT](../LICENSE). The measurement data listed in

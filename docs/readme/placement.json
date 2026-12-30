@@ -1,5 +1,5 @@
 {
- "what": "CUDA0 model buffer of the target model, its recurrent-state buffer (rollback), and the free memory and context of the fitter's estimate (estimate), MiB; and, for the drafted decode steps, how many had a micro-batch of 32 tokens or more, how many there were and the largest micro-batch (steps), from each arm's server logs",
+ "what": "CUDA0 model buffer of the target model, its recurrent-state buffer (rollback), and the free memory and context of the fitter's estimate (estimate), MiB; and, for the drafted decode steps, how many had a micro-batch of 32 tokens or more, how many there were and the largest micro-batch (steps); and the largest micro-batch of prompt tokens only (prompts), from each arm's server logs",
  "written_by": "analysis/placement_from_logs.py",
  "build": "10622 (3737e4137)",
  "runs": {
@@ -4528,6 +4528,545 @@
     5900,
     3
    ]
+  }
+ },
+ "prompts": {
+  "matrix_I2_conc1_20260826_014750": {
+   "baseline": 60,
+   "spec-draft-n8": 60
+  },
+  "matrix_I2_conc4_20260826_014750": {
+   "baseline": 72,
+   "spec-draft-n8": 58
+  },
+  "matrix_I2_conc8_20260826_014750": {
+   "baseline": 84,
+   "spec-draft-n8": 84
+  },
+  "matrix_J2_20260826_014750": {
+   "baseline": 60,
+   "spec-dflash-n16": 60,
+   "spec-dflash-n4": 60,
+   "spec-dflash-n8": 60,
+   "spec-draft-n8": 60
+  },
+  "matrix_K1_sweep_20260826_025615": {
+   "baseline": 60,
+   "spec-dflash-n1": 60,
+   "spec-dflash-n2": 60,
+   "spec-dflash-n3": 60,
+   "spec-dflash-n4": 60,
+   "spec-dflash-n6": 60,
+   "spec-dflash-n8": 60
+  },
+  "matrix_K_conc4_20260826_025615": {
+   "baseline": 72,
+   "spec-dflash-n4": 64
+  },
+  "matrix_K_conc8_20260826_025615": {
+   "baseline": 84,
+   "spec-dflash-n4": 84
+  },
+  "matrix_L_thinkoff_20260826_032652": {
+   "baseline": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4": 62,
+   "spec-dflash-n6": 62,
+   "spec-draft-n8": 62
+  },
+  "matrix_L_thinkon_20260826_032652": {
+   "baseline": 60,
+   "spec-dflash-n2": 60,
+   "spec-dflash-n4": 60,
+   "spec-dflash-n6": 60,
+   "spec-draft-n8": 60
+  },
+  "matrix_M1_20260826_075816": {
+   "baseline": 60,
+   "spec-dflash-n2": 60,
+   "spec-dflash-n4": 60,
+   "spec-mtp-n1": 60,
+   "spec-mtp-n2": 60,
+   "spec-mtp-n4": 60,
+   "spec-mtp-n8": 60
+  },
+  "matrix_M2_conc4_20260826_081806": {
+   "baseline": 72,
+   "spec-mtp-n2": 57
+  },
+  "matrix_M2_conc8_20260826_081806": {
+   "baseline": 84,
+   "spec-mtp-n2": 84
+  },
+  "matrix_M3_thinkoff_20260826_081806": {
+   "baseline": 62,
+   "spec-dflash-n2": 62,
+   "spec-mtp-n2": 62,
+   "spec-mtp-n4": 62
+  },
+  "matrix_M4_q4km_20260826_081806": {
+   "baseline": 60,
+   "spec-mtp-n2": 60,
+   "spec-mtp-n4": 60
+  },
+  "matrix_N_ngrammap_20260826_081806": {
+   "baseline": 60,
+   "ngram-map-k-m4": 60,
+   "ngram-map-k-m8": 60,
+   "ngram-map-k4v-m4": 60,
+   "ngram-map-k4v-m8": 60,
+   "ngram-map-k4v": 60,
+   "ngram-map-k": 60
+  },
+  "matrix_O2_latin_20260826_153711": {
+   "baseline": 60,
+   "ngram-cache": 60,
+   "ngram-map-k4v-m8": 60,
+   "ngram-mod-n24": 60,
+   "spec-dflash-n2": 60,
+   "spec-dflash-n4": 60,
+   "spec-draft-n1": 60,
+   "spec-draft-n8": 60,
+   "spec-mtp-n2": 60
+  },
+  "matrix_O3_latin_20260826_203251": {
+   "baseline": 60,
+   "ngram-cache": 60,
+   "ngram-map-k4v-m8": 60,
+   "ngram-mod-n24": 60,
+   "spec-dflash-n2": 60,
+   "spec-dflash-n4": 60,
+   "spec-draft-n1": 60,
+   "spec-draft-n8": 60,
+   "spec-mtp-n2": 60
+  },
+  "matrix_O_headtohead_20260826_081806": {
+   "baseline": 60,
+   "ngram-cache": 60,
+   "ngram-map-k4v-m8": 60,
+   "ngram-mod-n24": 60,
+   "spec-dflash-n2": 60,
+   "spec-dflash-n4": 60,
+   "spec-draft-n1": 60,
+   "spec-draft-n8": 60,
+   "spec-mtp-n2": 60
+  },
+  "matrix_P_extended_20260826_110747": {
+   "baseline": 176,
+   "spec-dflash-n2": 176,
+   "spec-dflash-n4": 176,
+   "spec-draft-n8": 176,
+   "spec-mtp-n2": 176,
+   "spec-mtp-n4": 176
+  },
+  "matrix_Q_q4km_20260826_110747": {
+   "baseline": 60,
+   "spec-mtp-n2": 60,
+   "spec-mtp-n4": 60
+  },
+  "matrix_Q_q8_20260826_110747": {
+   "baseline": 60,
+   "spec-mtp-n2": 60,
+   "spec-mtp-n4": 60
+  },
+  "matrix_R_ext_thinkoff_20260826_110747": {
+   "baseline": 178,
+   "spec-dflash-n2": 178,
+   "spec-draft-n8": 178,
+   "spec-mtp-n2": 178
+  },
+  "matrix_T3_timers_20260826_203251": {
+   "baseline": 60,
+   "spec-dflash-n2": 60,
+   "spec-draft-n8": 60
+  },
+  "matrix_T4_split_20260827_175051": {
+   "baseline": 60,
+   "spec-dflash-n2": 60,
+   "spec-draft-n8": 60
+  },
+  "matrix_T_timers_20260826_182639": {
+   "baseline": 60,
+   "spec-dflash-n2": 60,
+   "spec-draft-n8": 60
+  },
+  "matrix_U1_dflashvar_20260826_210153": {
+   "baseline": 60,
+   "spec-dflash-n2": 60
+  },
+  "matrix_U2_dflashvar_20260826_210153": {
+   "baseline": 60,
+   "spec-dflash-n2": 60
+  },
+  "matrix_U3_dflashvar_20260826_210153": {
+   "baseline": 60,
+   "spec-dflash-n2": 60
+  },
+  "matrix_U4_dflashvar_20260826_210153": {
+   "baseline": 60,
+   "spec-dflash-n2": 60
+  },
+  "matrix_U5_dflashvar_20260826_210153": {
+   "baseline": 60,
+   "spec-dflash-n2": 60
+  },
+  "matrix_U6_dflashvar_20260826_210153": {
+   "baseline": 60,
+   "spec-dflash-n2": 60
+  },
+  "matrix_V2_s1_freerun_20260827_044442": {
+   "baseline": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_V2_s1_hardcap_20260827_044442": {
+   "baseline": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_V2_s2_freerun_20260827_044442": {
+   "baseline": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_V2_s2_hardcap_20260827_044442": {
+   "baseline": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_V2_s3_freerun_20260827_044442": {
+   "baseline": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_V2_s3_hardcap_20260827_044442": {
+   "baseline": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_V2_s4_freerun_20260827_044442": {
+   "baseline": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_V2_s4_hardcap_20260827_044442": {
+   "baseline": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_V2_s5_freerun_20260827_044442": {
+   "baseline": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_V2_s5_hardcap_20260827_044442": {
+   "baseline": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_V2_s6_freerun_20260827_044442": {
+   "baseline": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_V2_s6_hardcap_20260827_044442": {
+   "baseline": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_V2_s7_freerun_20260827_044442": {
+   "baseline": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_V2_s7_hardcap_20260827_044442": {
+   "baseline": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_V2_s8_freerun_20260827_044442": {
+   "baseline": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_V2_s8_hardcap_20260827_044442": {
+   "baseline": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_V3_s1_20260827_102614": {
+   "baseline-cap": 62,
+   "baseline": 62,
+   "spec-dflash-n2-cap": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4-cap": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8-cap": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2-cap": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_V3_s2_20260827_102614": {
+   "baseline-cap": 62,
+   "baseline": 62,
+   "spec-dflash-n2-cap": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4-cap": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8-cap": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2-cap": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_V_freerun_20260826_210956": {
+   "baseline": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_V_hardcap_20260826_210956": {
+   "baseline": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_W2_s10_20260830_220554": {
+   "baseline-cap": 62,
+   "baseline": 62,
+   "spec-dflash-n2-cap": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4-cap": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8-cap": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2-cap": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_W2_s11_20260830_220554": {
+   "baseline-cap": 62,
+   "baseline": 62,
+   "spec-dflash-n2-cap": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4-cap": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8-cap": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2-cap": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_W2_s12_20260830_220554": {
+   "baseline-cap": 62,
+   "baseline": 62,
+   "spec-dflash-n2-cap": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4-cap": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8-cap": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2-cap": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_W2_s1_20260830_220554": {
+   "baseline-cap": 62,
+   "baseline": 62,
+   "spec-dflash-n2-cap": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4-cap": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8-cap": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2-cap": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_W2_s2_20260830_220554": {
+   "baseline-cap": 62,
+   "baseline": 62,
+   "spec-dflash-n2-cap": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4-cap": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8-cap": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2-cap": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_W2_s3_20260830_220554": {
+   "baseline-cap": 62,
+   "baseline": 62,
+   "spec-dflash-n2-cap": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4-cap": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8-cap": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2-cap": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_W2_s4_20260830_220554": {
+   "baseline-cap": 62,
+   "baseline": 62,
+   "spec-dflash-n2-cap": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4-cap": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8-cap": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2-cap": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_W2_s5_20260830_220554": {
+   "baseline-cap": 62,
+   "baseline": 62,
+   "spec-dflash-n2-cap": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4-cap": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8-cap": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2-cap": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_W2_s6_20260830_220554": {
+   "baseline-cap": 62,
+   "baseline": 62,
+   "spec-dflash-n2-cap": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4-cap": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8-cap": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2-cap": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_W2_s7_20260830_220554": {
+   "baseline-cap": 62,
+   "baseline": 62,
+   "spec-dflash-n2-cap": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4-cap": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8-cap": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2-cap": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_W2_s8_20260830_220554": {
+   "baseline-cap": 62,
+   "baseline": 62,
+   "spec-dflash-n2-cap": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4-cap": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8-cap": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2-cap": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_W2_s9_20260830_220554": {
+   "baseline-cap": 62,
+   "baseline": 62,
+   "spec-dflash-n2-cap": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4-cap": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8-cap": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2-cap": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_W_s1_20260828_104222": {
+   "baseline-cap": 62,
+   "baseline": 62,
+   "spec-dflash-n2-cap": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4-cap": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8-cap": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2-cap": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_W_s2_20260828_104222": {
+   "baseline-cap": 62,
+   "baseline": 62,
+   "spec-dflash-n2-cap": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4-cap": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8-cap": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2-cap": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_W_s3_20260828_104222": {
+   "baseline-cap": 62,
+   "baseline": 62,
+   "spec-dflash-n2-cap": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4-cap": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8-cap": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2-cap": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_W_s4_20260828_104222": {
+   "baseline-cap": 62,
+   "baseline": 62,
+   "spec-dflash-n2-cap": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4-cap": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8-cap": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2-cap": 62,
+   "spec-mtp-n2": 62
+  },
+  "matrix_W_s5_20260828_104222": {
+   "baseline-cap": 62,
+   "baseline": 62,
+   "spec-dflash-n2-cap": 62,
+   "spec-dflash-n2": 62,
+   "spec-dflash-n4-cap": 62,
+   "spec-dflash-n4": 62,
+   "spec-draft-n8-cap": 62,
+   "spec-draft-n8": 62,
+   "spec-mtp-n2-cap": 62,
+   "spec-mtp-n2": 62
   }
  }
 }

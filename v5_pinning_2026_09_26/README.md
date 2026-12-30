@@ -91,6 +91,11 @@ moves where this one's falls by nineteen points, and it was not said.
 `analysis/rederive_run_y.py` derives them, and every cell of the table above,
 from the arm-runs.
 
+**Correction, 2026-12-30.** The contrast between the arms comes from one snapshot
+per arm-run. The trace can be split at the 48 model loads, which follow the
+arm-runs in time. Split that way, median utilisation fell in both arms, from 79 %
+to 66 % without speculation and from 79 % to 63 % with DFlash.
+
 ## What follows from it, and what does not
 
 Established: a full move to the efficiency cores costs about fifteen per cent of
