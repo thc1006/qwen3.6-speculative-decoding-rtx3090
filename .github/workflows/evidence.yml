@@ -60,6 +60,11 @@ on:
       # the placement record ERRATA A20 and the front page are derived from
       - analysis/placement_from_logs.py
       - docs/readme/placement.json
+      # the record ERRATA A21 is derived from, and what reads it
+      - analysis/measured_requests.py
+      - analysis/measured_requests.json
+      - analysis/placement_effects.py
+      - analysis/readme_frontpage.py
       - .github/workflows/evidence.yml
       - v4_audit_2026_08_25/EVIDENCE_MANIFEST.sha256
       # the archive step greps each digest in the audit README as well as the
@@ -185,6 +190,14 @@ jobs:
           set -euo pipefail
           sudo apt-get -qq update && sudo apt-get -qq install -y zstd
           python analysis/placement_from_logs.py --logs evidence/raw_logs*.tar.zst --check
+
+      - name: the measured-requests record says what the logs say
+        # analysis/measured_requests.json reads the drafter's counter, the
+        # checkpoint timers and the drafter accounting from the first measured
+        # request on; ERRATA A21 is derived from it.
+        run: |
+          set -euo pipefail
+          python analysis/measured_requests.py --logs evidence/raw_logs*.tar.zst --check
 
       - name: unpack, and check every file against the manifest
         run: |

@@ -446,6 +446,13 @@ always proposes its maximum: 14646 over 2 and 33408 over 8 are both whole
 numbers, and the acceptance they imply is 72.90 % and 41.38 % against A13's
 73.0 % and 41.3 %.
 
+**Correction, 2026-12-30.** A13's drafter figures quoted above include the
+warm-up request. Over the measured requests the two counters are equal on
+`spec-dflash-n2`, so its gap came from the warm-up and not from the server
+under-counting, and `spec-draft-n8`'s drafter reads about 41 per cent with 703
+checkpoints
+([ERRATA A21](../ERRATA.md#a21-five-records-counted-the-warm-up-requests)).
+
 The check that let the wrong reading through was "drafted per round does not
 exceed the arm's draft maximum". The wrong round count satisfies it too, at
 4.109 against a maximum of 8. **Integrality is the test that separates them**,

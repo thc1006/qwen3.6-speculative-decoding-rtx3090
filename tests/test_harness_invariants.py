@@ -11415,6 +11415,230 @@ class TheFrontPageIsRebuiltFromTheRecords(unittest.TestCase):
         self.assertEqual(m.busy_share(rows, rows[1], 2), 1.0)
 
 
+class ErrataA21SaysWhatTheRecordsSay(unittest.TestCase):
+    """Five records counted the warm-up requests. `analysis/measured_requests.py`
+    reads them again from the first measured request on, and holds A21, its
+    tables and the dated notes to what it reads."""
+
+    ROOT = Path(__file__).resolve().parents[1]
+    PROMPT = ("I slot   operator(): id  2 | task {} | new prompt, n_ctx_slot = 1024, "
+              "n_keep = 0, task.n_tokens = 9")
+
+    def module(self):
+        return _analysis("measured_requests")
+
+    def read(self, rel):
+        return (self.ROOT / rel).read_text(encoding="utf-8")
+
+    def log(self):
+        """A warm-up request and one measured request on an external drafter."""
+        created = ("I slot create_check: created speculative checkpoint (pos_min = 0, "
+                   "pos_max = 0, n_tokens = 1, size = 1024.000 MiB)")
+        restored = ("I slot update_slots: restoring speculative checkpoint (pos_min = 0, "
+                    "pos_max = 0, size = 1073741824)")
+        total = ("I spec common_specu: statistics draft-simple: #calls(b,g,a) = {0} {1} {2}, "
+                 "#gen drafts = {3}, #acc drafts = {4}, #gen tokens = {5}, #acc tokens = {6}, "
+                 "#mean acc len = 1.00, #acc rate/pos = (0.500), "
+                 "dur(b,g,a) = 0.001, {7}.000, 0.005 ms")
+        warmup = (self.PROMPT.format(0), "I slot created context checkpoint", created,
+                  "AUDIT_US update_tgt=5000000", total.format(1, 2, 1, 2, 1, 4, 2, 1000))
+        measured = (self.PROMPT.format(1), created, created, "AUDIT_US update_tgt=7000000",
+                    restored, "AUDIT_US load_tgt=3000000 load_dft=1000000",
+                    total.format(2, 5, 3, 5, 3, 10, 7, 2500), "")
+        text = "\n".join(warmup + measured)
+        part = _analysis("placement_from_logs").measured_part(text, 1, 1)
+        return text, part, text[:len(text) - len(part)]
+
+    def test_the_committed_documents_match_the_records(self):
+        self.module().main(["--check"])
+
+    def test_the_rows_count_the_measured_requests_only(self):
+        m = self.module()
+        text, part, before = self.log()
+        row = {"run": "x", "arm": "a", "repeat": 0, "server_drafted": 6}
+        self.assertEqual(m.comparison_row(row, text, part, before),
+                         {"run": "x", "arm": "a", "repeat": 0, "drafter_calls_generate": 3,
+                          "drafter_drafts": 3, "drafter_drafted": 6, "drafter_accepted": 5,
+                          "drafter_pct": 83.3, "checkpoints_created": 2,
+                          "checkpoints_restored": 1})
+        with self.assertRaisesRegex(ValueError, "drafted 6 measured tokens, the server 10"):
+            m.comparison_row({**row, "server_drafted": 10}, text, part, before)
+        timed = m.timer_row("a__rep0", "x", text, part, before)
+        self.assertEqual(
+            {k: timed[k] for k in ("creates", "restores", "update_tgt_s", "load_tgt_s",
+                                   "drafter_generate_s", "drafter_generate_s_whole_log",
+                                   "audit_records", "audit_records_whole_log",
+                                   "context_checkpoints", "context_checkpoints_whole_log")},
+            {"creates": 1, "restores": 1, "update_tgt_s": 7.0, "load_tgt_s": 3.0,
+             "drafter_generate_s": 1.5, "drafter_generate_s_whole_log": 2.5,
+             "audit_records": 2, "audit_records_whole_log": 3,
+             "context_checkpoints": 0, "context_checkpoints_whole_log": 1})
+        booked = m.accounting_row({"run": "x", "arm": "a"}, "a__rep0", text, part, before)
+        self.assertEqual(
+            {k: booked[k] for k in ("checkpoints_created", "checkpoints_restored",
+                                    "nominal_state_total_gib", "draft_tokens_generated",
+                                    "draft_tokens_accepted", "drafter_generate_s")},
+            {"checkpoints_created": 2, "checkpoints_restored": 1, "nominal_state_total_gib": 3.0,
+             "draft_tokens_generated": 6, "draft_tokens_accepted": 5, "drafter_generate_s": 1.5})
+
+    def test_the_warm_up_comes_from_the_arm_run_record(self):
+        m = self.module()
+        text = "\n".join(self.PROMPT.format(i) for i in range(4))
+        self.assertEqual(m.sent(self.ROOT, "matrix_K_conc8_20260826_025615",
+                                "spec-dflash-n4__rep1", text), (8, 10))
+        # an August record holds no concurrency: one request at a time
+        self.assertEqual(m.sent(self.ROOT, "matrix_C_20260825_204529",
+                                "baseline__rep0", text), (1, 10))
+        self.assertEqual(m.sent(self.ROOT, "matrix_J_dflash_fit_20260826_014308",
+                                "spec-dflash-n4__rep0", text), (1, 3))
+        with self.assertRaisesRegex(ValueError, "no arm-run record"):
+            m.sent(self.ROOT, "matrix_C_20260825_204529", "no-such__rep0", text)
+
+    def test_a_record_that_does_not_follow_the_committed_rows_is_refused(self):
+        m = self.module()
+        held = json.loads(self.read(m.RECORD))
+        committed = m.committed(self.ROOT, m.COMPARISON)
+        plain = next(i for i, r in enumerate(held["comparison"]) if not r["checkpoints_created"])
+        taken = next(i for i, r in enumerate(held["comparison"]) if r["checkpoints_created"])
+
+        def change(record, i, **values):
+            record["comparison"][i].update(values)
+
+        cases = {
+            "the comparison rows are not": lambda r: r["comparison"].pop(),
+            "drafted differs": lambda r: change(r, plain, drafter_drafted=1),
+            "took no checkpoint and the counters differ":
+                lambda r: change(r, plain, drafter_accepted=0),
+            "took checkpoints and the server is not below":
+                lambda r: change(r, taken, drafter_accepted=committed[taken]["server_accepted"]),
+            "accounting rows are not": lambda r: r["accounting"].reverse(),
+            "the timer records differ": lambda r: r["timers"].popitem(),
+            "checkpoint_timers_20260826.json rows are not":
+                lambda r: r["timers"]["checkpoint_timers_20260826.json"].reverse(),
+        }
+        with tempfile.TemporaryDirectory() as t:
+            for message, alter in cases.items():
+                record = json.loads(json.dumps(held))
+                alter(record)
+                path = Path(t) / "record.json"
+                path.write_text(json.dumps(record), encoding="utf-8")
+                real, m.RECORD = m.RECORD, str(path)
+                try:
+                    with self.assertRaisesRegex(ValueError, message):
+                        m.record_of(self.ROOT)
+                finally:
+                    m.RECORD = real
+
+    def test_a_changed_table_cell_is_found(self):
+        m = self.module()
+        real = self.read(m.TABLES)
+        changed = real.replace("| 39.07 | 34.98 |", "| 39.07 | 34.89 |", 1)
+        self.assertNotEqual(changed, real)
+        self.assertEqual(m.check(self.ROOT, {m.TABLES: changed}),
+                         [f"{m.TABLES}: the tables are not the records'"])
+
+    def span_of(self, phrase, text):
+        """Where the text holds the phrase, however it is wrapped."""
+        found = re.search(r"\s+".join(map(re.escape, phrase.split())), text)
+        self.assertIsNotNone(found, phrase[:90])
+        return found.span()
+
+    def test_every_paragraph_and_note_is_held(self):
+        m = self.module()
+        f = m.figures(self.ROOT)
+        held = {rel: self.read(rel) for rel in m.notes(f)}
+        self.assertEqual(m.prose_problems(f, held.__getitem__), [])
+        cases = [(rel, note, rel) for rel, notes in m.notes(f).items() for note in notes]
+        cases += [("ERRATA.md", p, "ERRATA A21") for p in m.paragraphs(m.entry(f))]
+        for rel, phrase, where in cases:
+            start, end = self.span_of(phrase, held[rel])
+            said = held[rel][start:end]
+            digit = max((i for i, c in enumerate(said) if c in "0123456789"), default=None)
+            changed = (said[:digit] + str((int(said[digit]) + 1) % 10) + said[digit + 1:]
+                       if digit is not None else said.rsplit(None, 1)[0])
+            for label, other in (("changed", changed), ("removed", "")):
+                text = held[rel][:start] + other + held[rel][end:]
+                problems = m.prose_problems(f, {**held, rel: text}.__getitem__)
+                self.assertEqual(problems, [f"{where}: {' '.join(phrase.split())[:90]}"],
+                                 f"{rel}: {label}")
+
+    def test_a_sentence_added_to_the_entry_is_found(self):
+        m = self.module()
+        f = m.figures(self.ROOT)
+        held = {rel: self.read(rel) for rel in m.notes(f)}
+        held["ERRATA.md"] = held["ERRATA.md"].replace(
+            m.HEADING, m.HEADING + "\nThe checkpoint calls are most of it.\n", 1)
+        self.assertEqual(m.prose_problems(f, held.__getitem__),
+                         ["ERRATA A21: the entry holds more, or in another order, than the "
+                          "records give"])
+
+    def test_a_note_is_not_satisfied_by_the_entry(self):
+        m = self.module()
+        f = m.figures(self.ROOT)
+        held = {rel: self.read(rel) for rel in m.notes(f)}
+        note = m.notes(f)["ERRATA.md"][0]
+        start, end = self.span_of(note, held["ERRATA.md"])
+        text = held["ERRATA.md"][:start] + held["ERRATA.md"][end:]
+        held["ERRATA.md"] = text.replace(m.HEADING, f"{m.HEADING}\n{note}\n", 1)
+        self.assertEqual(m.prose_problems(f, held.__getitem__),
+                         ["ERRATA A21: the entry holds more, or in another order, than the "
+                          "records give", f"ERRATA.md: {note[:90]}"])
+
+    def test_the_logs_are_read_from_the_first_measured_request(self):
+        """A log directory and a manifest for one arm-run of each record."""
+        import hashlib
+        m = self.module()
+        text, _, _ = self.log()
+        c_run = "matrix_C_20260825_204529"
+        row = {"run": c_run, "arm": "a", "repeat": 0, "server_drafted": 6}
+        with tempfile.TemporaryDirectory() as t:
+            root, logs = Path(t) / "root", Path(t) / "logs"
+            data = root / m.DATA
+            records = {m.COMPARISON: [row], m.ACCOUNTING: [{"run": c_run, "arm": "a",
+                                                            "log": "a__rep0.log"}]}
+            records.update({name: [{"log": "a__rep0.log"}] for name in m.TIMERS})
+            for name, rows in records.items():
+                (data / name).parent.mkdir(parents=True, exist_ok=True)
+                (data / name).write_text(json.dumps(rows), encoding="utf-8")
+            manifest = []
+            for run in [c_run, *m.TIMERS.values()]:
+                arm = m.run_dir(root, run) / "a__rep0.json"
+                arm.parent.mkdir(parents=True, exist_ok=True)
+                arm.write_text(json.dumps({"rows": [{}], "concurrency": 1}), encoding="utf-8")
+                name = m.log_name(run, "a__rep0")
+                (logs / name).parent.mkdir(parents=True)
+                (logs / name).write_text(text, encoding="utf-8")
+                manifest.append(f"{hashlib.sha256(text.encode()).hexdigest()}  {name}")
+            held = data.parent / "EVIDENCE_MANIFEST.sha256"
+            held.write_text("\n".join(manifest) + "\n", encoding="utf-8")
+            # run C's committed directory carries another name than its logs do
+            self.assertTrue((data / "C_master_matrix_think_on" / "a__rep0.json").is_file())
+            read = m.from_logs(root, [logs])
+            self.assertEqual(read["comparison"][0]["drafter_drafted"], 6)
+            self.assertEqual(read["accounting"][0]["checkpoints_created"], 2)
+            self.assertEqual({r["creates"] for rows in read["timers"].values() for r in rows}, {1})
+            (logs / m.log_name(c_run, "a__rep0")).write_text(text + "\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "not the log the manifest holds"):
+                m.from_logs(root, [logs])
+            (logs / m.log_name(c_run, "a__rep0")).unlink()
+            with self.assertRaisesRegex(ValueError, "1 logs not found"):
+                m.from_logs(root, [logs])
+
+    def test_the_claims_job_and_the_gate_run_it(self):
+        wf = self.read(".github/workflows/audit.yml")
+        self.assertRegex(wf, r"(?m)^ +run: python analysis/measured_requests\.py --check$")
+        self.assertRegex(self.read("bench/ci_faithful.sh"),
+                         r"(?m)^run \S+ -- python3 analysis/measured_requests\.py --check$")
+
+    def test_the_evidence_job_rebuilds_the_record_from_the_archives(self):
+        wf = self.read(".github/workflows/evidence.yml")
+        step = re.search(r"(?m)^ +python analysis/measured_requests\.py "
+                         r"--logs evidence/raw_logs\*\.tar\.zst --check$", wf)
+        self.assertIsNotNone(step, "the step is missing or commented out")
+        self.assertLess(step.start(), wf.index("rm -rf /tmp/oob"),
+                        "the fourth tranche is deleted before the record is checked")
+
+
 class ErrataA20SaysWhatTheRecordSays(unittest.TestCase):
     """A20 states how much of the target each arm kept in host memory and what
     follows from it. `analysis/placement_effects.py` derives its figures and

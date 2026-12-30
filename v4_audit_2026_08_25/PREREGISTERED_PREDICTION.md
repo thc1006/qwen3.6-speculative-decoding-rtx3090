@@ -175,6 +175,11 @@ withdrew, 82.079 plus the 19.266 draft component it already contains. The
 correlation is scale-free and does not move, so the refutation stands on the
 same evidence it always did.
 
+**Correction, 2026-12-30.** The 1639 checkpoints include the warm-up request's:
+over the ten measured requests there are 1490, 149 per request, and the traffic
+figures are about 9 per cent lower. The refutation stands
+([ERRATA A21](../ERRATA.md#a21-five-records-counted-the-warm-up-requests)).
+
 ## Limits
 
 Nine points and two parameters. Residuals form an arc of about ±11 %, so the law

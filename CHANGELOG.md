@@ -12,6 +12,7 @@ publication point with its own data set.
 
 - [[Unreleased] — the review pass, and an adversarial pass over it](#unreleased--the-review-pass-and-an-adversarial-pass-over-it)
   - [The arms did not place the target alike](#the-arms-did-not-place-the-target-alike)
+  - [Five records counted the warm-up requests](#five-records-counted-the-warm-up-requests)
   - [Run W, and the question it removes](#run-w-and-the-question-it-removes)
   - [The three runs the third review asked for](#the-three-runs-the-third-review-asked-for)
   - [The third review](#the-third-review)
@@ -345,6 +346,20 @@ report, plans S and Z, BENCHMARK_ENV and the root README point there.
 `analysis/placement_from_logs.py` records the placement of every run from I2 to
 W2 from the server logs, and `analysis/placement_effects.py` derives the
 figures of A20.
+
+### Five records counted the warm-up requests
+
+Added 2026-12-30. The server logs hold the runner's warm-up requests, and five
+committed files read from whole logs counted them: the drafter's own counter
+and the checkpoint events, the checkpoint timers, and the drafter accounting.
+The checkpoint calls are about 49 per cent of the external drafter's excess
+decode time rather than more than half; the two acceptance counters are equal
+wherever no checkpoint is taken; run N's drafter drafted what the server
+counted; and the threshold scorecard scores 85 arm-runs, on which both counters
+agree. Throughput and the server's counters are unchanged. ERRATA A21 sets this
+out, `analysis/measured_requests.py` reads the measured values from the release
+logs, and `docs/errata/A21.md` gives every affected figure in both forms. The
+older entries below keep their figures as published.
 
 ### Run W, and the question it removes
 
@@ -1501,6 +1516,9 @@ reverses.
   fix (the denominator moved, the early return did not) and it discredits the
   drafter's counter too: `spec-draft-n1` reports 1639 of 1639 accepted on an
   arm running at a quarter of baseline.
+  **Correction, 2026-12-30.** The 31 and 42 arm-runs and the half-point margin
+  are from the first set of 73. Over the 517 the counts are 248 and 269 (ERRATA
+  A13).
 - `analysis/plot_v4_runs.py`, `analysis/extract_spec_accounting.py`,
   `analysis/compare_acceptance_counters.py`, `bench/stage_mtp_source.py`, and
   four new charts.
