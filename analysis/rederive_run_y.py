@@ -36,7 +36,7 @@ SPECULATIVE arm only.
 Both documents introduced them with "its", reading as the run rather than one arm
 of it, and by those snapshots the baseline arm's utilisation barely moves where
 the speculative arm's falls by nineteen, so which arm it is was load-bearing and
-unstated. Over the whole trace, split at the model loads, both arms fall
+unstated. Over the trace's stretches with a model in memory, both arms fall
 (`trace_utilisation`), and the round's README says so.
 """
 from __future__ import annotations

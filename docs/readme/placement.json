@@ -1,5 +1,5 @@
 {
- "what": "CUDA0 model buffer of the target model, its recurrent-state buffer (rollback), and the free memory and context of the fitter's estimate (estimate), MiB; and, for the drafted decode steps of the measured requests, how many had a micro-batch of 32 tokens or more, how many there were and the largest micro-batch (steps); and their largest micro-batch of prompt tokens only (prompts), from each arm's server logs",
+ "what": "CUDA0 model buffer of the target model, its recurrent-state buffer (rollback), and the free memory and context of the fitter's estimate (estimate), MiB; and, for the drafted decode steps of the measured requests, how many had a micro-batch of 32 tokens or more, how many there were and the largest micro-batch (steps); and their largest micro-batch of prompt tokens only (prompts); and the drafter's own drafted and accepted tokens over the measured requests (drafter), from each arm's server logs",
  "written_by": "analysis/placement_from_logs.py",
  "build": "10622 (3737e4137)",
  "runs": {
@@ -5067,6 +5067,1400 @@
    "spec-draft-n8": 62,
    "spec-mtp-n2-cap": 62,
    "spec-mtp-n2": 62
+  }
+ },
+ "drafter": {
+  "matrix_I2_conc1_20260826_014750": {
+   "spec-draft-n8": [
+    16641,
+    6855
+   ]
+  },
+  "matrix_I2_conc4_20260826_014750": {
+   "spec-draft-n8": [
+    16954,
+    6811
+   ]
+  },
+  "matrix_I2_conc8_20260826_014750": {
+   "spec-draft-n8": [
+    17010,
+    6808
+   ]
+  },
+  "matrix_J2_20260826_014750": {
+   "spec-dflash-n16": [
+    31728,
+    6783
+   ],
+   "spec-dflash-n4": [
+    11070,
+    6174
+   ],
+   "spec-dflash-n8": [
+    18114,
+    6672
+   ],
+   "spec-draft-n8": [
+    16641,
+    6855
+   ]
+  },
+  "matrix_K1_sweep_20260826_025615": {
+   "spec-dflash-n1": [
+    4923,
+    4038
+   ],
+   "spec-dflash-n2": [
+    7296,
+    5313
+   ],
+   "spec-dflash-n3": [
+    9234,
+    5871
+   ],
+   "spec-dflash-n4": [
+    11103,
+    6171
+   ],
+   "spec-dflash-n6": [
+    14991,
+    6441
+   ],
+   "spec-dflash-n8": [
+    17988,
+    6684
+   ]
+  },
+  "matrix_K_conc4_20260826_025615": {
+   "spec-dflash-n4": [
+    11187,
+    6152
+   ]
+  },
+  "matrix_K_conc8_20260826_025615": {
+   "spec-dflash-n4": [
+    11747,
+    6012
+   ]
+  },
+  "matrix_L_thinkoff_20260826_032652": {
+   "spec-dflash-n2": [
+    6310,
+    3690
+   ],
+   "spec-dflash-n4": [
+    9985,
+    4020
+   ],
+   "spec-dflash-n6": [
+    14445,
+    4405
+   ],
+   "spec-draft-n8": [
+    15145,
+    5080
+   ]
+  },
+  "matrix_L_thinkon_20260826_032652": {
+   "spec-dflash-n2": [
+    12160,
+    8855
+   ],
+   "spec-dflash-n4": [
+    18505,
+    10285
+   ],
+   "spec-dflash-n6": [
+    24985,
+    10735
+   ],
+   "spec-draft-n8": [
+    28580,
+    11320
+   ]
+  },
+  "matrix_M1_20260826_075816": {
+   "spec-dflash-n2": [
+    7323,
+    5298
+   ],
+   "spec-dflash-n4": [
+    11163,
+    6159
+   ],
+   "spec-mtp-n1": [
+    4743,
+    4221
+   ],
+   "spec-mtp-n2": [
+    6972,
+    5466
+   ],
+   "spec-mtp-n4": [
+    10368,
+    6366
+   ],
+   "spec-mtp-n8": [
+    16593,
+    6864
+   ]
+  },
+  "matrix_M2_conc4_20260826_081806": {
+   "spec-mtp-n2": [
+    7075,
+    5412
+   ]
+  },
+  "matrix_M2_conc8_20260826_081806": {
+   "spec-mtp-n2": [
+    7038,
+    5436
+   ]
+  },
+  "matrix_M3_thinkoff_20260826_081806": {
+   "spec-dflash-n2": [
+    6265,
+    3660
+   ],
+   "spec-mtp-n2": [
+    5790,
+    3910
+   ],
+   "spec-mtp-n4": [
+    9400,
+    4655
+   ]
+  },
+  "matrix_M4_q4km_20260826_081806": {
+   "spec-mtp-n2": [
+    6921,
+    5493
+   ],
+   "spec-mtp-n4": [
+    10458,
+    6339
+   ]
+  },
+  "matrix_N_ngrammap_20260826_081806": {
+   "ngram-map-k-m4": [
+    12,
+    3
+   ],
+   "ngram-map-k-m8": [
+    24,
+    3
+   ],
+   "ngram-map-k4v-m4": [
+    12,
+    3
+   ],
+   "ngram-map-k4v-m8": [
+    24,
+    3
+   ],
+   "ngram-map-k4v": [
+    144,
+    3
+   ],
+   "ngram-map-k": [
+    144,
+    3
+   ]
+  },
+  "matrix_O2_latin_20260826_153711": {
+   "ngram-cache": [
+    4698,
+    1044
+   ],
+   "ngram-map-k4v-m8": [
+    216,
+    126
+   ],
+   "ngram-mod-n24": [
+    5184,
+    342
+   ],
+   "spec-dflash-n2": [
+    21969,
+    15894
+   ],
+   "spec-dflash-n4": [
+    33489,
+    18477
+   ],
+   "spec-draft-n1": [
+    13410,
+    13410
+   ],
+   "spec-draft-n8": [
+    50112,
+    20547
+   ],
+   "spec-mtp-n2": [
+    20916,
+    16398
+   ]
+  },
+  "matrix_O3_latin_20260826_203251": {
+   "ngram-cache": [
+    4698,
+    1044
+   ],
+   "ngram-map-k4v-m8": [
+    216,
+    126
+   ],
+   "ngram-mod-n24": [
+    5184,
+    342
+   ],
+   "spec-dflash-n2": [
+    21969,
+    15894
+   ],
+   "spec-dflash-n4": [
+    33489,
+    18477
+   ],
+   "spec-draft-n1": [
+    13410,
+    13410
+   ],
+   "spec-draft-n8": [
+    50112,
+    20547
+   ],
+   "spec-mtp-n2": [
+    20916,
+    16398
+   ]
+  },
+  "matrix_O_headtohead_20260826_081806": {
+   "ngram-cache": [
+    1566,
+    348
+   ],
+   "ngram-map-k4v-m8": [
+    72,
+    42
+   ],
+   "ngram-mod-n24": [
+    1728,
+    114
+   ],
+   "spec-dflash-n2": [
+    7323,
+    5298
+   ],
+   "spec-dflash-n4": [
+    11163,
+    6159
+   ],
+   "spec-draft-n1": [
+    4470,
+    4470
+   ],
+   "spec-draft-n8": [
+    16704,
+    6849
+   ],
+   "spec-mtp-n2": [
+    6972,
+    5466
+   ]
+  },
+  "matrix_P_extended_20260826_110747": {
+   "spec-dflash-n2": [
+    14574,
+    10617
+   ],
+   "spec-dflash-n4": [
+    21699,
+    12453
+   ],
+   "spec-draft-n8": [
+    33273,
+    13704
+   ],
+   "spec-mtp-n2": [
+    14073,
+    10872
+   ],
+   "spec-mtp-n4": [
+    20724,
+    12711
+   ]
+  },
+  "matrix_Q_q4km_20260826_110747": {
+   "spec-mtp-n2": [
+    11535,
+    9155
+   ],
+   "spec-mtp-n4": [
+    17430,
+    10565
+   ]
+  },
+  "matrix_Q_q8_20260826_110747": {
+   "spec-mtp-n2": [
+    11620,
+    9110
+   ],
+   "spec-mtp-n4": [
+    17280,
+    10610
+   ]
+  },
+  "matrix_R_ext_thinkoff_20260826_110747": {
+   "spec-dflash-n2": [
+    10209,
+    5820
+   ],
+   "spec-draft-n8": [
+    21564,
+    8307
+   ],
+   "spec-mtp-n2": [
+    9114,
+    6339
+   ]
+  },
+  "matrix_T3_timers_20260826_203251": {
+   "spec-dflash-n2": [
+    7323,
+    5298
+   ],
+   "spec-draft-n8": [
+    16704,
+    6849
+   ]
+  },
+  "matrix_T4_split_20260827_175051": {
+   "spec-dflash-n2": [
+    14646,
+    10596
+   ],
+   "spec-draft-n8": [
+    33408,
+    13698
+   ]
+  },
+  "matrix_T_timers_20260826_182639": {
+   "spec-dflash-n2": [
+    9764,
+    7064
+   ],
+   "spec-draft-n8": [
+    22272,
+    9132
+   ]
+  },
+  "matrix_U1_dflashvar_20260826_210153": {
+   "spec-dflash-n2": [
+    4882,
+    3532
+   ]
+  },
+  "matrix_U2_dflashvar_20260826_210153": {
+   "spec-dflash-n2": [
+    4882,
+    3532
+   ]
+  },
+  "matrix_U3_dflashvar_20260826_210153": {
+   "spec-dflash-n2": [
+    4882,
+    3532
+   ]
+  },
+  "matrix_U4_dflashvar_20260826_210153": {
+   "spec-dflash-n2": [
+    4882,
+    3532
+   ]
+  },
+  "matrix_U5_dflashvar_20260826_210153": {
+   "spec-dflash-n2": [
+    4882,
+    3532
+   ]
+  },
+  "matrix_U6_dflashvar_20260826_210153": {
+   "spec-dflash-n2": [
+    4882,
+    3532
+   ]
+  },
+  "matrix_V2_s1_freerun_20260827_044442": {
+   "spec-dflash-n2": [
+    6265,
+    3660
+   ],
+   "spec-dflash-n4": [
+    10305,
+    4220
+   ],
+   "spec-draft-n8": [
+    14625,
+    5050
+   ],
+   "spec-mtp-n2": [
+    5790,
+    3910
+   ]
+  },
+  "matrix_V2_s1_hardcap_20260827_044442": {
+   "spec-dflash-n2": [
+    12780,
+    8550
+   ],
+   "spec-dflash-n4": [
+    20440,
+    9795
+   ],
+   "spec-draft-n8": [
+    26370,
+    11620
+   ],
+   "spec-mtp-n2": [
+    11835,
+    9005
+   ]
+  },
+  "matrix_V2_s2_freerun_20260827_044442": {
+   "spec-dflash-n2": [
+    6265,
+    3660
+   ],
+   "spec-dflash-n4": [
+    10305,
+    4220
+   ],
+   "spec-draft-n8": [
+    14625,
+    5050
+   ],
+   "spec-mtp-n2": [
+    5790,
+    3910
+   ]
+  },
+  "matrix_V2_s2_hardcap_20260827_044442": {
+   "spec-dflash-n2": [
+    12780,
+    8550
+   ],
+   "spec-dflash-n4": [
+    20440,
+    9795
+   ],
+   "spec-draft-n8": [
+    26370,
+    11620
+   ],
+   "spec-mtp-n2": [
+    11835,
+    9005
+   ]
+  },
+  "matrix_V2_s3_freerun_20260827_044442": {
+   "spec-dflash-n2": [
+    6265,
+    3660
+   ],
+   "spec-dflash-n4": [
+    10305,
+    4220
+   ],
+   "spec-draft-n8": [
+    14625,
+    5050
+   ],
+   "spec-mtp-n2": [
+    5790,
+    3910
+   ]
+  },
+  "matrix_V2_s3_hardcap_20260827_044442": {
+   "spec-dflash-n2": [
+    12780,
+    8550
+   ],
+   "spec-dflash-n4": [
+    20440,
+    9795
+   ],
+   "spec-draft-n8": [
+    26370,
+    11620
+   ],
+   "spec-mtp-n2": [
+    11835,
+    9005
+   ]
+  },
+  "matrix_V2_s4_freerun_20260827_044442": {
+   "spec-dflash-n2": [
+    6265,
+    3660
+   ],
+   "spec-dflash-n4": [
+    10305,
+    4220
+   ],
+   "spec-draft-n8": [
+    14625,
+    5050
+   ],
+   "spec-mtp-n2": [
+    5790,
+    3910
+   ]
+  },
+  "matrix_V2_s4_hardcap_20260827_044442": {
+   "spec-dflash-n2": [
+    12780,
+    8550
+   ],
+   "spec-dflash-n4": [
+    20440,
+    9795
+   ],
+   "spec-draft-n8": [
+    26370,
+    11620
+   ],
+   "spec-mtp-n2": [
+    11835,
+    9005
+   ]
+  },
+  "matrix_V2_s5_freerun_20260827_044442": {
+   "spec-dflash-n2": [
+    6265,
+    3660
+   ],
+   "spec-dflash-n4": [
+    10305,
+    4220
+   ],
+   "spec-draft-n8": [
+    14625,
+    5050
+   ],
+   "spec-mtp-n2": [
+    5790,
+    3910
+   ]
+  },
+  "matrix_V2_s5_hardcap_20260827_044442": {
+   "spec-dflash-n2": [
+    12780,
+    8550
+   ],
+   "spec-dflash-n4": [
+    20440,
+    9795
+   ],
+   "spec-draft-n8": [
+    26370,
+    11620
+   ],
+   "spec-mtp-n2": [
+    11835,
+    9005
+   ]
+  },
+  "matrix_V2_s6_freerun_20260827_044442": {
+   "spec-dflash-n2": [
+    6265,
+    3660
+   ],
+   "spec-dflash-n4": [
+    10305,
+    4220
+   ],
+   "spec-draft-n8": [
+    14625,
+    5050
+   ],
+   "spec-mtp-n2": [
+    5790,
+    3910
+   ]
+  },
+  "matrix_V2_s6_hardcap_20260827_044442": {
+   "spec-dflash-n2": [
+    12780,
+    8550
+   ],
+   "spec-dflash-n4": [
+    20440,
+    9795
+   ],
+   "spec-draft-n8": [
+    26370,
+    11620
+   ],
+   "spec-mtp-n2": [
+    11835,
+    9005
+   ]
+  },
+  "matrix_V2_s7_freerun_20260827_044442": {
+   "spec-dflash-n2": [
+    6265,
+    3660
+   ],
+   "spec-dflash-n4": [
+    10305,
+    4220
+   ],
+   "spec-draft-n8": [
+    14625,
+    5050
+   ],
+   "spec-mtp-n2": [
+    5790,
+    3910
+   ]
+  },
+  "matrix_V2_s7_hardcap_20260827_044442": {
+   "spec-dflash-n2": [
+    12780,
+    8550
+   ],
+   "spec-dflash-n4": [
+    20440,
+    9795
+   ],
+   "spec-draft-n8": [
+    26370,
+    11620
+   ],
+   "spec-mtp-n2": [
+    11835,
+    9005
+   ]
+  },
+  "matrix_V2_s8_freerun_20260827_044442": {
+   "spec-dflash-n2": [
+    6265,
+    3660
+   ],
+   "spec-dflash-n4": [
+    10305,
+    4220
+   ],
+   "spec-draft-n8": [
+    14625,
+    5050
+   ],
+   "spec-mtp-n2": [
+    5790,
+    3910
+   ]
+  },
+  "matrix_V2_s8_hardcap_20260827_044442": {
+   "spec-dflash-n2": [
+    12780,
+    8550
+   ],
+   "spec-dflash-n4": [
+    20440,
+    9795
+   ],
+   "spec-draft-n8": [
+    26370,
+    11620
+   ],
+   "spec-mtp-n2": [
+    11835,
+    9005
+   ]
+  },
+  "matrix_V3_s1_20260827_102614": {
+   "spec-dflash-n2-cap": [
+    25560,
+    17100
+   ],
+   "spec-dflash-n2": [
+    12530,
+    7320
+   ],
+   "spec-dflash-n4-cap": [
+    40880,
+    19590
+   ],
+   "spec-dflash-n4": [
+    20610,
+    8440
+   ],
+   "spec-draft-n8-cap": [
+    52740,
+    23240
+   ],
+   "spec-draft-n8": [
+    29250,
+    10100
+   ],
+   "spec-mtp-n2-cap": [
+    23670,
+    18010
+   ],
+   "spec-mtp-n2": [
+    11580,
+    7820
+   ]
+  },
+  "matrix_V3_s2_20260827_102614": {
+   "spec-dflash-n2-cap": [
+    25560,
+    17100
+   ],
+   "spec-dflash-n2": [
+    12530,
+    7320
+   ],
+   "spec-dflash-n4-cap": [
+    40880,
+    19590
+   ],
+   "spec-dflash-n4": [
+    20610,
+    8440
+   ],
+   "spec-draft-n8-cap": [
+    52740,
+    23240
+   ],
+   "spec-draft-n8": [
+    29250,
+    10100
+   ],
+   "spec-mtp-n2-cap": [
+    23670,
+    18010
+   ],
+   "spec-mtp-n2": [
+    11580,
+    7820
+   ]
+  },
+  "matrix_V_freerun_20260826_210956": {
+   "spec-dflash-n2": [
+    6265,
+    3660
+   ],
+   "spec-dflash-n4": [
+    10305,
+    4220
+   ],
+   "spec-draft-n8": [
+    14625,
+    5050
+   ],
+   "spec-mtp-n2": [
+    5790,
+    3910
+   ]
+  },
+  "matrix_V_hardcap_20260826_210956": {
+   "spec-dflash-n2": [
+    12780,
+    8550
+   ],
+   "spec-dflash-n4": [
+    20440,
+    9795
+   ],
+   "spec-draft-n8": [
+    26370,
+    11620
+   ],
+   "spec-mtp-n2": [
+    11835,
+    9005
+   ]
+  },
+  "matrix_W2_s10_20260830_220554": {
+   "spec-dflash-n2-cap": [
+    25560,
+    17100
+   ],
+   "spec-dflash-n2": [
+    12530,
+    7320
+   ],
+   "spec-dflash-n4-cap": [
+    40880,
+    19590
+   ],
+   "spec-dflash-n4": [
+    20610,
+    8440
+   ],
+   "spec-draft-n8-cap": [
+    52740,
+    23240
+   ],
+   "spec-draft-n8": [
+    29250,
+    10100
+   ],
+   "spec-mtp-n2-cap": [
+    23670,
+    18010
+   ],
+   "spec-mtp-n2": [
+    11580,
+    7820
+   ]
+  },
+  "matrix_W2_s11_20260830_220554": {
+   "spec-dflash-n2-cap": [
+    25560,
+    17100
+   ],
+   "spec-dflash-n2": [
+    12530,
+    7320
+   ],
+   "spec-dflash-n4-cap": [
+    40880,
+    19590
+   ],
+   "spec-dflash-n4": [
+    20610,
+    8440
+   ],
+   "spec-draft-n8-cap": [
+    52740,
+    23240
+   ],
+   "spec-draft-n8": [
+    29250,
+    10100
+   ],
+   "spec-mtp-n2-cap": [
+    23670,
+    18010
+   ],
+   "spec-mtp-n2": [
+    11580,
+    7820
+   ]
+  },
+  "matrix_W2_s12_20260830_220554": {
+   "spec-dflash-n2-cap": [
+    25560,
+    17100
+   ],
+   "spec-dflash-n2": [
+    12530,
+    7320
+   ],
+   "spec-dflash-n4-cap": [
+    40880,
+    19590
+   ],
+   "spec-dflash-n4": [
+    20610,
+    8440
+   ],
+   "spec-draft-n8-cap": [
+    52740,
+    23240
+   ],
+   "spec-draft-n8": [
+    29250,
+    10100
+   ],
+   "spec-mtp-n2-cap": [
+    23670,
+    18010
+   ],
+   "spec-mtp-n2": [
+    11580,
+    7820
+   ]
+  },
+  "matrix_W2_s1_20260830_220554": {
+   "spec-dflash-n2-cap": [
+    25560,
+    17100
+   ],
+   "spec-dflash-n2": [
+    12530,
+    7320
+   ],
+   "spec-dflash-n4-cap": [
+    40880,
+    19590
+   ],
+   "spec-dflash-n4": [
+    20610,
+    8440
+   ],
+   "spec-draft-n8-cap": [
+    52740,
+    23240
+   ],
+   "spec-draft-n8": [
+    29250,
+    10100
+   ],
+   "spec-mtp-n2-cap": [
+    23670,
+    18010
+   ],
+   "spec-mtp-n2": [
+    11580,
+    7820
+   ]
+  },
+  "matrix_W2_s2_20260830_220554": {
+   "spec-dflash-n2-cap": [
+    25560,
+    17100
+   ],
+   "spec-dflash-n2": [
+    12530,
+    7320
+   ],
+   "spec-dflash-n4-cap": [
+    40880,
+    19590
+   ],
+   "spec-dflash-n4": [
+    20610,
+    8440
+   ],
+   "spec-draft-n8-cap": [
+    52740,
+    23240
+   ],
+   "spec-draft-n8": [
+    29250,
+    10100
+   ],
+   "spec-mtp-n2-cap": [
+    23670,
+    18010
+   ],
+   "spec-mtp-n2": [
+    11580,
+    7820
+   ]
+  },
+  "matrix_W2_s3_20260830_220554": {
+   "spec-dflash-n2-cap": [
+    25560,
+    17100
+   ],
+   "spec-dflash-n2": [
+    12530,
+    7320
+   ],
+   "spec-dflash-n4-cap": [
+    40880,
+    19590
+   ],
+   "spec-dflash-n4": [
+    20610,
+    8440
+   ],
+   "spec-draft-n8-cap": [
+    52740,
+    23240
+   ],
+   "spec-draft-n8": [
+    29250,
+    10100
+   ],
+   "spec-mtp-n2-cap": [
+    23670,
+    18010
+   ],
+   "spec-mtp-n2": [
+    11580,
+    7820
+   ]
+  },
+  "matrix_W2_s4_20260830_220554": {
+   "spec-dflash-n2-cap": [
+    25560,
+    17100
+   ],
+   "spec-dflash-n2": [
+    12530,
+    7320
+   ],
+   "spec-dflash-n4-cap": [
+    40880,
+    19590
+   ],
+   "spec-dflash-n4": [
+    20610,
+    8440
+   ],
+   "spec-draft-n8-cap": [
+    52740,
+    23240
+   ],
+   "spec-draft-n8": [
+    29250,
+    10100
+   ],
+   "spec-mtp-n2-cap": [
+    23670,
+    18010
+   ],
+   "spec-mtp-n2": [
+    11580,
+    7820
+   ]
+  },
+  "matrix_W2_s5_20260830_220554": {
+   "spec-dflash-n2-cap": [
+    25560,
+    17100
+   ],
+   "spec-dflash-n2": [
+    12530,
+    7320
+   ],
+   "spec-dflash-n4-cap": [
+    40880,
+    19590
+   ],
+   "spec-dflash-n4": [
+    20610,
+    8440
+   ],
+   "spec-draft-n8-cap": [
+    52740,
+    23240
+   ],
+   "spec-draft-n8": [
+    29250,
+    10100
+   ],
+   "spec-mtp-n2-cap": [
+    23670,
+    18010
+   ],
+   "spec-mtp-n2": [
+    11580,
+    7820
+   ]
+  },
+  "matrix_W2_s6_20260830_220554": {
+   "spec-dflash-n2-cap": [
+    25560,
+    17100
+   ],
+   "spec-dflash-n2": [
+    12530,
+    7320
+   ],
+   "spec-dflash-n4-cap": [
+    40880,
+    19590
+   ],
+   "spec-dflash-n4": [
+    20610,
+    8440
+   ],
+   "spec-draft-n8-cap": [
+    52740,
+    23240
+   ],
+   "spec-draft-n8": [
+    29250,
+    10100
+   ],
+   "spec-mtp-n2-cap": [
+    23670,
+    18010
+   ],
+   "spec-mtp-n2": [
+    11580,
+    7820
+   ]
+  },
+  "matrix_W2_s7_20260830_220554": {
+   "spec-dflash-n2-cap": [
+    25560,
+    17100
+   ],
+   "spec-dflash-n2": [
+    12530,
+    7320
+   ],
+   "spec-dflash-n4-cap": [
+    40880,
+    19590
+   ],
+   "spec-dflash-n4": [
+    20610,
+    8440
+   ],
+   "spec-draft-n8-cap": [
+    52740,
+    23240
+   ],
+   "spec-draft-n8": [
+    29250,
+    10100
+   ],
+   "spec-mtp-n2-cap": [
+    23670,
+    18010
+   ],
+   "spec-mtp-n2": [
+    11580,
+    7820
+   ]
+  },
+  "matrix_W2_s8_20260830_220554": {
+   "spec-dflash-n2-cap": [
+    25560,
+    17100
+   ],
+   "spec-dflash-n2": [
+    12530,
+    7320
+   ],
+   "spec-dflash-n4-cap": [
+    40880,
+    19590
+   ],
+   "spec-dflash-n4": [
+    20610,
+    8440
+   ],
+   "spec-draft-n8-cap": [
+    52740,
+    23240
+   ],
+   "spec-draft-n8": [
+    29250,
+    10100
+   ],
+   "spec-mtp-n2-cap": [
+    23670,
+    18010
+   ],
+   "spec-mtp-n2": [
+    11580,
+    7820
+   ]
+  },
+  "matrix_W2_s9_20260830_220554": {
+   "spec-dflash-n2-cap": [
+    25560,
+    17100
+   ],
+   "spec-dflash-n2": [
+    12530,
+    7320
+   ],
+   "spec-dflash-n4-cap": [
+    40880,
+    19590
+   ],
+   "spec-dflash-n4": [
+    20610,
+    8440
+   ],
+   "spec-draft-n8-cap": [
+    52740,
+    23240
+   ],
+   "spec-draft-n8": [
+    29250,
+    10100
+   ],
+   "spec-mtp-n2-cap": [
+    23670,
+    18010
+   ],
+   "spec-mtp-n2": [
+    11580,
+    7820
+   ]
+  },
+  "matrix_W_s1_20260828_104222": {
+   "spec-dflash-n2-cap": [
+    25560,
+    17100
+   ],
+   "spec-dflash-n2": [
+    12530,
+    7320
+   ],
+   "spec-dflash-n4-cap": [
+    40880,
+    19590
+   ],
+   "spec-dflash-n4": [
+    20610,
+    8440
+   ],
+   "spec-draft-n8-cap": [
+    52740,
+    23240
+   ],
+   "spec-draft-n8": [
+    29250,
+    10100
+   ],
+   "spec-mtp-n2-cap": [
+    23670,
+    18010
+   ],
+   "spec-mtp-n2": [
+    11580,
+    7820
+   ]
+  },
+  "matrix_W_s2_20260828_104222": {
+   "spec-dflash-n2-cap": [
+    25560,
+    17100
+   ],
+   "spec-dflash-n2": [
+    12530,
+    7320
+   ],
+   "spec-dflash-n4-cap": [
+    40880,
+    19590
+   ],
+   "spec-dflash-n4": [
+    20610,
+    8440
+   ],
+   "spec-draft-n8-cap": [
+    52740,
+    23240
+   ],
+   "spec-draft-n8": [
+    29250,
+    10100
+   ],
+   "spec-mtp-n2-cap": [
+    23670,
+    18010
+   ],
+   "spec-mtp-n2": [
+    11580,
+    7820
+   ]
+  },
+  "matrix_W_s3_20260828_104222": {
+   "spec-dflash-n2-cap": [
+    25560,
+    17100
+   ],
+   "spec-dflash-n2": [
+    12530,
+    7320
+   ],
+   "spec-dflash-n4-cap": [
+    40880,
+    19590
+   ],
+   "spec-dflash-n4": [
+    20610,
+    8440
+   ],
+   "spec-draft-n8-cap": [
+    52740,
+    23240
+   ],
+   "spec-draft-n8": [
+    29250,
+    10100
+   ],
+   "spec-mtp-n2-cap": [
+    23670,
+    18010
+   ],
+   "spec-mtp-n2": [
+    11580,
+    7820
+   ]
+  },
+  "matrix_W_s4_20260828_104222": {
+   "spec-dflash-n2-cap": [
+    25560,
+    17100
+   ],
+   "spec-dflash-n2": [
+    12530,
+    7320
+   ],
+   "spec-dflash-n4-cap": [
+    40880,
+    19590
+   ],
+   "spec-dflash-n4": [
+    20610,
+    8440
+   ],
+   "spec-draft-n8-cap": [
+    52740,
+    23240
+   ],
+   "spec-draft-n8": [
+    29250,
+    10100
+   ],
+   "spec-mtp-n2-cap": [
+    23670,
+    18010
+   ],
+   "spec-mtp-n2": [
+    11580,
+    7820
+   ]
+  },
+  "matrix_W_s5_20260828_104222": {
+   "spec-dflash-n2-cap": [
+    25560,
+    17100
+   ],
+   "spec-dflash-n2": [
+    12530,
+    7320
+   ],
+   "spec-dflash-n4-cap": [
+    40880,
+    19590
+   ],
+   "spec-dflash-n4": [
+    20610,
+    8440
+   ],
+   "spec-draft-n8-cap": [
+    52740,
+    23240
+   ],
+   "spec-draft-n8": [
+    29250,
+    10100
+   ],
+   "spec-mtp-n2-cap": [
+    23670,
+    18010
+   ],
+   "spec-mtp-n2": [
+    11580,
+    7820
+   ]
   }
  }
 }

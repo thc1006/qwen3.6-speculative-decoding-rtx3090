@@ -14,8 +14,9 @@ arm-runs, compares them with the page, and writes docs/readme/figure_data.json,
 which docs/readme/generate_figures.py draws. Each SVG records the SHA-256 of
 the data file it was drawn from, and docs/readme/figures.sha256 the SHA-256 of
 each SVG and of the script, so a figure edited by hand or drawn by an older
-script fails the check. The GPU memory figures come from the server
-logs, through docs/readme/placement.json (analysis/placement_from_logs.py).
+script fails the check. The GPU memory figures and the drafter's counts come
+from the server logs, through docs/readme/placement.json
+(analysis/placement_from_logs.py).
 
 Standard library and this repository's analysis modules only.
 """
@@ -43,7 +44,6 @@ DRAWER = "docs/readme/generate_figures.py"
 FIGURE_SUMS = "docs/readme/figures.sha256"
 V4 = "v4_audit_2026_08_25/data"
 V5 = "v5_pinning_2026_09_26/data"
-COUNTERS = V4 + "/acceptance_counter_comparison.json"
 
 O2 = "matrix_O2_latin_20260826_153711"
 # The twelve runs of spec-dflash-n2 in ERRATA A16: same memory policy, models
@@ -170,7 +170,7 @@ def o2(root: Path) -> dict:
                     "drafted": drafted, "accepted": accepted, "generated": generated,
                     "no_answer": sum(r["n_content_chars"] == 0 for r in rows),
                     "requests": len(rows),
-                    **drafter_counts(root, O2, name, recs)})
+                    **drafter_counts(root, O2, name, drafted)})
     positions, blocks = paired_blocks.observed_schedule(run)
     require(blocks == 9 and paired_blocks.is_position_balanced(positions),
             "O2 is not balanced for position")
@@ -180,21 +180,13 @@ def o2(root: Path) -> dict:
             "prompt_tokens": [min(prompts), max(prompts)]}
 
 
-def drafter_counts(root: Path, run: str, name: str, recs: dict[int, dict]) -> dict:
-    """The drafter's own counter, from the server logs (ERRATA A13). Its server
-    side has to be the count the arm-run records hold."""
-    rows = [r for r in json.loads((root / COUNTERS).read_text(encoding="utf-8"))
-            if r["run"] == run and r["arm"] == name]
-    drafting = name != "baseline"
-    require((sorted(r["repeat"] for r in rows) == sorted(recs)) == drafting,
-            f"{run} {name}: the counter comparison does not cover its repeats")
-    for row in rows:
-        own = recs[row["repeat"]]["rows"]
-        require(row["server_drafted"] == sum(r["draft_n"] or 0 for r in own)
-                and row["server_accepted"] == sum(r["draft_n_accepted"] or 0 for r in own),
-                f"{run} {name}: the comparison's server count is not the records'")
-    return {"drafter_drafted": sum(r["drafter_drafted"] for r in rows),
-            "drafter_accepted": sum(r["drafter_accepted"] for r in rows)}
+def drafter_counts(root: Path, run: str, name: str, drafted: int) -> dict:
+    """The drafter's own counter over the measured requests (ERRATA A13), from
+    the server logs through the placement record. Its drafted count has to be
+    the records'."""
+    counted = placement_from_logs.record_of(root)["drafter"].get(run, {}).get(name, [0, 0])
+    require(counted[0] == drafted, f"{run} {name}: the drafter's drafted count is not the records'")
+    return {"drafter_drafted": counted[0], "drafter_accepted": counted[1]}
 
 
 def twelve(root: Path) -> dict:
@@ -520,9 +512,9 @@ def placement(root: Path) -> dict:
     return {"run": RUN_Y, "blocks": 12, "rows": out, "footprint_mib": footprints}
 
 
-def alt_texts(data: dict) -> list[str]:
-    """The figures' descriptions. They state figures outside any block, so they
-    are written from the same data and looked for on the page."""
+def alt_texts(data: dict) -> dict[str, str]:
+    """Each figure's description. They state figures outside any block, so they
+    are written from the same data and looked for on the figure's own image."""
     o2_change = {r["arm"]: r["change_pct"] for r in data["o2"]["rows"] if r["arm"] != "baseline"}
     require(min(o2_change[a] for a in ("spec-dflash-n2", "spec-dflash-n4", "spec-mtp-n2")) > 0
             and max(v for a, v in o2_change.items() if a.startswith("ngram")) <= 0
@@ -530,16 +522,16 @@ def alt_texts(data: dict) -> list[str]:
             "the methods figure's description no longer holds")
     runs = [r["change_pct"] for r in data["twelve"]["rows"]]
     slower = sorted(-r["change_pct"] for r in data["placement"]["rows"])
-    return [
-        "Change in decode speed in run O2. DFlash and MTP at short draft depth are faster "
+    return {
+        "methods": "Change in decode speed in run O2. DFlash and MTP at short draft depth are faster "
         "than no speculation, the n-gram methods are level or slower, and the external draft "
         "model is about three quarters slower.",
-        "DFlash at depth 2 in twelve runs on the same day, each against no speculation in the "
+        "invocations": "DFlash at depth 2 in twelve runs on the same day, each against no speculation in the "
         f"same run. The gains spread from about {round(min(runs))} to about {round(max(runs))} per cent.",
-        "Decode speed with the server on performance cores and on efficiency cores. Both "
+        "placement": "Decode speed with the server on performance cores and on efficiency cores. Both "
         f"DFlash and no speculation are between {math.floor(slower[0])} and "
         f"{math.ceil(slower[-1])} per cent slower on efficiency cores.",
-    ]
+    }
 
 
 @functools.lru_cache(maxsize=None)
@@ -613,11 +605,11 @@ def blocks(data: dict) -> dict[str, str]:
         "it moves some of the target's expert weights to system memory. The CPU",
         "computes with them, except in a micro-batch of 32 tokens or more, for which",
         "the experts that micro-batch uses are first copied to the GPU. With one",
-        "request in flight a generation step is one micro-batch. Every arm here with",
-        "weights in system memory also read part of a prompt in a micro-batch that",
-        "long, so each copied experts at least once. With one request at a time,",
-        "tokens per second time generation only; the total throughput of concurrent",
-        "runs includes the prompts. Every log still reads",
+        "request in flight a generation step is one micro-batch. Every arm here with a",
+        "server log and weights in system memory also read part of a prompt in a",
+        "micro-batch that long, so each copied experts at least once. With one request",
+        "at a time, tokens per second are timed over generation only; the total",
+        "throughput of concurrent runs includes the prompts. Every log still reads",
         "`offloaded 41/41 layers to GPU`; the size of the CUDA buffer shows the move.",
         "A drafter takes more memory, so more of the target moved, and some had moved",
         "even without one:",
@@ -662,7 +654,7 @@ def blocks(data: dict) -> dict[str, str]:
     one, ngram, plain = o["spec-draft-n1"], o["ngram-map-k4v-m8"], o["baseline"]
     require(one["drafter_accepted"] == one["drafter_drafted"],
             "the external model's counter no longer reports every draft accepted")
-    require(max(ngram["drafted"], ngram["drafter_drafted"]) < 400, "the n-gram map drafted more")
+    require(ngram["drafted"] < 400, "the n-gram map drafted more")
     reasoning = [o[a] for a in ("spec-dflash-n2", "spec-dflash-n4", "spec-mtp-n2")]
     require(all(r["no_answer"] == r["requests"] for r in reasoning),
             "a DFlash or MTP reply reached an answer")
@@ -671,8 +663,8 @@ def blocks(data: dict) -> dict[str, str]:
         f"the drafter's counter reports every draft token accepted and the server's {share(one['accepted'], one['drafted'])};",
         "[ERRATA A13](../ERRATA.md#a13-there-are-two-acceptance-counters-they-disagree-and-the-disagreement-is-exactly-the-checkpoint-path)",
         "calls the server count an under-count for this kind of drafter. Either way it cut",
-        f"decode speed by {abs(one['change_pct']):.1f} %. The n-gram map drafted fewer than 400 tokens for",
-        f"{ngram['generated']:,} output tokens by either count, too few to matter.",
+        f"decode speed by {abs(one['change_pct']):.1f} %. The n-gram map drafted {ngram['drafted']} tokens for",
+        f"{ngram['generated']:,} output tokens, too few to matter.",
         "",
         f"The prompts were {data['o2']['prompt_tokens'][0]} to {data['o2']['prompt_tokens'][1]} tokens long, and every DFlash and MTP reply was",
         f"still reasoning when it reached 300 tokens, as were {plain['no_answer']} of the {plain['requests']} replies",
@@ -726,11 +718,11 @@ def blocks(data: dict) -> dict[str, str]:
         "for MTP. Without speculation the target also lost room there, but less:",
         f"{mib(at['spec-dflash-n4']['4'][0] - at['spec-dflash-n4']['8'][0])} MiB in the DFlash run and "
         f"{mib(at['spec-mtp-n2']['4'][0] - at['spec-mtp-n2']['8'][0])} in the MTP run. Of DFlash's {held['long_at_eight']['spec-dflash-n4'][1]} drafted",
-        f"steps there, {held['long_at_eight']['spec-dflash-n4'][0]} had a micro-batch of 32 tokens or more, and the system-memory experts it used",
-        "were copied to the GPU; in MTP's steps no micro-batch with drafted or generated",
-        f"tokens held more than {held['long_at_eight']['spec-mtp-n2'][2]}. The external draft",
-        f"model ran with `-ngl 999` and `-c 16384`, which kept all {mib(whole)} MiB on the",
-        "GPU at every level.",
+        f"steps there, {held['long_at_eight']['spec-dflash-n4'][0]} had a micro-batch of 32 tokens or more, and the system-memory",
+        "experts that micro-batch used were copied to the GPU; in MTP's steps no",
+        f"micro-batch with drafted or generated tokens held more than {held['long_at_eight']['spec-mtp-n2'][2]}. The external",
+        f"draft model ran with `-ngl 999` and `-c 16384`, which kept all {mib(whole)} MiB on",
+        "the GPU at every level.",
         "",
         "With several requests in flight no arm wrote the same text in all three",
         "repeats, the arm without speculation included.",
@@ -864,8 +856,8 @@ def main(argv: list[str] | None = None) -> None:
         return
     text = read_page(ROOT)
     bad = check_page(text, blocks(data))
-    bad += [f"{PAGE}: no figure is described as: {alt}" for alt in alt_texts(data)
-            if f'alt="{alt}"' not in text]
+    bad += [f"{PAGE}: {name}.svg is not described as: {alt}" for name, alt in alt_texts(data).items()
+            if not re.search(rf'<img src="\.\./{FIGURES}/{name}\.svg"[^>]* alt="{re.escape(alt)}"', text)]
     if not (ROOT / DATA).is_file() or (ROOT / DATA).read_text(encoding="utf-8") != serialise(data):
         bad.append(f"{DATA} differs from the records")
     else:

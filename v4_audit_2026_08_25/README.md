@@ -1261,10 +1261,10 @@ beside it:
 - speculation is not output-preserving on this build, against a determinism
   control that holds in every run (A11)
 
-**Correction, 2026-12-30.** Runs K, L, M and O compare arms whose targets were
-placed differently in memory. K, L and M therefore do not rank DFlash against
-MTP, and the factor of five in run O includes that difference. The determinism
-control holds for one request at a time, not with several in flight
+**Correction, 2026-12-30.** Runs K, L, M and O compare arms whose targets were placed
+differently in memory, so DFlash's loss of its lead at eight requests and run O's factor of
+five include that difference, and K, L and M do not rank DFlash against MTP across runs.
+The determinism control holds for one request at a time, not with several in flight
 ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 
 Not settled, and honestly out of reach here:

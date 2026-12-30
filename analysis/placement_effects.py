@@ -360,8 +360,9 @@ def statements(root: Path = ROOT) -> list[str]:
         margins(root, held),
         f"in MiB of the {round(whole):,} that all 41 layers take on the GPU",
         "No run from J on holds the placement fixed for DFlash or MTP",
-        "every arm with part of the target in host memory read at least one piece of "
-        f"{placement_from_logs.COPIED} tokens or more, so each copied experts while reading its prompts",
+        "every arm with part of the target in host memory and a published log read at least one "
+        f"piece of {placement_from_logs.COPIED} tokens or more, so each copied experts while reading its "
+        "prompts",
         f"the MTP arms kept {q4[2]:,} at depth 2 and {q4[4]:,} at depth 4, against "
         f"{q8[2]:,} and {q8[4]:,} with the Q8_0 head",
         "The depth sweeps of J, K, L and M1 moved more of the target at each deeper draft",
@@ -458,12 +459,18 @@ def flat(text: str) -> str:
     return " ".join(re.sub(r"(?m)^>\s?", "", text).split())
 
 
+def said(phrase: str, text: str) -> bool:
+    """The text holds the phrase with no digit or thousands mark glued to either end."""
+    return re.search(r"(?<!\d)(?<!\d[,.])" + re.escape(" ".join(phrase.split())) + r"(?![,.]?\d)",
+                     text) is not None
+
+
 def check_notes(root: Path = ROOT, texts: dict[str, str] | None = None) -> list[str]:
     """The figures a dated note should give and does not."""
     missing = []
     for rel, phrases in notes(root).items():
         text = flat((texts or {}).get(rel) or (root / rel).read_text(encoding="utf-8"))
-        missing += [f"{rel}: {p}" for p in phrases if " ".join(p.split()) not in text]
+        missing += [f"{rel}: {p}" for p in phrases if not said(p, text)]
     return missing
 
 
@@ -472,8 +479,8 @@ def check(text: str, root: Path = ROOT) -> list[str]:
     entry = text.split("### A20.", 1)
     if len(entry) != 2:
         return ["ERRATA.md has no A20"]
-    flat = " ".join(entry[1].split("\n## ", 1)[0].split())
-    return [s for s in statements(root) if " ".join(s.split()) not in flat]
+    body = " ".join(entry[1].split("\n## ", 1)[0].split())
+    return [s for s in statements(root) if not said(s, body)]
 
 
 def main(argv: list[str] | None = None) -> None:

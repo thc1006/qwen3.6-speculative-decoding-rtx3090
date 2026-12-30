@@ -25,6 +25,7 @@ import socket
 import shutil
 import subprocess
 import contextlib
+import copy
 import sys
 import tarfile
 import tempfile
@@ -11203,7 +11204,44 @@ class TheFrontPageIsRebuiltFromTheRecords(unittest.TestCase):
         with mock.patch.object(m, "read_page", lambda root: wrong), \
                 self.assertRaises(SystemExit) as caught:
             m.main(["--check"])
-        self.assertIn("no figure is described as", str(caught.exception))
+        self.assertIn("invocations.svg is not described as", str(caught.exception))
+
+    def test_a_description_on_another_figure_fails(self):
+        m = _analysis("readme_frontpage")
+        real = m.read_page(self.ROOT)
+        alts = m.alt_texts(m.compute())
+        wrong = (real.replace(alts["methods"], "@", 1).replace(alts["placement"], alts["methods"], 1)
+                 .replace("@", alts["placement"], 1))
+        self.assertNotEqual(wrong, real)
+        with mock.patch.object(m, "read_page", lambda root: wrong), \
+                self.assertRaises(SystemExit) as caught:
+            m.main(["--check"])
+        self.assertIn("methods.svg is not described as", str(caught.exception))
+
+    def test_a_methods_description_the_data_no_longer_bears_out_is_refused(self):
+        m = _analysis("readme_frontpage")
+        data = copy.deepcopy(m.compute())
+        next(r for r in data["o2"]["rows"] if r["arm"] == "ngram-map-k4v-m8")["change_pct"] = 0.5
+        with self.assertRaisesRegex(ValueError, "methods figure's description no longer holds"):
+            m.alt_texts(data)
+
+    def test_eight_requests_without_a_copying_dflash_step_are_refused(self):
+        m = _analysis("readme_frontpage")
+        p = m.placement_from_logs
+        record = p.record_of(self.ROOT)
+        record["steps"]["matrix_K_conc8_20260826_025615"]["spec-dflash-n4"][0] = 0
+        with mock.patch.object(p, "record_of", lambda root: record), \
+                self.assertRaisesRegex(ValueError, "no DFlash step at eight requests"):
+            m.memory(self.ROOT)
+
+    def test_a_drafter_count_that_is_not_the_records_is_refused(self):
+        m = _analysis("readme_frontpage")
+        p = m.placement_from_logs
+        record = p.record_of(self.ROOT)
+        record["drafter"][m.O2]["ngram-map-k4v-m8"][0] += 180
+        with mock.patch.object(p, "record_of", lambda root: record), \
+                self.assertRaisesRegex(ValueError, "drafted count is not the records'"):
+            m.o2(self.ROOT)
 
     def test_an_arm_that_read_no_long_prompt_is_refused(self):
         m = _analysis("readme_frontpage")
@@ -11380,6 +11418,42 @@ class ErrataA20SaysWhatTheRecordSays(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no prompt was read in a long micro-batch"):
             e.premises(self.ROOT, record)
 
+    def notes_on(self, change):
+        e, p = _analysis("placement_effects"), _analysis("placement_from_logs")
+        held = p.recorded(self.ROOT)
+        change(held)
+        with mock.patch.object(p, "recorded", lambda root: held):
+            return e.notes(self.ROOT)
+
+    def test_run_l_halves_that_differ_are_refused(self):
+        def change(held):
+            held["matrix_L_thinkoff_20260826_032652"]["spec-dflash-n4"] -= 100
+        with self.assertRaisesRegex(ValueError, "run L's halves or its baseline"):
+            self.notes_on(change)
+
+    def test_an_mtp_arm_that_kept_no_more_than_dflash_is_refused(self):
+        def change(held):
+            run = held["matrix_O2_latin_20260826_153711"]
+            run["spec-mtp-n2"] = run["spec-dflash-n2"]
+        with self.assertRaisesRegex(ValueError, "MTP arm kept no more"):
+            self.notes_on(change)
+
+    def test_a_q4_lead_that_is_not_one_figure_is_refused(self):
+        e = _analysis("placement_effects")
+
+        def change(held):
+            run = next(r for r in sorted(held) if r.startswith(e.Q4_HEAD))
+            held[run]["spec-mtp-n2"] += 100
+        with self.assertRaisesRegex(ValueError, "Q4_K_M head's lead"):
+            self.notes_on(change)
+
+    def test_a_figure_with_a_digit_glued_on_is_not_that_figure(self):
+        e = _analysis("placement_effects")
+        self.assertTrue(e.said("1,426 MiB more", "MTP had 1,426 MiB more there."))
+        for text in ("MTP had 11,426 MiB more there.", "had 2,1,426 MiB more", "1,426 MiB more5"):
+            self.assertFalse(e.said("1,426 MiB more", text), text)
+        self.assertFalse(e.said("at depth 2", "at depth 2,000"))
+
     def test_a_margin_other_than_the_stated_ones_is_refused(self):
         e = _analysis("placement_effects")
         held = _analysis("placement_from_logs").recorded(self.ROOT)
@@ -11462,6 +11536,18 @@ class ErrataA20SaysWhatTheRecordSays(unittest.TestCase):
         calls = (first + [draft.format(slot, slot, 4) for slot in range(8)],
                  [prompt.format(9, 10), cached.format(9, 0)])
         self.assertEqual(p.drafted_steps(log(warmup + calls), 1, 2), ([40], 0, 10))
+
+    def test_the_drafter_counts_leave_out_the_warm_up(self):
+        p = _analysis("placement_from_logs")
+        prompt = "I slot   operator(): id  2 | task {} | new prompt, n_ctx_slot = 1024, n_keep = 0, task.n_tokens = 9"
+        total = ("I spec common_specu: statistics    ngram-map-k4v: #calls(b,g,a) =    {0}  {0}  {0}, "
+                 "#gen drafts = {0}, #acc drafts = {0}, #gen tokens = {1}, #acc tokens = {2}, #mean")
+        log = "\n".join((prompt.format(0), total.format(1, 20, 20),
+                         prompt.format(1), total.format(2, 36, 33),
+                         prompt.format(2), total.format(3, 44, 34), ""))
+        self.assertEqual(p.drafter_tokens(log, 1, 2, 24), [24, 14])
+        with self.assertRaisesRegex(ValueError, "counts 24 drafted tokens, the record 44"):
+            p.drafter_tokens(log, 1, 2, 44)
 
     def test_the_warm_up_is_the_number_of_requests_run_at_once(self):
         p = _analysis("placement_from_logs")

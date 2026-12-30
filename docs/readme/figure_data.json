@@ -28,8 +28,8 @@
     "generated": 27000,
     "no_answer": 90,
     "requests": 90,
-    "drafter_drafted": 24138,
-    "drafter_accepted": 17496
+    "drafter_drafted": 21969,
+    "drafter_accepted": 15894
    },
    {
     "arm": "spec-mtp-n2",
@@ -44,8 +44,8 @@
     "generated": 27000,
     "no_answer": 90,
     "requests": 90,
-    "drafter_drafted": 22977,
-    "drafter_accepted": 18054
+    "drafter_drafted": 20916,
+    "drafter_accepted": 16398
    },
    {
     "arm": "spec-dflash-n4",
@@ -60,8 +60,8 @@
     "generated": 27000,
     "no_answer": 90,
     "requests": 90,
-    "drafter_drafted": 36648,
-    "drafter_accepted": 20376
+    "drafter_drafted": 33489,
+    "drafter_accepted": 18477
    },
    {
     "arm": "baseline",
@@ -92,8 +92,8 @@
     "generated": 27000,
     "no_answer": 81,
     "requests": 90,
-    "drafter_drafted": 396,
-    "drafter_accepted": 306
+    "drafter_drafted": 216,
+    "drafter_accepted": 126
    },
    {
     "arm": "ngram-mod-n24",
@@ -108,8 +108,8 @@
     "generated": 27000,
     "no_answer": 90,
     "requests": 90,
-    "drafter_drafted": 5274,
-    "drafter_accepted": 432
+    "drafter_drafted": 5184,
+    "drafter_accepted": 342
    },
    {
     "arm": "ngram-cache",
@@ -124,8 +124,8 @@
     "generated": 27000,
     "no_answer": 81,
     "requests": 90,
-    "drafter_drafted": 5517,
-    "drafter_accepted": 1269
+    "drafter_drafted": 4698,
+    "drafter_accepted": 1044
    },
    {
     "arm": "spec-draft-n8",
@@ -140,8 +140,8 @@
     "generated": 27000,
     "no_answer": 81,
     "requests": 90,
-    "drafter_drafted": 55773,
-    "drafter_accepted": 22518
+    "drafter_drafted": 50112,
+    "drafter_accepted": 20547
    },
    {
     "arm": "spec-draft-n1",
@@ -156,8 +156,8 @@
     "generated": 27000,
     "no_answer": 90,
     "requests": 90,
-    "drafter_drafted": 14751,
-    "drafter_accepted": 14751
+    "drafter_drafted": 13410,
+    "drafter_accepted": 13410
    }
   ],
   "prompt_tokens": [

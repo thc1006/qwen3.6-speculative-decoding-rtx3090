@@ -14,10 +14,12 @@ assets, not files in this tree, so this records what they say.
 zstd, or one directory they were unpacked into. Each log is read only
 if its SHA-256 is the one EVIDENCE_MANIFEST.sha256 holds for it. The record
 covers every run directory v4_audit_2026_08_25/data/matrix_*.
-analysis/readme_frontpage.py and analysis/placement_effects.py read it.
+analysis/readme_frontpage.py and analysis/placement_effects.py read it. It also
+records the drafter's own draft counts, which the front page shows beside the
+server's.
 
-Decode calls are counted for the measured requests only. Before them the
-runner sends one warm-up request for each request it runs at once, and waits
+Decode calls and drafter counts cover the measured requests only. Before them
+the runner sends one warm-up request for each request it runs at once, and waits
 for those; the arm-run records hold none of them.
 """
 from __future__ import annotations
@@ -51,6 +53,10 @@ PROMPT = re.compile(r"id +(\d+) \| task (\d+) \| new prompt, .*task\.n_tokens = 
 CACHED = re.compile(r"id +(\d+) \| task (\d+) \| cached n_tokens = (\d+)")
 N_RS = re.compile(r"llama_context: n_rs_seq\s+=\s+(\d+)")
 UNIFIED = re.compile(r"llama_context: kv_unified\s+=\s+(true|false)")
+# The drafter's running totals since the server started, printed after each request.
+STATS = re.compile(r"statistics\s+[a-z0-9-]+: #calls\(b,g,a\) =\s*\d+\s+\d+\s+\d+, "
+                   r"#gen drafts =\s*\d+, #acc drafts =\s*\d+, "
+                   r"#gen tokens =\s*(\d+), #acc tokens =\s*(\d+),")
 UBATCH = 512
 # llama.cpp copies weights held in host memory to the GPU for a micro-batch of
 # this many tokens or more (GGML_OP_OFFLOAD_MIN_BATCH).
@@ -238,6 +244,28 @@ def measured_part(text: str, warmup: int, measured: int) -> str:
     return text[text.rfind("\n", 0, sorted(starts.values())[warmup]) + 1:]
 
 
+def drafter_tokens(text: str, warmup: int, measured: int, drafted: int) -> list[int]:
+    """The drafter's drafted and accepted tokens over the measured requests: its
+    last total in the log less its last one before the first measured request.
+    `drafted` is what the server counted for those requests, which has to agree."""
+    before = text[:len(text) - len(measured_part(text, warmup, measured))]
+
+    def total(part: str) -> list[int]:
+        found = STATS.findall(part)
+        return [int(v) for v in found[-1]] if found else [0, 0]
+
+    out = [end - start for end, start in zip(total(text), total(before))]
+    require(out[0] == drafted,
+            f"the drafter counts {out[0]} drafted tokens, the record {drafted}")
+    return out
+
+
+def record_drafted(root: Path, run: str, stem: str) -> int:
+    """The draft tokens the server counted for one arm-run, from its record."""
+    record = json.loads((root / V4 / "data" / run / f"{stem}.json").read_text(encoding="utf-8"))
+    return sum(r.get("draft_n") or 0 for r in record["rows"])
+
+
 def requests_sent(root: Path, run: str, stem: str) -> tuple[int, int]:
     """The warm-up and measured requests of one arm-run, from its record."""
     record = json.loads((root / V4 / "data" / run / f"{stem}.json").read_text(encoding="utf-8"))
@@ -311,10 +339,12 @@ def from_logs(root: Path, sources: list[Path]) -> dict:
         build = set(BUILD.findall(text))
         require(len(build) == 1, f"{name}: build reads {sorted(build)}")
         builds |= build
-        steps_of, long_plain, prompt_only = drafted_steps(
-            text, *requests_sent(root, run, Path(name).stem))
+        sent = requests_sent(root, run, Path(name).stem)
+        steps_of, long_plain, prompt_only = drafted_steps(text, *sent)
         require(not long_plain, f"{name}: a step without a draft copied weights")
-        seen[name] = (target_mib(text), rollback_mib(text), estimate_mib(text), steps_of, prompt_only)
+        counted = drafter_tokens(text, *sent, record_drafted(root, run, Path(name).stem))
+        seen[name] = (target_mib(text), rollback_mib(text), estimate_mib(text), steps_of, prompt_only,
+                      counted)
     missing = sorted(set(wanted) - set(seen))
     require(not missing, f"{len(missing)} logs not found, the first {missing[:3]}")
     require(len(builds) == 1, f"the runs used more than one build: {sorted(builds)}")
@@ -323,6 +353,7 @@ def from_logs(root: Path, sources: list[Path]) -> dict:
     estimates: dict[str, dict[str, list[int]]] = {}
     steps: dict[str, dict[str, list[int]]] = {}
     prompts: dict[str, dict[str, int]] = {}
+    drafter: dict[str, dict[str, list[int]]] = {}
     for run in runs_in(root):
         for arm, names in arm_logs(root, run).items():
             sizes = {seen[name][:2] for name in names}
@@ -336,16 +367,20 @@ def from_logs(root: Path, sources: list[Path]) -> dict:
             tokens = [n for name in names for n in seen[name][3]]
             if tokens:
                 steps.setdefault(run, {})[arm] = [sum(n >= COPIED for n in tokens), len(tokens), max(tokens)]
+            counted = [sum(seen[name][5][i] for name in names) for i in (0, 1)]
+            if counted[0]:
+                drafter.setdefault(run, {})[arm] = counted
     return {"what": "CUDA0 model buffer of the target model, its recurrent-state buffer "
                     "(rollback), and the free memory and context of the fitter's estimate "
                     "(estimate), MiB; and, for the drafted decode steps of the measured "
                     "requests, how many had a micro-batch of 32 tokens or more, how many "
                     "there were and the largest micro-batch (steps); and their largest "
-                    "micro-batch of prompt tokens only (prompts), from each arm's server "
-                    "logs",
+                    "micro-batch of prompt tokens only (prompts); and the drafter's own "
+                    "drafted and accepted tokens over the measured requests (drafter), from "
+                    "each arm's server logs",
             "written_by": "analysis/placement_from_logs.py", "build": builds.pop(),
             "runs": runs, "rollback": rollback, "estimate": estimates, "steps": steps,
-            "prompts": prompts}
+            "prompts": prompts, "drafter": drafter}
 
 
 def serialise(data: dict) -> str:

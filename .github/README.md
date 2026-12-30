@@ -46,11 +46,11 @@ When llama.cpp's `--fit`, on by default, cannot keep its free-memory margin,
 it moves some of the target's expert weights to system memory. The CPU
 computes with them, except in a micro-batch of 32 tokens or more, for which
 the experts that micro-batch uses are first copied to the GPU. With one
-request in flight a generation step is one micro-batch. Every arm here with
-weights in system memory also read part of a prompt in a micro-batch that
-long, so each copied experts at least once. With one request at a time,
-tokens per second time generation only; the total throughput of concurrent
-runs includes the prompts. Every log still reads
+request in flight a generation step is one micro-batch. Every arm here with a
+server log and weights in system memory also read part of a prompt in a
+micro-batch that long, so each copied experts at least once. With one request
+at a time, tokens per second are timed over generation only; the total
+throughput of concurrent runs includes the prompts. Every log still reads
 `offloaded 41/41 layers to GPU`; the size of the CUDA buffer shows the move.
 A drafter takes more memory, so more of the target moved, and some had moved
 even without one:
@@ -108,14 +108,14 @@ interval over those blocks.
 <!-- BEGIN:o2-table -->
 | Setting | tok/s | Change | 95 % interval | Accepted, server count | Accepted, drafter count |
 |---|---:|---:|---:|---:|---:|
-| DFlash, depth 2 | 146.2 | +26.3 % | +25.51 to +27.10 % | 72.3 % | 72.5 % |
-| MTP, depth 2 | 141.9 | +22.7 % | +22.05 to +23.28 % | 78.4 % | 78.6 % |
-| DFlash, depth 4 | 137.9 | +19.2 % | +18.50 to +19.86 % | 55.2 % | 55.6 % |
+| DFlash, depth 2 | 146.2 | +26.3 % | +25.51 to +27.10 % | 72.3 % | 72.3 % |
+| MTP, depth 2 | 141.9 | +22.7 % | +22.05 to +23.28 % | 78.4 % | 78.4 % |
+| DFlash, depth 4 | 137.9 | +19.2 % | +18.50 to +19.86 % | 55.2 % | 55.2 % |
 | No speculation | 115.7 | reference | n/a | n/a | n/a |
-| n-gram map | 115.4 | −0.3 % | −0.62 to +0.04 % | 50.0 % | 77.3 % |
-| n-gram mod | 103.1 | −10.9 % | −11.38 to −10.51 % | 5.0 % | 8.2 % |
-| n-gram cache | 93.7 | −19.0 % | −19.45 to −18.55 % | 5.2 % | 23.0 % |
-| External draft, depth 8 | 30.9 | −73.3 % | −73.47 to −73.21 % | 29.5 % | 40.4 % |
+| n-gram map | 115.4 | −0.3 % | −0.62 to +0.04 % | 50.0 % | 58.3 % |
+| n-gram mod | 103.1 | −10.9 % | −11.38 to −10.51 % | 5.0 % | 6.6 % |
+| n-gram cache | 93.7 | −19.0 % | −19.45 to −18.55 % | 5.2 % | 22.2 % |
+| External draft, depth 8 | 30.9 | −73.3 % | −73.47 to −73.21 % | 29.5 % | 41.0 % |
 | External draft, depth 1 | 29.2 | −74.8 % | −74.92 to −74.69 % | 69.7 % | 100.0 % |
 <!-- END:o2-table -->
 
@@ -131,8 +131,8 @@ A high acceptance rate does not mean a gain. For the external model at depth 1,
 the drafter's counter reports every draft token accepted and the server's 69.7 %;
 [ERRATA A13](../ERRATA.md#a13-there-are-two-acceptance-counters-they-disagree-and-the-disagreement-is-exactly-the-checkpoint-path)
 calls the server count an under-count for this kind of drafter. Either way it cut
-decode speed by 74.8 %. The n-gram map drafted fewer than 400 tokens for
-27,000 output tokens by either count, too few to matter.
+decode speed by 74.8 %. The n-gram map drafted 216 tokens for
+27,000 output tokens, too few to matter.
 
 The prompts were 25 to 76 tokens long, and every DFlash and MTP reply was
 still reasoning when it reached 300 tokens, as were 81 of the 90 replies
@@ -206,11 +206,11 @@ At eight requests DFlash and MTP had less of the target model on the GPU than at
 four: 16,344 MiB against 18,698 for DFlash, and 15,880 against 17,272
 for MTP. Without speculation the target also lost room there, but less:
 503 MiB in the DFlash run and 464 in the MTP run. Of DFlash's 624 drafted
-steps there, 254 had a micro-batch of 32 tokens or more, and the system-memory experts it used
-were copied to the GPU; in MTP's steps no micro-batch with drafted or generated
-tokens held more than 24. The external draft
-model ran with `-ngl 999` and `-c 16384`, which kept all 20,799 MiB on the
-GPU at every level.
+steps there, 254 had a micro-batch of 32 tokens or more, and the system-memory
+experts that micro-batch used were copied to the GPU; in MTP's steps no
+micro-batch with drafted or generated tokens held more than 24. The external
+draft model ran with `-ngl 999` and `-c 16384`, which kept all 20,799 MiB on
+the GPU at every level.
 
 With several requests in flight no arm wrote the same text in all three
 repeats, the arm without speculation included.

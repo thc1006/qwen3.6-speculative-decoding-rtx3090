@@ -93,10 +93,10 @@ moves where this one's falls by nineteen points, and it was not said.
 from the arm-runs.
 
 **Correction, 2026-12-30.** The contrast between the arms comes from one snapshot
-per arm-run. The trace can also be split at the 48 model loads, one per arm-run
-in the order they started. Split that way, with each stretch including its model
-load, median utilisation fell in both arms, from 79 % to 66 % without speculation
-and from 79 % to 63 % with DFlash.
+per arm-run. The trace can also be split into the 48 stretches with a model in
+memory, over 2,000 MiB in use, one per arm-run in the order they started. Over
+those stretches median utilisation fell in both arms, from 79 % to 66 % without
+speculation and from 79 % to 63 % with DFlash.
 
 ## What follows from it, and what does not
 
