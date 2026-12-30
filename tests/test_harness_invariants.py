@@ -11260,9 +11260,13 @@ class TheFrontPageIsRebuiltFromTheRecords(unittest.TestCase):
     def test_a_methods_description_the_data_no_longer_bears_out_is_refused(self):
         m = _analysis("readme_frontpage")
         data = copy.deepcopy(m.compute())
-        next(r for r in data["o2"]["rows"] if r["arm"] == "ngram-map-k4v-m8")["change_pct"] = 0.5
-        with self.assertRaisesRegex(ValueError, "methods figure's description no longer holds"):
-            m.alt_texts(data)
+        row = next(r for r in data["o2"]["rows"] if r["arm"] == "ngram-map-k4v-m8")
+        # faster, then clearly slower: the text says no other method was faster and the best n-gram was level
+        for change in (0.5, -9.0):
+            row["change_pct"] = change
+            with self.subTest(change=change), \
+                    self.assertRaisesRegex(ValueError, "methods figure's description no longer holds"):
+                m.alt_texts(data)
 
     def test_eight_requests_without_a_copying_dflash_step_are_refused(self):
         m = _analysis("readme_frontpage")

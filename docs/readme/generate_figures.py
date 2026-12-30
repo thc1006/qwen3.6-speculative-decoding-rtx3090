@@ -112,6 +112,8 @@ def methods(theme_name: str, narrow: bool):
     span = f"{min(less):,.0f} to {max(less):,.0f} MiB"
     spread = f"{signed(DATA['twelve']['min_pct'])}% to {signed(DATA['twelve']['max_pct'])}%"
     # "with short drafts" in the title: in the draft-depth runs these deeper drafts were slower
+    low, high = DATA["o2"]["prompt_tokens"]
+    assert high < 100, "the figure calls the prompts short"
     deep = {r["name"]: r["change_pct"] for r in DATA["depth"]["rows"]}
     assert all(deep[name][depth] < 0 for name, depth in (("DFlash", "6"), ("DFlash", "8"), ("MTP", "8"))), \
         "deeper drafts are no longer slower"
@@ -119,28 +121,28 @@ def methods(theme_name: str, narrow: bool):
     if narrow:
         width = 3.75
         title = "Only DFlash and MTP, with short\ndrafts, made Qwen3.6 faster"
-        subtitle = ("Change in decode speed against no\nspeculation: one request at a time,\n"
-                    "thinking on, one RTX 3090.")
-        note = ("Run O2: ten prompts, 300-token\nreplies, nine blocks; each 95%\n"
-                "interval is within 1 point either way.\n"
+        subtitle = ("Change in decode speed against no\nspeculation on ten short prompts: one\n"
+                    "request at a time, thinking on,\none RTX 3090.")
+        note = (f"Run O2: ten prompts of {low} to {high}\ntokens, 300-token replies, nine\n"
+                "blocks; each 95% interval over the\nblocks is within 1 point either way.\n"
                 "UD-Q4_K_XL, llama.cpp 3737e4137.\n"
                 f"Over twelve runs on 26 August,\nDFlash at depth 2 gave {spread}.\n"
                 f"DFlash, MTP and the external draft\nmodel had {span} less\n"
                 "of the target on the GPU than with no\nspeculation; the bars include that cost.")
         left, right, lo, hi = 0.12, 3.66, -92.0, 45.0
-        pitch, head_line, top, note_h = 0.4, 0.17, 1.52, 1.71
+        pitch, head_line, top, note_h = 0.4, 0.17, 1.70, 1.88
     else:
         width = 8.38
         title = "Only DFlash and MTP, with short drafts, made Qwen3.6 faster"
-        subtitle = ("Change in decode speed against no speculation: one request at a time, thinking on, "
-                    "one RTX 3090.")
-        note = ("Run O2: ten prompts, 300-token replies, nine blocks; each 95% interval is within "
-                "1 point either way.\n"
-                f"UD-Q4_K_XL, llama.cpp 3737e4137. Over twelve runs on 26 August, DFlash at depth 2 gave {spread}.\n"
+        subtitle = ("Change in decode speed against no speculation on ten short prompts: one request at a time, "
+                    "thinking on, one RTX 3090.")
+        note = (f"Run O2: ten prompts of {low} to {high} tokens, 300-token replies, nine blocks; each 95% interval over "
+                "the blocks\nis within 1 point either way. UD-Q4_K_XL, llama.cpp 3737e4137.\n"
+                f"Over twelve runs on 26 August, DFlash at depth 2 gave {spread}.\n"
                 f"DFlash, MTP and the external draft model had {span} less of the target on the "
                 "GPU than with no\nspeculation; the bars include that cost.")
         left, right, lo, hi = 2.0, 8.12, -90.0, 34.0
-        pitch, head_line, top, note_h = 0.29, 0.19, 1.0, 0.89
+        pitch, head_line, top, note_h = 0.29, 0.19, 1.0, 1.06
 
     # a wide canvas has room for each group's name on one line
     groups = [(head if narrow else (" ".join(head),), arms) for head, arms in GROUPS]

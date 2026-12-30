@@ -517,14 +517,15 @@ def alt_texts(data: dict) -> dict[str, str]:
     are written from the same data and looked for on the figure's own image."""
     o2_change = {r["arm"]: r["change_pct"] for r in data["o2"]["rows"] if r["arm"] != "baseline"}
     require(min(o2_change[a] for a in ("spec-dflash-n2", "spec-dflash-n4", "spec-mtp-n2")) > 0
-            and max(v for a, v in o2_change.items() if a.startswith("ngram")) <= 0
+            and -1 < max(v for a, v in o2_change.items() if a.startswith("ngram")) <= 0
             and all(-80 < o2_change[a] < -70 for a in ("spec-draft-n1", "spec-draft-n8")),
             "the methods figure's description no longer holds")
     drafters = [o2_change[a] for a in ("spec-dflash-n2", "spec-dflash-n4", "spec-mtp-n2")]
     ngrams = [v for a, v in o2_change.items() if a.startswith("ngram")]
     return {
         "methods": "Only DFlash and MTP, with short drafts, made Qwen3.6 faster. Decode speed against no speculation "
-        "in run O2, one request at a time with thinking on: DFlash at depths 2 and 4, and MTP at depth 2, were "
+        f"in run O2, ten prompts of {data['o2']['prompt_tokens'][0]} to {data['o2']['prompt_tokens'][1]} tokens, one "
+        "request at a time with thinking on: DFlash at depths 2 and 4, and MTP at depth 2, were "
         f"{round(min(drafters))} to {round(max(drafters))} per cent faster, the n-gram methods level to "
         f"{round(-min(ngrams))} per cent slower, and a small general model as the drafter about three quarters slower.",
     }
@@ -565,7 +566,9 @@ def blocks(data: dict) -> dict[str, str]:
     held = data["memory"]
 
     headline = "\n".join((
-        "The figure shows run O2: ten prompts, thinking on, one request at a time.",
+        f"The figure shows run O2: ten prompts of {data['o2']['prompt_tokens'][0]} to {data['o2']['prompt_tokens'][1]} "
+        "tokens, thinking on,",
+        "one request at a time.",
         "Beyond that setting:",
         "",
         f"- **Twenty other prompts,** thinking on: DFlash and MTP at depth 2 gave {pct(other['spec-dflash-n2'])} and "
@@ -574,8 +577,8 @@ def blocks(data: dict) -> dict[str, str]:
         f"  {pct(off['spec-dflash-n2']['free_pct'])} and {pct(off['spec-mtp-n2']['free_pct'])} when replies ended on their own, and",
         f"  {pct(off['spec-dflash-n2']['change_pct'])} and {pct(off['spec-mtp-n2']['change_pct'])} when every reply was forced to 300",
         f"  tokens. DFlash at depth 4 gave {pct(off['spec-dflash-n4']['free_pct'])} when left to stop (run W2).",
-        "- **The figure's DFlash depth-2 setting, run again:** twelve runs on one day gave",
-        f"  {pct(t['min_pct'])} to {pct(t['max_pct'])}, median {pct(t['median_pct'])}.",
+        "- **Twelve runs of one setting:** DFlash at depth 2 on one day, the figure's run",
+        f"  among them, gave {pct(t['min_pct'])} to {pct(t['max_pct'])}, median {pct(t['median_pct'])}.",
         "- **Several requests at once:** the gains shrank or turned into losses; at eight",
         f"  requests, DFlash at depth 4 cut total throughput by {abs(c['spec-dflash-n4']['change_pct']['8']):.1f} %.",
         "- **Deeper drafts:** DFlash at depths 6 and 8, and MTP at depth 8, were slower",
@@ -755,7 +758,7 @@ def blocks(data: dict) -> dict[str, str]:
     place = "\n".join((
         "In September, on the same host (an i9-13900K), moving `llama-server` from the",
         f"performance cores to the efficiency cores slowed decoding by {abs(y['spec-dflash-n2']['change_pct']):.2f} %",
-        f"with DFlash ({y['spec-dflash-n2']['p_tok_s']:.1f} to {y['spec-dflash-n2']['e_tok_s']:.1f} tok/s) and "
+        f"with DFlash at depth 2 ({y['spec-dflash-n2']['p_tok_s']:.1f} to {y['spec-dflash-n2']['e_tok_s']:.1f} tok/s) and "
         f"{abs(y['baseline']['change_pct']):.2f} % without ({y['baseline']['p_tok_s']:.1f} to {y['baseline']['e_tok_s']:.1f})",
         f"(run Y, {data['placement']['blocks']} blocks, same output on both sets of cores).",
         "",
