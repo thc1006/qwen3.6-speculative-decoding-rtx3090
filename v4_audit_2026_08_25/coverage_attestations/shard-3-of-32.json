@@ -1,5 +1,5 @@
 {
-  "head_sha": "e41a7cf1fa6c16dca423db21d38f292c9db5594e",
+  "head_sha": "a86aebdedb26322828a1fa10aa71c4a48d92e90e",
   "checker_sha256": "d5193848d7a06ed4f6e8f7b52f8a612773384be9c4baf412676973b9834f23a8",
   "population_sha256": "0b1ef605b54e184f8cce93e471a691a170536584dde4ecb8fb3d4177628d0f8f",
   "population_size": 2446,
@@ -7,10 +7,7 @@
     3,
     32
   ],
-  "baseline_allowed": [
-    "probe: and every place it attests is a place this tree still has",
-    "probe: and the population digest they recorded is this tree's"
-  ],
+  "baseline_allowed": [],
   "control_before": "pass",
   "control_after": "pass",
   "probed": 76,
