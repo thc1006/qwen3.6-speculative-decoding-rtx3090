@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""The figures ERRATA A20 states, from the request records and the placement record.
+"""The figures ERRATA A20 and the dated notes pointing to it state, from the
+request records and the placement record.
 
     python3 analysis/placement_effects.py           # print them
-    python3 analysis/placement_effects.py --check   # exit 1 if ERRATA.md differs
+    python3 analysis/placement_effects.py --check   # exit 1 if a document differs
 
 The sizes are read from docs/readme/placement.json, which
 analysis/placement_from_logs.py writes from the server logs.
 """
 from __future__ import annotations
 
-import json
+import re
 import sys
 from pathlib import Path
 
@@ -178,7 +179,7 @@ def same_placement(root: Path, held: dict, copying: dict) -> dict:
 
 def rollback(root: Path) -> dict:
     """The target's recurrent-state buffer at one request, by draft depth."""
-    record = json.loads((root / placement_from_logs.RECORD).read_text(encoding="utf-8"))
+    record = placement_from_logs.record_of(root)
     out: dict[str, set] = {}
     for run, m in runs_of(root, record["runs"]):
         if (m.get("concurrency") or 1) != 1:
@@ -283,18 +284,25 @@ def margins(root: Path, held: dict) -> str:
     return "1,024 MiB (J), 2,048 MiB (K and L) or 3,072 MiB (M to W2, and run Y)"
 
 
+def host_mib(held: dict, prefix: str, arm: str) -> int:
+    """MiB of the target an arm kept in host memory, the same in every run of
+    this prefix."""
+    whole = max(v for arms in held.values() for v in arms.values())
+    sizes = {round(whole - held[r][arm]) for r in held if r.startswith(prefix) and arm in held[r]}
+    require(len(sizes) == 1, f"{prefix} {arm}: {sorted(sizes)}")
+    return sizes.pop()
+
+
 def statements(root: Path = ROOT) -> list[str]:
     """Every figure A20 states, as it must read there."""
     held = placement_from_logs.recorded(root)
-    record = json.loads((root / placement_from_logs.RECORD).read_text(encoding="utf-8"))
+    record = placement_from_logs.record_of(root)
     premises(root, record)
     same_at_four(held)
     whole = max(v for arms in held.values() for v in arms.values())
 
     def host(prefix: str, arm: str) -> int:
-        sizes = {round(whole - held[r][arm]) for r in held if r.startswith(prefix) and arm in held[r]}
-        require(len(sizes) == 1, f"{prefix} {arm}: {sorted(sizes)}")
-        return sizes.pop()
+        return host_mib(held, prefix, arm)
 
     base = baselines(root, held)
     require(base["whole_names"] == ["I2", "J2", "K1", "L", "N"],
@@ -352,7 +360,8 @@ def statements(root: Path = ROOT) -> list[str]:
         margins(root, held),
         f"in MiB of the {round(whole):,} that all 41 layers take on the GPU",
         "No run from J on holds the placement fixed for DFlash or MTP",
-        "every arm with part of the target in host memory copied experts while reading its prompts",
+        "every arm with part of the target in host memory read at least one piece of "
+        f"{placement_from_logs.COPIED} tokens or more, so each copied experts while reading its prompts",
         f"the MTP arms kept {q4[2]:,} at depth 2 and {q4[4]:,} at depth 4, against "
         f"{q8[2]:,} and {q8[4]:,} with the Q8_0 head",
         "The depth sweeps of J, K, L and M1 moved more of the target at each deeper draft",
@@ -374,9 +383,88 @@ def statements(root: Path = ROOT) -> list[str]:
         f"on all {same['external draft'][0]} requests",
         f"the other n-gram arms on {same['n-gram'][0]} of {same['n-gram'][1]}",
         f"had {external:,} MiB less of the target in host memory",
-        f"in both the DFlash arm had {t_dflash:,} MiB of the target computed by the CPU",
+        f"in both the DFlash arm had {t_dflash:,} MiB of the target in host memory",
         f"run I2 shows at {pct_whole(loss)} with the whole target on the GPU",
     ]
+
+
+def notes(root: Path = ROOT) -> dict[str, list[str]]:
+    """The figures of the dated notes that send a reader to A20, by document."""
+    held = placement_from_logs.recorded(root)
+    record = placement_from_logs.record_of(root)
+    steps = copying_arms(record)
+    k8, long8 = next((run, v) for (run, arm), v in steps.items() if arm == "spec-dflash-n4")
+
+    def h(prefix: str, arm: str) -> int:
+        return host_mib(held, prefix, arm)
+
+    j = {d: h("matrix_J2_", f"spec-dflash-n{d}") for d in (4, 8, 16)}
+    k1 = {d: h("matrix_K1_", f"spec-dflash-n{d}") for d in (1, 8)}
+    thinking = [{d: h(p, a) for d, a in ((2, "spec-dflash-n2"), (4, "spec-dflash-n4"),
+                                         (6, "spec-dflash-n6"), (8, "spec-draft-n8"),
+                                         (0, "baseline"))}
+                for p in ("matrix_L_thinkoff_", "matrix_L_thinkon_")]
+    require(thinking[0] == thinking[1] and thinking[0][0] == 0,
+            "run L's halves or its baseline are not as the note says")
+    sweep = thinking[0]
+    o2 = {a: h("matrix_O2_", a) for a in ("baseline", "spec-dflash-n2", "spec-dflash-n4",
+                                          "spec-mtp-n2", "spec-draft-n8")}
+    both = [(run, d) for run, arms in held.items() for d in (1, 2, 4, 8)
+            if f"spec-mtp-n{d}" in arms and f"spec-dflash-n{d}" in arms]
+    require(all(held[r][f"spec-mtp-n{d}"] < held[r][f"spec-dflash-n{d}"] for r, d in both),
+            "an MTP arm kept no more in host memory than the DFlash arm at its depth")
+    q4 = {round(held[m4][f"spec-mtp-n{d}"] - held[q8][f"spec-mtp-n{d}"]) for d in (2, 4)
+          for m4 in held if m4.startswith(Q4_HEAD)
+          for q8 in held if q8.startswith("matrix_Q_q8_")}
+    require(len(q4) == 1, f"the Q4_K_M head's lead on the GPU is {sorted(q4)}")
+    q4 = q4.pop()
+    return {
+        "README.md": [
+            f"Without speculation {o2['baseline']:,} MiB of it was in host memory; `spec-dflash-n2` "
+            f"had {o2['spec-dflash-n2']:,} MiB there, `spec-dflash-n4` {o2['spec-dflash-n4']:,}, "
+            f"`spec-mtp-n2` {o2['spec-mtp-n2']:,} and the external draft arms {o2['spec-draft-n8']:,}"],
+        "RETEST_TODO.md": [
+            f"At draft depth 4 the DFlash arm had {j[4]:,} MiB of the target in host memory "
+            "and the baseline none.",
+            f"where it had {j[8]:,} and {j[16]:,} MiB there"],
+        "v3_dflash_2026_05_07/README.md": [
+            f"At `n_max 4` the DFlash arm had {j[4]:,} MiB of it in host memory and the baseline none.",
+            f"At `n_max 8` and 16 it had {j[8]:,} and {j[16]:,} MiB there"],
+        "v4_audit_2026_08_25/README.md": [
+            f"The DFlash arms had {j[4]:,} MiB of it in host memory at `n_max 4`, {j[8]:,} MiB at 8 "
+            f"and {j[16]:,} MiB at 16",
+            f"from {k1[1]:,} MiB at `n_max 1` to {k1[8]:,} MiB at 8",
+            f"{h(k8, 'baseline'):,} MiB without speculation and {h(k8, 'spec-dflash-n4'):,} MiB with "
+            f"DFlash. In {long8[0]} of DFlash's {long8[1]} drafted steps",
+            f"{sweep[2]:,}, {sweep[4]:,} and {sweep[6]:,} MiB at `n_max` 2, 4 and 6, against none "
+            f"without speculation, and {sweep[8]:,} MiB with `spec-draft-n8`",
+            f"{o2['spec-mtp-n2'] - o2['spec-dflash-n2']:,} MiB more at `n_max 2`",
+            f"the Q4_K_M arm also had {q4:,} MiB more of the target on the GPU",
+            f"Without speculation {o2['baseline']:,} MiB of it was in host memory; the external "
+            f"draft arms had {o2['spec-draft-n8']:,} MiB there, DFlash at `n_max 2` "
+            f"{o2['spec-dflash-n2']:,} and MTP at `n_max 2` {o2['spec-mtp-n2']:,}",
+            f"The Q4_K_M arm also kept {q4:,} MiB more of the target on the GPU",
+            f"the DFlash arm had {h(k8, 'spec-dflash-n4'):,} MiB of the target in host memory "
+            f"against {h(k8, 'baseline'):,} for its baseline, and {long8[0]} of its {long8[1]} "
+            "drafted steps copied"],
+        "v4_audit_2026_08_25/PROSPECTIVE_PLAN_Y_CORE_PINNING.md": [
+            f"whose server had {o2['baseline']:,} MiB of the target in host memory even without "
+            "speculation"],
+    }
+
+
+def flat(text: str) -> str:
+    """Text as one line, a quotation's markers taken off."""
+    return " ".join(re.sub(r"(?m)^>\s?", "", text).split())
+
+
+def check_notes(root: Path = ROOT, texts: dict[str, str] | None = None) -> list[str]:
+    """The figures a dated note should give and does not."""
+    missing = []
+    for rel, phrases in notes(root).items():
+        text = flat((texts or {}).get(rel) or (root / rel).read_text(encoding="utf-8"))
+        missing += [f"{rel}: {p}" for p in phrases if " ".join(p.split()) not in text]
+    return missing
 
 
 def check(text: str, root: Path = ROOT) -> list[str]:
@@ -393,10 +481,10 @@ def main(argv: list[str] | None = None) -> None:
     if args == []:
         print("\n".join(statements()))
     elif args == ["--check"]:
-        missing = check((ROOT / "ERRATA.md").read_text(encoding="utf-8"))
+        missing = check((ROOT / "ERRATA.md").read_text(encoding="utf-8")) + check_notes()
         if missing:
-            sys.exit("ERRATA A20 differs:\n" + "\n".join(missing))
-        print("ERRATA A20 matches the records")
+            sys.exit("ERRATA A20 or a note differs:\n" + "\n".join(missing))
+        print("ERRATA A20 and the notes match the records")
     else:
         sys.exit("usage: analysis/placement_effects.py [--check]")
 

@@ -182,8 +182,8 @@ alike. Without speculation 1,001 MiB of it was in host memory; `spec-dflash-n2`
 had 2,101 MiB there, `spec-dflash-n4` 3,063, `spec-mtp-n2` 3,527 and the external
 draft arms 1,784, and each of their changes includes that difference.
 `ngram-mod-n24` was placed like the baseline, but its 64-token drafts made steps
-that copied host weights to the GPU, so its loss cannot be put down to rejected
-drafts alone ([ERRATA A20](ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
+that copied host weights to the GPU while generating, which the baseline did not,
+so its loss cannot be put down to rejected drafts alone ([ERRATA A20](ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 
 ![One row per configuration, ordered by throughput: the change against no speculation drawn as an interval with a tick at the estimate, all on one scale, and the drafter named beside each row. The purpose-built draft heads sit above the baseline and the general-purpose draft model far below it. The ticks above the top row are the same arm measured again and again across one day](analysis/plot_head_to_head.png)
 

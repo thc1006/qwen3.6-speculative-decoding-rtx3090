@@ -1,5 +1,5 @@
 {
- "what": "CUDA0 model buffer of the target model, its recurrent-state buffer (rollback), and the free memory and context of the fitter's estimate (estimate), MiB; and, for the drafted decode steps, how many had a micro-batch of 32 tokens or more, how many there were and the largest micro-batch (steps); and the largest micro-batch of prompt tokens only (prompts), from each arm's server logs",
+ "what": "CUDA0 model buffer of the target model, its recurrent-state buffer (rollback), and the free memory and context of the fitter's estimate (estimate), MiB; and, for the drafted decode steps of the measured requests, how many had a micro-batch of 32 tokens or more, how many there were and the largest micro-batch (steps); and their largest micro-batch of prompt tokens only (prompts), from each arm's server logs",
  "written_by": "analysis/placement_from_logs.py",
  "build": "10622 (3737e4137)",
  "runs": {
@@ -2826,1706 +2826,1706 @@
   "matrix_I2_conc1_20260826_014750": {
    "spec-draft-n8": [
     0,
-    4443,
+    4041,
     9
    ]
   },
   "matrix_I2_conc4_20260826_014750": {
    "spec-draft-n8": [
-    126,
-    1640,
+    68,
+    1189,
     36
    ]
   },
   "matrix_I2_conc8_20260826_014750": {
    "spec-draft-n8": [
-    138,
-    1283,
+    80,
+    822,
     72
    ]
   },
   "matrix_J2_20260826_014750": {
    "spec-dflash-n16": [
     0,
-    2391,
+    2175,
     16
    ],
    "spec-dflash-n4": [
     0,
-    3048,
+    2778,
     5
    ],
    "spec-dflash-n8": [
     0,
-    2508,
+    2289,
     9
    ],
    "spec-draft-n8": [
     0,
-    4443,
+    4041,
     9
    ]
   },
   "matrix_K1_sweep_20260826_025615": {
    "spec-dflash-n1": [
     0,
-    5412,
+    4923,
     2
    ],
    "spec-dflash-n2": [
     0,
-    4011,
+    3651,
     3
    ],
    "spec-dflash-n3": [
     0,
-    3405,
+    3087,
     4
    ],
    "spec-dflash-n4": [
     0,
-    3054,
+    2787,
     5
    ],
    "spec-dflash-n6": [
     0,
-    2754,
+    2523,
     7
    ],
    "spec-dflash-n8": [
     0,
-    2490,
+    2277,
     9
    ]
   },
   "matrix_K_conc4_20260826_025615": {
    "spec-dflash-n4": [
     0,
-    1138,
+    844,
     20
    ]
   },
   "matrix_K_conc8_20260826_025615": {
    "spec-dflash-n4": [
-    509,
-    936,
+    254,
+    624,
     40
    ]
   },
   "matrix_L_thinkoff_20260826_032652": {
    "spec-dflash-n2": [
     0,
-    3215,
+    3160,
     3
    ],
    "spec-dflash-n4": [
     0,
-    2560,
+    2500,
     5
    ],
    "spec-dflash-n6": [
     0,
-    2485,
+    2425,
     7
    ],
    "spec-draft-n8": [
     0,
-    3790,
+    3690,
     9
    ]
   },
   "matrix_L_thinkon_20260826_032652": {
    "spec-dflash-n2": [
     0,
-    6685,
+    6085,
     3
    ],
    "spec-dflash-n4": [
     0,
-    5090,
+    4645,
     5
    ],
    "spec-dflash-n6": [
     0,
-    4590,
+    4205,
     7
    ],
    "spec-draft-n8": [
     0,
-    7755,
+    7065,
     9
    ]
   },
   "matrix_M1_20260826_075816": {
    "spec-dflash-n2": [
     0,
-    4029,
+    3666,
     3
    ],
    "spec-dflash-n4": [
     0,
-    3069,
+    2805,
     5
    ],
    "spec-mtp-n1": [
     0,
-    5223,
+    4743,
     2
    ],
    "spec-mtp-n2": [
     0,
-    3837,
+    3492,
     3
    ],
    "spec-mtp-n4": [
     0,
-    2856,
+    2601,
     5
    ],
    "spec-mtp-n8": [
     0,
-    2316,
+    2097,
     9
    ]
   },
   "matrix_M2_conc4_20260826_081806": {
    "spec-mtp-n2": [
     0,
-    1457,
+    1103,
     12
    ]
   },
   "matrix_M2_conc8_20260826_081806": {
    "spec-mtp-n2": [
     0,
-    1093,
+    718,
     24
    ]
   },
   "matrix_M3_thinkoff_20260826_081806": {
    "spec-dflash-n2": [
     0,
-    3190,
+    3135,
     3
    ],
    "spec-mtp-n2": [
     0,
-    2950,
+    2895,
     3
    ],
    "spec-mtp-n4": [
     0,
-    2405,
+    2360,
     5
    ]
   },
   "matrix_M4_q4km_20260826_081806": {
    "spec-mtp-n2": [
     0,
-    3813,
+    3465,
     3
    ],
    "spec-mtp-n4": [
     0,
-    2886,
+    2625,
     5
    ]
   },
   "matrix_N_ngrammap_20260826_081806": {
    "ngram-map-k-m4": [
     0,
-    12,
+    6,
     5
    ],
    "ngram-map-k-m8": [
     0,
-    9,
+    6,
     9
    ],
    "ngram-map-k4v-m4": [
     0,
-    12,
+    6,
     5
    ],
    "ngram-map-k4v-m8": [
     0,
-    9,
+    6,
     9
    ],
    "ngram-map-k4v": [
     3,
-    9,
+    6,
     49
    ],
    "ngram-map-k": [
     3,
-    9,
+    6,
     49
    ]
   },
   "matrix_O2_latin_20260826_153711": {
    "ngram-cache": [
     0,
-    1971,
+    1647,
     9
    ],
    "ngram-map-k4v-m8": [
     0,
-    72,
+    45,
     9
    ],
    "ngram-mod-n24": [
     81,
-    171,
+    162,
     65
    ],
    "spec-dflash-n2": [
     0,
-    12087,
+    10998,
     3
    ],
    "spec-dflash-n4": [
     0,
-    9207,
+    8415,
     5
    ],
    "spec-draft-n1": [
     0,
-    19251,
+    17478,
     2
    ],
    "spec-draft-n8": [
     0,
-    13617,
+    12195,
     9
    ],
    "spec-mtp-n2": [
     0,
-    11511,
+    10476,
     3
    ]
   },
   "matrix_O3_latin_20260826_203251": {
    "ngram-cache": [
     0,
-    1971,
+    1647,
     9
    ],
    "ngram-map-k4v-m8": [
     0,
-    72,
+    45,
     9
    ],
    "ngram-mod-n24": [
     81,
-    171,
+    162,
     65
    ],
    "spec-dflash-n2": [
     0,
-    12087,
+    10998,
     3
    ],
    "spec-dflash-n4": [
     0,
-    9207,
+    8415,
     5
    ],
    "spec-draft-n1": [
     0,
-    19251,
+    17478,
     2
    ],
    "spec-draft-n8": [
     0,
-    13617,
+    12195,
     9
    ],
    "spec-mtp-n2": [
     0,
-    11511,
+    10476,
     3
    ]
   },
   "matrix_O_headtohead_20260826_081806": {
    "ngram-cache": [
     0,
-    657,
+    549,
     9
    ],
    "ngram-map-k4v-m8": [
     0,
-    24,
+    15,
     9
    ],
    "ngram-mod-n24": [
     27,
-    57,
+    54,
     65
    ],
    "spec-dflash-n2": [
     0,
-    4029,
+    3666,
     3
    ],
    "spec-dflash-n4": [
     0,
-    3069,
+    2805,
     5
    ],
    "spec-draft-n1": [
     0,
-    6417,
+    5826,
     2
    ],
    "spec-draft-n8": [
     0,
-    4539,
+    4065,
     9
    ],
    "spec-mtp-n2": [
     0,
-    3837,
+    3492,
     3
    ]
   },
   "matrix_P_extended_20260826_110747": {
    "spec-dflash-n2": [
     0,
-    7665,
+    7302,
     3
    ],
    "spec-dflash-n4": [
     0,
-    5715,
+    5451,
     5
    ],
    "spec-draft-n8": [
     0,
-    8505,
+    8031,
     9
    ],
    "spec-mtp-n2": [
     0,
-    7395,
+    7050,
     3
    ],
    "spec-mtp-n4": [
     0,
-    5460,
+    5205,
     5
    ]
   },
   "matrix_Q_q4km_20260826_110747": {
    "spec-mtp-n2": [
     0,
-    6355,
+    5775,
     3
    ],
    "spec-mtp-n4": [
     0,
-    4810,
+    4375,
     5
    ]
   },
   "matrix_Q_q8_20260826_110747": {
    "spec-mtp-n2": [
     0,
-    6395,
+    5820,
     3
    ],
    "spec-mtp-n4": [
     0,
-    4760,
+    4335,
     5
    ]
   },
   "matrix_R_ext_thinkoff_20260826_110747": {
    "spec-dflash-n2": [
     0,
-    5142,
+    5109,
     3
    ],
    "spec-draft-n8": [
     0,
-    5280,
+    5220,
     9
    ],
    "spec-mtp-n2": [
     0,
-    4593,
+    4560,
     3
    ]
   },
   "matrix_T3_timers_20260826_203251": {
    "spec-dflash-n2": [
     0,
-    4029,
+    3666,
     3
    ],
    "spec-draft-n8": [
     0,
-    4539,
+    4065,
     9
    ]
   },
   "matrix_T4_split_20260827_175051": {
    "spec-dflash-n2": [
     0,
-    8058,
+    7332,
     3
    ],
    "spec-draft-n8": [
     0,
-    9078,
+    8130,
     9
    ]
   },
   "matrix_T_timers_20260826_182639": {
    "spec-dflash-n2": [
     0,
-    5372,
+    4888,
     3
    ],
    "spec-draft-n8": [
     0,
-    6052,
+    5420,
     9
    ]
   },
   "matrix_U1_dflashvar_20260826_210153": {
    "spec-dflash-n2": [
     0,
-    2686,
+    2444,
     3
    ]
   },
   "matrix_U2_dflashvar_20260826_210153": {
    "spec-dflash-n2": [
     0,
-    2686,
+    2444,
     3
    ]
   },
   "matrix_U3_dflashvar_20260826_210153": {
    "spec-dflash-n2": [
     0,
-    2686,
+    2444,
     3
    ]
   },
   "matrix_U4_dflashvar_20260826_210153": {
    "spec-dflash-n2": [
     0,
-    2686,
+    2444,
     3
    ]
   },
   "matrix_U5_dflashvar_20260826_210153": {
    "spec-dflash-n2": [
     0,
-    2686,
+    2444,
     3
    ]
   },
   "matrix_U6_dflashvar_20260826_210153": {
    "spec-dflash-n2": [
     0,
-    2686,
+    2444,
     3
    ]
   },
   "matrix_V2_s1_freerun_20260827_044442": {
    "spec-dflash-n2": [
     0,
-    3190,
+    3135,
     3
    ],
    "spec-dflash-n4": [
     0,
-    2650,
+    2590,
     5
    ],
    "spec-draft-n8": [
     0,
-    3665,
+    3565,
     9
    ],
    "spec-mtp-n2": [
     0,
-    2950,
+    2895,
     3
    ]
   },
   "matrix_V2_s1_hardcap_20260827_044442": {
    "spec-dflash-n2": [
     0,
-    6990,
+    6395,
     3
    ],
    "spec-dflash-n4": [
     0,
-    5610,
+    5135,
     5
    ],
    "spec-draft-n8": [
     0,
-    6540,
+    6020,
     9
    ],
    "spec-mtp-n2": [
     0,
-    6550,
+    5925,
     3
    ]
   },
   "matrix_V2_s2_freerun_20260827_044442": {
    "spec-dflash-n2": [
     0,
-    3190,
+    3135,
     3
    ],
    "spec-dflash-n4": [
     0,
-    2650,
+    2590,
     5
    ],
    "spec-draft-n8": [
     0,
-    3665,
+    3565,
     9
    ],
    "spec-mtp-n2": [
     0,
-    2950,
+    2895,
     3
    ]
   },
   "matrix_V2_s2_hardcap_20260827_044442": {
    "spec-dflash-n2": [
     0,
-    6990,
+    6395,
     3
    ],
    "spec-dflash-n4": [
     0,
-    5610,
+    5135,
     5
    ],
    "spec-draft-n8": [
     0,
-    6540,
+    6020,
     9
    ],
    "spec-mtp-n2": [
     0,
-    6550,
+    5925,
     3
    ]
   },
   "matrix_V2_s3_freerun_20260827_044442": {
    "spec-dflash-n2": [
     0,
-    3190,
+    3135,
     3
    ],
    "spec-dflash-n4": [
     0,
-    2650,
+    2590,
     5
    ],
    "spec-draft-n8": [
     0,
-    3665,
+    3565,
     9
    ],
    "spec-mtp-n2": [
     0,
-    2950,
+    2895,
     3
    ]
   },
   "matrix_V2_s3_hardcap_20260827_044442": {
    "spec-dflash-n2": [
     0,
-    6990,
+    6395,
     3
    ],
    "spec-dflash-n4": [
     0,
-    5610,
+    5135,
     5
    ],
    "spec-draft-n8": [
     0,
-    6540,
+    6020,
     9
    ],
    "spec-mtp-n2": [
     0,
-    6550,
+    5925,
     3
    ]
   },
   "matrix_V2_s4_freerun_20260827_044442": {
    "spec-dflash-n2": [
     0,
-    3190,
+    3135,
     3
    ],
    "spec-dflash-n4": [
     0,
-    2650,
+    2590,
     5
    ],
    "spec-draft-n8": [
     0,
-    3665,
+    3565,
     9
    ],
    "spec-mtp-n2": [
     0,
-    2950,
+    2895,
     3
    ]
   },
   "matrix_V2_s4_hardcap_20260827_044442": {
    "spec-dflash-n2": [
     0,
-    6990,
+    6395,
     3
    ],
    "spec-dflash-n4": [
     0,
-    5610,
+    5135,
     5
    ],
    "spec-draft-n8": [
     0,
-    6540,
+    6020,
     9
    ],
    "spec-mtp-n2": [
     0,
-    6550,
+    5925,
     3
    ]
   },
   "matrix_V2_s5_freerun_20260827_044442": {
    "spec-dflash-n2": [
     0,
-    3190,
+    3135,
     3
    ],
    "spec-dflash-n4": [
     0,
-    2650,
+    2590,
     5
    ],
    "spec-draft-n8": [
     0,
-    3665,
+    3565,
     9
    ],
    "spec-mtp-n2": [
     0,
-    2950,
+    2895,
     3
    ]
   },
   "matrix_V2_s5_hardcap_20260827_044442": {
    "spec-dflash-n2": [
     0,
-    6990,
+    6395,
     3
    ],
    "spec-dflash-n4": [
     0,
-    5610,
+    5135,
     5
    ],
    "spec-draft-n8": [
     0,
-    6540,
+    6020,
     9
    ],
    "spec-mtp-n2": [
     0,
-    6550,
+    5925,
     3
    ]
   },
   "matrix_V2_s6_freerun_20260827_044442": {
    "spec-dflash-n2": [
     0,
-    3190,
+    3135,
     3
    ],
    "spec-dflash-n4": [
     0,
-    2650,
+    2590,
     5
    ],
    "spec-draft-n8": [
     0,
-    3665,
+    3565,
     9
    ],
    "spec-mtp-n2": [
     0,
-    2950,
+    2895,
     3
    ]
   },
   "matrix_V2_s6_hardcap_20260827_044442": {
    "spec-dflash-n2": [
     0,
-    6990,
+    6395,
     3
    ],
    "spec-dflash-n4": [
     0,
-    5610,
+    5135,
     5
    ],
    "spec-draft-n8": [
     0,
-    6540,
+    6020,
     9
    ],
    "spec-mtp-n2": [
     0,
-    6550,
+    5925,
     3
    ]
   },
   "matrix_V2_s7_freerun_20260827_044442": {
    "spec-dflash-n2": [
     0,
-    3190,
+    3135,
     3
    ],
    "spec-dflash-n4": [
     0,
-    2650,
+    2590,
     5
    ],
    "spec-draft-n8": [
     0,
-    3665,
+    3565,
     9
    ],
    "spec-mtp-n2": [
     0,
-    2950,
+    2895,
     3
    ]
   },
   "matrix_V2_s7_hardcap_20260827_044442": {
    "spec-dflash-n2": [
     0,
-    6990,
+    6395,
     3
    ],
    "spec-dflash-n4": [
     0,
-    5610,
+    5135,
     5
    ],
    "spec-draft-n8": [
     0,
-    6540,
+    6020,
     9
    ],
    "spec-mtp-n2": [
     0,
-    6550,
+    5925,
     3
    ]
   },
   "matrix_V2_s8_freerun_20260827_044442": {
    "spec-dflash-n2": [
     0,
-    3190,
+    3135,
     3
    ],
    "spec-dflash-n4": [
     0,
-    2650,
+    2590,
     5
    ],
    "spec-draft-n8": [
     0,
-    3665,
+    3565,
     9
    ],
    "spec-mtp-n2": [
     0,
-    2950,
+    2895,
     3
    ]
   },
   "matrix_V2_s8_hardcap_20260827_044442": {
    "spec-dflash-n2": [
     0,
-    6990,
+    6395,
     3
    ],
    "spec-dflash-n4": [
     0,
-    5610,
+    5135,
     5
    ],
    "spec-draft-n8": [
     0,
-    6540,
+    6020,
     9
    ],
    "spec-mtp-n2": [
     0,
-    6550,
+    5925,
     3
    ]
   },
   "matrix_V3_s1_20260827_102614": {
    "spec-dflash-n2-cap": [
     0,
-    13980,
+    12790,
     3
    ],
    "spec-dflash-n2": [
     0,
-    6380,
+    6270,
     3
    ],
    "spec-dflash-n4-cap": [
     0,
-    11220,
+    10270,
     5
    ],
    "spec-dflash-n4": [
     0,
-    5300,
+    5180,
     5
    ],
    "spec-draft-n8-cap": [
     0,
-    13080,
+    12040,
     9
    ],
    "spec-draft-n8": [
     0,
-    7330,
+    7130,
     9
    ],
    "spec-mtp-n2-cap": [
     0,
-    13100,
+    11850,
     3
    ],
    "spec-mtp-n2": [
     0,
-    5900,
+    5790,
     3
    ]
   },
   "matrix_V3_s2_20260827_102614": {
    "spec-dflash-n2-cap": [
     0,
-    13980,
+    12790,
     3
    ],
    "spec-dflash-n2": [
     0,
-    6380,
+    6270,
     3
    ],
    "spec-dflash-n4-cap": [
     0,
-    11220,
+    10270,
     5
    ],
    "spec-dflash-n4": [
     0,
-    5300,
+    5180,
     5
    ],
    "spec-draft-n8-cap": [
     0,
-    13080,
+    12040,
     9
    ],
    "spec-draft-n8": [
     0,
-    7330,
+    7130,
     9
    ],
    "spec-mtp-n2-cap": [
     0,
-    13100,
+    11850,
     3
    ],
    "spec-mtp-n2": [
     0,
-    5900,
+    5790,
     3
    ]
   },
   "matrix_V_freerun_20260826_210956": {
    "spec-dflash-n2": [
     0,
-    3190,
+    3135,
     3
    ],
    "spec-dflash-n4": [
     0,
-    2650,
+    2590,
     5
    ],
    "spec-draft-n8": [
     0,
-    3665,
+    3565,
     9
    ],
    "spec-mtp-n2": [
     0,
-    2950,
+    2895,
     3
    ]
   },
   "matrix_V_hardcap_20260826_210956": {
    "spec-dflash-n2": [
     0,
-    6990,
+    6395,
     3
    ],
    "spec-dflash-n4": [
     0,
-    5610,
+    5135,
     5
    ],
    "spec-draft-n8": [
     0,
-    6540,
+    6020,
     9
    ],
    "spec-mtp-n2": [
     0,
-    6550,
+    5925,
     3
    ]
   },
   "matrix_W2_s10_20260830_220554": {
    "spec-dflash-n2-cap": [
     0,
-    13980,
+    12790,
     3
    ],
    "spec-dflash-n2": [
     0,
-    6380,
+    6270,
     3
    ],
    "spec-dflash-n4-cap": [
     0,
-    11220,
+    10270,
     5
    ],
    "spec-dflash-n4": [
     0,
-    5300,
+    5180,
     5
    ],
    "spec-draft-n8-cap": [
     0,
-    13080,
+    12040,
     9
    ],
    "spec-draft-n8": [
     0,
-    7330,
+    7130,
     9
    ],
    "spec-mtp-n2-cap": [
     0,
-    13100,
+    11850,
     3
    ],
    "spec-mtp-n2": [
     0,
-    5900,
+    5790,
     3
    ]
   },
   "matrix_W2_s11_20260830_220554": {
    "spec-dflash-n2-cap": [
     0,
-    13980,
+    12790,
     3
    ],
    "spec-dflash-n2": [
     0,
-    6380,
+    6270,
     3
    ],
    "spec-dflash-n4-cap": [
     0,
-    11220,
+    10270,
     5
    ],
    "spec-dflash-n4": [
     0,
-    5300,
+    5180,
     5
    ],
    "spec-draft-n8-cap": [
     0,
-    13080,
+    12040,
     9
    ],
    "spec-draft-n8": [
     0,
-    7330,
+    7130,
     9
    ],
    "spec-mtp-n2-cap": [
     0,
-    13100,
+    11850,
     3
    ],
    "spec-mtp-n2": [
     0,
-    5900,
+    5790,
     3
    ]
   },
   "matrix_W2_s12_20260830_220554": {
    "spec-dflash-n2-cap": [
     0,
-    13980,
+    12790,
     3
    ],
    "spec-dflash-n2": [
     0,
-    6380,
+    6270,
     3
    ],
    "spec-dflash-n4-cap": [
     0,
-    11220,
+    10270,
     5
    ],
    "spec-dflash-n4": [
     0,
-    5300,
+    5180,
     5
    ],
    "spec-draft-n8-cap": [
     0,
-    13080,
+    12040,
     9
    ],
    "spec-draft-n8": [
     0,
-    7330,
+    7130,
     9
    ],
    "spec-mtp-n2-cap": [
     0,
-    13100,
+    11850,
     3
    ],
    "spec-mtp-n2": [
     0,
-    5900,
+    5790,
     3
    ]
   },
   "matrix_W2_s1_20260830_220554": {
    "spec-dflash-n2-cap": [
     0,
-    13980,
+    12790,
     3
    ],
    "spec-dflash-n2": [
     0,
-    6380,
+    6270,
     3
    ],
    "spec-dflash-n4-cap": [
     0,
-    11220,
+    10270,
     5
    ],
    "spec-dflash-n4": [
     0,
-    5300,
+    5180,
     5
    ],
    "spec-draft-n8-cap": [
     0,
-    13080,
+    12040,
     9
    ],
    "spec-draft-n8": [
     0,
-    7330,
+    7130,
     9
    ],
    "spec-mtp-n2-cap": [
     0,
-    13100,
+    11850,
     3
    ],
    "spec-mtp-n2": [
     0,
-    5900,
+    5790,
     3
    ]
   },
   "matrix_W2_s2_20260830_220554": {
    "spec-dflash-n2-cap": [
     0,
-    13980,
+    12790,
     3
    ],
    "spec-dflash-n2": [
     0,
-    6380,
+    6270,
     3
    ],
    "spec-dflash-n4-cap": [
     0,
-    11220,
+    10270,
     5
    ],
    "spec-dflash-n4": [
     0,
-    5300,
+    5180,
     5
    ],
    "spec-draft-n8-cap": [
     0,
-    13080,
+    12040,
     9
    ],
    "spec-draft-n8": [
     0,
-    7330,
+    7130,
     9
    ],
    "spec-mtp-n2-cap": [
     0,
-    13100,
+    11850,
     3
    ],
    "spec-mtp-n2": [
     0,
-    5900,
+    5790,
     3
    ]
   },
   "matrix_W2_s3_20260830_220554": {
    "spec-dflash-n2-cap": [
     0,
-    13980,
+    12790,
     3
    ],
    "spec-dflash-n2": [
     0,
-    6380,
+    6270,
     3
    ],
    "spec-dflash-n4-cap": [
     0,
-    11220,
+    10270,
     5
    ],
    "spec-dflash-n4": [
     0,
-    5300,
+    5180,
     5
    ],
    "spec-draft-n8-cap": [
     0,
-    13080,
+    12040,
     9
    ],
    "spec-draft-n8": [
     0,
-    7330,
+    7130,
     9
    ],
    "spec-mtp-n2-cap": [
     0,
-    13100,
+    11850,
     3
    ],
    "spec-mtp-n2": [
     0,
-    5900,
+    5790,
     3
    ]
   },
   "matrix_W2_s4_20260830_220554": {
    "spec-dflash-n2-cap": [
     0,
-    13980,
+    12790,
     3
    ],
    "spec-dflash-n2": [
     0,
-    6380,
+    6270,
     3
    ],
    "spec-dflash-n4-cap": [
     0,
-    11220,
+    10270,
     5
    ],
    "spec-dflash-n4": [
     0,
-    5300,
+    5180,
     5
    ],
    "spec-draft-n8-cap": [
     0,
-    13080,
+    12040,
     9
    ],
    "spec-draft-n8": [
     0,
-    7330,
+    7130,
     9
    ],
    "spec-mtp-n2-cap": [
     0,
-    13100,
+    11850,
     3
    ],
    "spec-mtp-n2": [
     0,
-    5900,
+    5790,
     3
    ]
   },
   "matrix_W2_s5_20260830_220554": {
    "spec-dflash-n2-cap": [
     0,
-    13980,
+    12790,
     3
    ],
    "spec-dflash-n2": [
     0,
-    6380,
+    6270,
     3
    ],
    "spec-dflash-n4-cap": [
     0,
-    11220,
+    10270,
     5
    ],
    "spec-dflash-n4": [
     0,
-    5300,
+    5180,
     5
    ],
    "spec-draft-n8-cap": [
     0,
-    13080,
+    12040,
     9
    ],
    "spec-draft-n8": [
     0,
-    7330,
+    7130,
     9
    ],
    "spec-mtp-n2-cap": [
     0,
-    13100,
+    11850,
     3
    ],
    "spec-mtp-n2": [
     0,
-    5900,
+    5790,
     3
    ]
   },
   "matrix_W2_s6_20260830_220554": {
    "spec-dflash-n2-cap": [
     0,
-    13980,
+    12790,
     3
    ],
    "spec-dflash-n2": [
     0,
-    6380,
+    6270,
     3
    ],
    "spec-dflash-n4-cap": [
     0,
-    11220,
+    10270,
     5
    ],
    "spec-dflash-n4": [
     0,
-    5300,
+    5180,
     5
    ],
    "spec-draft-n8-cap": [
     0,
-    13080,
+    12040,
     9
    ],
    "spec-draft-n8": [
     0,
-    7330,
+    7130,
     9
    ],
    "spec-mtp-n2-cap": [
     0,
-    13100,
+    11850,
     3
    ],
    "spec-mtp-n2": [
     0,
-    5900,
+    5790,
     3
    ]
   },
   "matrix_W2_s7_20260830_220554": {
    "spec-dflash-n2-cap": [
     0,
-    13980,
+    12790,
     3
    ],
    "spec-dflash-n2": [
     0,
-    6380,
+    6270,
     3
    ],
    "spec-dflash-n4-cap": [
     0,
-    11220,
+    10270,
     5
    ],
    "spec-dflash-n4": [
     0,
-    5300,
+    5180,
     5
    ],
    "spec-draft-n8-cap": [
     0,
-    13080,
+    12040,
     9
    ],
    "spec-draft-n8": [
     0,
-    7330,
+    7130,
     9
    ],
    "spec-mtp-n2-cap": [
     0,
-    13100,
+    11850,
     3
    ],
    "spec-mtp-n2": [
     0,
-    5900,
+    5790,
     3
    ]
   },
   "matrix_W2_s8_20260830_220554": {
    "spec-dflash-n2-cap": [
     0,
-    13980,
+    12790,
     3
    ],
    "spec-dflash-n2": [
     0,
-    6380,
+    6270,
     3
    ],
    "spec-dflash-n4-cap": [
     0,
-    11220,
+    10270,
     5
    ],
    "spec-dflash-n4": [
     0,
-    5300,
+    5180,
     5
    ],
    "spec-draft-n8-cap": [
     0,
-    13080,
+    12040,
     9
    ],
    "spec-draft-n8": [
     0,
-    7330,
+    7130,
     9
    ],
    "spec-mtp-n2-cap": [
     0,
-    13100,
+    11850,
     3
    ],
    "spec-mtp-n2": [
     0,
-    5900,
+    5790,
     3
    ]
   },
   "matrix_W2_s9_20260830_220554": {
    "spec-dflash-n2-cap": [
     0,
-    13980,
+    12790,
     3
    ],
    "spec-dflash-n2": [
     0,
-    6380,
+    6270,
     3
    ],
    "spec-dflash-n4-cap": [
     0,
-    11220,
+    10270,
     5
    ],
    "spec-dflash-n4": [
     0,
-    5300,
+    5180,
     5
    ],
    "spec-draft-n8-cap": [
     0,
-    13080,
+    12040,
     9
    ],
    "spec-draft-n8": [
     0,
-    7330,
+    7130,
     9
    ],
    "spec-mtp-n2-cap": [
     0,
-    13100,
+    11850,
     3
    ],
    "spec-mtp-n2": [
     0,
-    5900,
+    5790,
     3
    ]
   },
   "matrix_W_s1_20260828_104222": {
    "spec-dflash-n2-cap": [
     0,
-    13980,
+    12790,
     3
    ],
    "spec-dflash-n2": [
     0,
-    6380,
+    6270,
     3
    ],
    "spec-dflash-n4-cap": [
     0,
-    11220,
+    10270,
     5
    ],
    "spec-dflash-n4": [
     0,
-    5300,
+    5180,
     5
    ],
    "spec-draft-n8-cap": [
     0,
-    13080,
+    12040,
     9
    ],
    "spec-draft-n8": [
     0,
-    7330,
+    7130,
     9
    ],
    "spec-mtp-n2-cap": [
     0,
-    13100,
+    11850,
     3
    ],
    "spec-mtp-n2": [
     0,
-    5900,
+    5790,
     3
    ]
   },
   "matrix_W_s2_20260828_104222": {
    "spec-dflash-n2-cap": [
     0,
-    13980,
+    12790,
     3
    ],
    "spec-dflash-n2": [
     0,
-    6380,
+    6270,
     3
    ],
    "spec-dflash-n4-cap": [
     0,
-    11220,
+    10270,
     5
    ],
    "spec-dflash-n4": [
     0,
-    5300,
+    5180,
     5
    ],
    "spec-draft-n8-cap": [
     0,
-    13080,
+    12040,
     9
    ],
    "spec-draft-n8": [
     0,
-    7330,
+    7130,
     9
    ],
    "spec-mtp-n2-cap": [
     0,
-    13100,
+    11850,
     3
    ],
    "spec-mtp-n2": [
     0,
-    5900,
+    5790,
     3
    ]
   },
   "matrix_W_s3_20260828_104222": {
    "spec-dflash-n2-cap": [
     0,
-    13980,
+    12790,
     3
    ],
    "spec-dflash-n2": [
     0,
-    6380,
+    6270,
     3
    ],
    "spec-dflash-n4-cap": [
     0,
-    11220,
+    10270,
     5
    ],
    "spec-dflash-n4": [
     0,
-    5300,
+    5180,
     5
    ],
    "spec-draft-n8-cap": [
     0,
-    13080,
+    12040,
     9
    ],
    "spec-draft-n8": [
     0,
-    7330,
+    7130,
     9
    ],
    "spec-mtp-n2-cap": [
     0,
-    13100,
+    11850,
     3
    ],
    "spec-mtp-n2": [
     0,
-    5900,
+    5790,
     3
    ]
   },
   "matrix_W_s4_20260828_104222": {
    "spec-dflash-n2-cap": [
     0,
-    13980,
+    12790,
     3
    ],
    "spec-dflash-n2": [
     0,
-    6380,
+    6270,
     3
    ],
    "spec-dflash-n4-cap": [
     0,
-    11220,
+    10270,
     5
    ],
    "spec-dflash-n4": [
     0,
-    5300,
+    5180,
     5
    ],
    "spec-draft-n8-cap": [
     0,
-    13080,
+    12040,
     9
    ],
    "spec-draft-n8": [
     0,
-    7330,
+    7130,
     9
    ],
    "spec-mtp-n2-cap": [
     0,
-    13100,
+    11850,
     3
    ],
    "spec-mtp-n2": [
     0,
-    5900,
+    5790,
     3
    ]
   },
   "matrix_W_s5_20260828_104222": {
    "spec-dflash-n2-cap": [
     0,
-    13980,
+    12790,
     3
    ],
    "spec-dflash-n2": [
     0,
-    6380,
+    6270,
     3
    ],
    "spec-dflash-n4-cap": [
     0,
-    11220,
+    10270,
     5
    ],
    "spec-dflash-n4": [
     0,
-    5300,
+    5180,
     5
    ],
    "spec-draft-n8-cap": [
     0,
-    13080,
+    12040,
     9
    ],
    "spec-draft-n8": [
     0,
-    7330,
+    7130,
     9
    ],
    "spec-mtp-n2-cap": [
     0,
-    13100,
+    11850,
     3
    ],
    "spec-mtp-n2": [
     0,
-    5900,
+    5790,
     3
    ]
   }
@@ -4540,8 +4540,8 @@
    "spec-draft-n8": 58
   },
   "matrix_I2_conc8_20260826_014750": {
-   "baseline": 84,
-   "spec-draft-n8": 84
+   "baseline": 72,
+   "spec-draft-n8": 72
   },
   "matrix_J2_20260826_014750": {
    "baseline": 60,
@@ -4561,10 +4561,10 @@
   },
   "matrix_K_conc4_20260826_025615": {
    "baseline": 72,
-   "spec-dflash-n4": 64
+   "spec-dflash-n4": 60
   },
   "matrix_K_conc8_20260826_025615": {
-   "baseline": 84,
+   "baseline": 72,
    "spec-dflash-n4": 84
   },
   "matrix_L_thinkoff_20260826_032652": {
@@ -4595,8 +4595,8 @@
    "spec-mtp-n2": 57
   },
   "matrix_M2_conc8_20260826_081806": {
-   "baseline": 84,
-   "spec-mtp-n2": 84
+   "baseline": 72,
+   "spec-mtp-n2": 72
   },
   "matrix_M3_thinkoff_20260826_081806": {
    "baseline": 62,

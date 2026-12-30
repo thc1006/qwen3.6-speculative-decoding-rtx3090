@@ -457,7 +457,7 @@ drafter layers. The control is not being handicapped.
 **Correction, 2026-12-30.** `41/41` does not mean every weight is on the card.
 The baseline had the whole target there. The DFlash arms had 1,173 MiB of it in
 host memory at `n_max 4`, 3,063 MiB at 8 and 7,067 MiB at 16, and the CPU
-computed what was there ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
+computed what was there while generating ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 
 | arm | pooled | aggregate | vs no speculation | drafted | acceptance |
 |---|---|---|---|---|---|
@@ -649,7 +649,7 @@ Two things checked rather than assumed before reading that −74.1 %:
 
 **Correction, 2026-12-30.** At eight requests both arms also had more of the
 target in host memory than at one: 503 MiB without speculation and 4,455 MiB
-with DFlash. In 509 of DFlash's 936 drafted steps a micro-batch carried 32 tokens
+with DFlash. In 254 of DFlash's 624 drafted steps a micro-batch carried 32 tokens
 or more, at which llama.cpp copies host weights to the GPU. The run does not
 separate this from the draft work ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 
@@ -1261,9 +1261,10 @@ beside it:
 - speculation is not output-preserving on this build, against a determinism
   control that holds in every run (A11)
 
-**Correction, 2026-12-30.** Runs K, L and M compare arms whose targets were placed
-differently in memory, so they do not rank DFlash against MTP, and the
-determinism control holds for one request at a time, not with several in flight
+**Correction, 2026-12-30.** Runs K, L, M and O compare arms whose targets were
+placed differently in memory. K, L and M therefore do not rank DFlash against
+MTP, and the factor of five in run O includes that difference. The determinism
+control holds for one request at a time, not with several in flight
 ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 
 Not settled, and honestly out of reach here:
@@ -1587,9 +1588,9 @@ the plateau at four concurrent requests (+0.4 %) and collapses it at eight
 On this card, speculation pays for one stream at a time or not at all.
 
 **Correction, 2026-12-30.** At eight requests the DFlash arm had 4,455 MiB of the
-target in host memory against 503 for its baseline, and more than half of its
-drafted steps copied weights to the GPU; run K does not separate that from the
-draft cost. The run L figures below compare arms that placed it differently too.
+target in host memory against 503 for its baseline, and 254 of its 624 drafted
+steps copied weights to the GPU; run K does not separate that from the draft
+cost. The run L figures below compare arms that placed it differently too.
 The reproducibility above is that of one request at a time and one placement
 ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 

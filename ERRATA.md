@@ -811,7 +811,7 @@ token-row/output-row permutation mismatch after the commit tested here. Nothing
 here rules those out; nothing here implicates them either.
 
 **Correction, 2026-12-30.** #27705 is a pull request, not an issue, and it was
-still open on that day: the regression test it adds had not been merged.
+still open on 2026-12-30: the regression test it adds had not been merged.
 
 What this measures is that the configurations are **not token-stream
 equivalent**. The benchmark therefore compares end-to-end throughput at equal
@@ -2246,7 +2246,7 @@ tables happen to reach, which is the only reason the figure moved. The prose
 half of this repository is, to a first approximation, unchecked.
 
 **And that census counts decimals only.** In the same prose, on the same lines,
-sit **2 906** whole numbers, **393** of which are not a string literal in the
+sit **2 912** whole numbers, **395** of which are not a string literal in the
 checker either. They are reported beside the decimals rather than folded into
 them, because the probe below sampled the decimal population and the rate it
 publishes is about that population; widening what a measured rate refers to,
@@ -2646,19 +2646,21 @@ the margin, and the extra host share comes from the rollback buffer.
 llama.cpp copies host-resident experts to the GPU only for a micro-batch of at
 least 32 tokens, and only the experts that micro-batch uses
 (`ggml_backend_cuda_device_offload_op`, `GGML_OP_OFFLOAD_MIN_BATCH` and
-`ggml_backend_sched_compute_splits`, at `3737e4137`). Prompts go through in long
-pieces, so every arm with part of the target in host memory copied experts while
-reading its prompts; the decode rates time generation only, and the throughput of
-concurrent runs includes the prompts. With one request in flight a generation
-step is one micro-batch, and without speculation, or with a short draft, it stays
-below 32 tokens, so at the 3,072 MiB margin even the arm without speculation
-computed part of the target on the CPU while generating. With several requests in
-flight llama.cpp can split a step into several micro-batches. Among the arms with
-part of the target in host memory, two had micro-batches of 32 tokens or more
-holding drafted or generated tokens: `ngram-mod-n24`, whose 64-token drafts made
-steps of up to 65 tokens (81 of its 171 drafted steps in O2 and as many in O3, 27
-of 57 in O), and DFlash at depth 4 with eight requests in flight (509 of 936
-drafted steps, up to 40). No generation step without speculation did.
+`ggml_backend_sched_compute_splits`, at `3737e4137`). The server reads a prompt
+in a few pieces, and every arm with part of the target in host memory read at
+least one piece of 32 tokens or more, so each copied experts while reading its
+prompts. With one request at a time the decode rates time generation only; the
+throughput of concurrent runs includes the prompts. With one request in flight a
+generation step is one micro-batch, and without speculation, or with a short
+draft, it stays below 32 tokens, so at the 3,072 MiB margin even the arm without
+speculation computed part of the target on the CPU while generating. With several
+requests in flight llama.cpp can split a step into several micro-batches. Among
+the arms with part of the target in host memory, two had micro-batches of 32
+tokens or more holding drafted or generated tokens of the measured requests:
+`ngram-mod-n24`, whose 64-token drafts made steps of up to 65 tokens (81 of its
+162 drafted steps in O2 and as many in O3, 27 of 54 in O), and DFlash at depth 4
+with eight requests in flight (254 of 624 drafted steps, up to 40). No generation
+step without speculation did.
 
 **The output changes with the placement.** Without speculation, one request at a
 time, on one build and the same ten prompts with thinking on, the runs with the
@@ -2718,7 +2720,8 @@ between the three repeats.
 - A16: the addendum of 2026-09-30 says every target and drafter layer sits on the
   card. Not all the target's weights do. T and T3 placed the target alike, so
   placement does not by itself account for their step, but in both the DFlash arm
-  had 2,101 MiB of the target computed by the CPU.
+  had 2,101 MiB of the target in host memory, which the CPU computed while
+  generating.
 - The run Y plan and report, plans S and Z and `analysis/plan_siblings_power.py`
   state the same premise. By its memory use, what run Y moved to the efficiency
   cores included arithmetic on the target, and plan S's reasoning has to be

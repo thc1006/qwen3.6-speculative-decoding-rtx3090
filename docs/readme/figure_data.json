@@ -1,4 +1,15 @@
 {
+ "names": {
+  "spec-dflash-n2": "DFlash, depth 2",
+  "spec-mtp-n2": "MTP, depth 2",
+  "spec-dflash-n4": "DFlash, depth 4",
+  "baseline": "No speculation",
+  "ngram-map-k4v-m8": "n-gram map",
+  "ngram-mod-n24": "n-gram mod",
+  "ngram-cache": "n-gram cache",
+  "spec-draft-n8": "External draft, depth 8",
+  "spec-draft-n1": "External draft, depth 1"
+ },
  "o2": {
   "run": "matrix_O2_latin_20260826_153711",
   "blocks": 9,
@@ -255,19 +266,19 @@
   "whole": 20798.8,
   "long_at_eight": {
    "spec-dflash-n4": [
-    509,
-    936,
+    254,
+    624,
     40
    ],
    "spec-mtp-n2": [
     0,
-    1093,
+    718,
     24
    ]
   },
   "ngram_long": [
    81,
-   171,
+   162,
    65
   ],
   "w2": {

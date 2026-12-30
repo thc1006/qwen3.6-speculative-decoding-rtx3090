@@ -11195,6 +11195,38 @@ class TheFrontPageIsRebuiltFromTheRecords(unittest.TestCase):
             m.read_page = real
         self.assertIn("block headline differs", str(caught.exception))
 
+    def test_a_figure_description_with_another_number_fails(self):
+        m = _analysis("readme_frontpage")
+        real = m.read_page(self.ROOT)
+        wrong = real.replace("about 17 to about 27 per cent", "about 17 to about 28 per cent", 1)
+        self.assertNotEqual(wrong, real)
+        with mock.patch.object(m, "read_page", lambda root: wrong), \
+                self.assertRaises(SystemExit) as caught:
+            m.main(["--check"])
+        self.assertIn("no figure is described as", str(caught.exception))
+
+    def test_an_arm_that_read_no_long_prompt_is_refused(self):
+        m = _analysis("readme_frontpage")
+        p = m.placement_from_logs
+        record = p.record_of(self.ROOT)
+        record["prompts"]["matrix_O2_latin_20260826_153711"]["spec-mtp-n2"] = 10
+        with mock.patch.object(p, "record_of", lambda root: record), \
+                self.assertRaisesRegex(ValueError, "read no prompt in a long micro-batch"):
+            m.memory(self.ROOT)
+
+    def test_the_drawing_script_reads_only_the_data_file(self):
+        """figures.sha256 covers the script and the data file, so a label or a
+        format taken from another module would change no hash."""
+        source = (self.ROOT / "docs/readme/generate_figures.py").read_text(encoding="utf-8")
+        imported = set()
+        for node in ast.walk(ast.parse(source)):
+            if isinstance(node, ast.Import):
+                imported |= {a.name.split(".")[0] for a in node.names}
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                imported.add(node.module.split(".")[0])
+        ours = {p.stem for p in (self.ROOT / "analysis").glob("*.py")}
+        self.assertEqual(sorted(imported & ours), [])
+
     def test_a_figure_drawn_from_other_data_fails(self):
         m = _analysis("readme_frontpage")
         text = m.read_page(self.ROOT)
@@ -11314,6 +11346,35 @@ class ErrataA20SaysWhatTheRecordSays(unittest.TestCase):
         missing = e.check(before + "### A20." + entry.replace("1,426 MiB", "1,427 MiB", 1), self.ROOT)
         self.assertEqual(missing, ["MTP had 1,426 MiB more of the target in host memory than DFlash"])
 
+    def test_a_changed_figure_in_a_dated_note_is_found(self):
+        e = _analysis("placement_effects")
+        real = (self.ROOT / "README.md").read_text(encoding="utf-8")
+        wrong = real.replace("2,101 MiB there", "2,111 MiB there", 1)
+        self.assertNotEqual(wrong, real)
+        missing = e.check_notes(self.ROOT, {"README.md": wrong})
+        self.assertEqual(len(missing), 1, missing)
+        self.assertIn("2,101 MiB there", missing[0])
+
+    def test_the_check_reads_the_dated_notes_too(self):
+        e = _analysis("placement_effects")
+        with mock.patch.object(e, "check_notes", lambda *a: ["a note says otherwise"]), \
+                self.assertRaises(SystemExit) as caught:
+            e.main(["--check"])
+        self.assertIn("a note says otherwise", str(caught.exception))
+
+    def test_a_host_arm_that_read_no_long_prompt_is_refused(self):
+        e, record = _analysis("placement_effects"), self.record()
+        record["prompts"]["matrix_O2_latin_20260826_153711"]["spec-mtp-n2"] = 10
+        with self.assertRaisesRegex(ValueError, "no prompt was read in a long micro-batch"):
+            e.premises(self.ROOT, record)
+
+    def test_a_margin_other_than_the_stated_ones_is_refused(self):
+        e = _analysis("placement_effects")
+        held = _analysis("placement_from_logs").recorded(self.ROOT)
+        without_j = {run: arms for run, arms in held.items() if not run.startswith("matrix_J2_")}
+        with self.assertRaisesRegex(ValueError, "margins are not as A20 says"):
+            e.margins(self.ROOT, without_j)
+
     def test_an_arm_placed_like_its_baseline_is_refused(self):
         e, record = _analysis("placement_effects"), self.record()
         run = record["runs"]["matrix_O2_latin_20260826_153711"]
@@ -11373,13 +11434,27 @@ class ErrataA20SaysWhatTheRecordSays(unittest.TestCase):
                 "I llama_context: n_rs_seq              = 4",
                 "I llama_context: kv_unified            = false"]
         decode = "D srv        decode: n_batch (effective) = 2048, off = 0"
-        text = "\n".join(head + [line for call in calls for line in (*call, decode)])
-        self.assertEqual(p.drafted_steps(text), ([25, 5, 15, 5], 1, 32))
+
+        def log(calls):
+            return "\n".join(head + [line for call in calls for line in (*call, decode)])
+
+        # the warm-up request's own long calls count for nothing
+        warmup = ([prompt.format(100, 60), cached.format(100, 0)],
+                  [draft.format(slot, slot, 4) for slot in range(8)])
+        first = [prompt.format(8, 5)]
+        text = log(warmup + (first + calls[0], *calls[1:]))
+        self.assertEqual(p.drafted_steps(text, 1, 3), ([25, 5, 15, 5], 1, 32))
+        with self.assertRaisesRegex(ValueError, "holds 4 requests, not 1 to warm up and 5"):
+            p.drafted_steps(text, 1, 5)
         # a generated micro-batch larger than any of prompt tokens does not count
-        calls = ([draft.format(slot, slot, 4) for slot in range(8)],
+        calls = (first + [draft.format(slot, slot, 4) for slot in range(8)],
                  [prompt.format(9, 10), cached.format(9, 0)])
-        text = "\n".join(head + [line for call in calls for line in (*call, decode)])
-        self.assertEqual(p.drafted_steps(text), ([40], 0, 10))
+        self.assertEqual(p.drafted_steps(log(warmup + calls), 1, 2), ([40], 0, 10))
+
+    def test_the_warm_up_is_the_number_of_requests_run_at_once(self):
+        p = _analysis("placement_from_logs")
+        self.assertEqual(p.requests_sent(self.ROOT, "matrix_K_conc8_20260826_025615",
+                                         "spec-dflash-n4__rep1"), (8, 10))
 
     def test_a_log_the_manifest_does_not_hold_stops_the_record(self):
         p = _analysis("placement_from_logs")

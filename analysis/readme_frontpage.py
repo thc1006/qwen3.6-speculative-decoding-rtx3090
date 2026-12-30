@@ -420,7 +420,7 @@ def memory(root: Path) -> dict:
             "W2's sessions differ in their memory split")
     # A micro-batch of 32 tokens or more copies weights held in host memory to
     # the GPU: [drafted steps with one, all drafted steps, the largest].
-    record = json.loads((root / placement_from_logs.RECORD).read_text(encoding="utf-8"))
+    record = placement_from_logs.record_of(root)
     steps, prompts = record["steps"], record["prompts"]
     require({a for a, v in steps[O2].items() if v[0] and o2_run[a] < whole} == {"ngram-mod-n24"},
             "the arms of O2 whose long steps copied weights changed")
@@ -430,7 +430,7 @@ def memory(root: Path) -> dict:
     runs = dict(CONCURRENCY)
     dflash8 = steps[runs["spec-dflash-n4"][8]]["spec-dflash-n4"]
     mtp8 = steps[runs["spec-mtp-n2"][8]]["spec-mtp-n2"]
-    require(2 * dflash8[0] > dflash8[1], "most DFlash steps at eight requests no longer copy")
+    require(dflash8[0] > 0, "no DFlash step at eight requests copies weights")
     require(mtp8[0] == 0, "an MTP step at eight requests copies weights")
     require(all(size < arms_["baseline"] for arms_ in held.values() for a, size in arms_.items()
                 if a.startswith(("spec-dflash", "spec-mtp"))),
@@ -518,9 +518,31 @@ def placement(root: Path) -> dict:
     return {"run": RUN_Y, "blocks": 12, "rows": out, "footprint_mib": footprints}
 
 
+def alt_texts(data: dict) -> list[str]:
+    """The figures' descriptions. They state figures outside any block, so they
+    are written from the same data and looked for on the page."""
+    o2_change = {r["arm"]: r["change_pct"] for r in data["o2"]["rows"] if r["arm"] != "baseline"}
+    require(min(o2_change[a] for a in ("spec-dflash-n2", "spec-dflash-n4", "spec-mtp-n2")) > 0
+            and max(v for a, v in o2_change.items() if a.startswith("ngram")) <= 0
+            and all(-80 < o2_change[a] < -70 for a in ("spec-draft-n1", "spec-draft-n8")),
+            "the methods figure's description no longer holds")
+    runs = [r["change_pct"] for r in data["twelve"]["rows"]]
+    slower = sorted(-r["change_pct"] for r in data["placement"]["rows"])
+    return [
+        "Change in decode speed in run O2. DFlash and MTP at short draft depth are faster "
+        "than no speculation, the n-gram methods are level or slower, and the external draft "
+        "model is about three quarters slower.",
+        "DFlash at depth 2 in twelve runs on the same day, each against no speculation in the "
+        f"same run. The gains spread from about {round(min(runs))} to about {round(max(runs))} per cent.",
+        "Decode speed with the server on performance cores and on efficiency cores. Both "
+        f"DFlash and no speculation are between {math.floor(slower[0])} and "
+        f"{math.ceil(slower[-1])} per cent slower on efficiency cores.",
+    ]
+
+
 @functools.lru_cache(maxsize=None)
 def compute(root: Path = ROOT) -> dict:
-    return {"o2": o2(root), "other_prompts": other_prompts(root),
+    return {"names": NAMES, "o2": o2(root), "other_prompts": other_prompts(root),
             "other_prompts_off": other_prompts_off(root), "memory": memory(root),
             "depth": depth(root), "twelve": twelve(root), "concurrency": concurrency(root),
             "thinking_off": thinking_off(root), "placement": placement(root)}
@@ -589,10 +611,11 @@ def blocks(data: dict) -> dict[str, str]:
         "it moves some of the target's expert weights to system memory. The CPU",
         "computes with them, except in a micro-batch of 32 tokens or more, for which",
         "the experts that micro-batch uses are first copied to the GPU. With one",
-        "request in flight a generation step is one micro-batch. Reading a prompt",
-        "passes that length, so every arm here with weights in system memory copied",
-        "experts while doing it. Tokens per second count generation only; the total",
-        "throughput of concurrent runs includes the prompts. Every log still reads",
+        "request in flight a generation step is one micro-batch. Every arm here with",
+        "weights in system memory also read part of a prompt in a micro-batch that",
+        "long, so each copied experts at least once. With one request at a time,",
+        "tokens per second time generation only; the total throughput of concurrent",
+        "runs includes the prompts. Every log still reads",
         "`offloaded 41/41 layers to GPU`; the size of the CUDA buffer shows the move.",
         "A drafter takes more memory, so more of the target moved, and some had moved",
         "even without one:",
@@ -610,9 +633,9 @@ def blocks(data: dict) -> dict[str, str]:
         "extra move comes from the target's rollback buffer, which grows with draft",
         "depth and which the estimate counts twice; the drafter loaded into the margin.",
         f"n-gram mod drafts up to 64 tokens at once. In {held['ngram_long'][0]} of its {held['ngram_long'][1]}",
-        "drafted steps in run O2 the experts a step used were copied to the GPU, which",
-        "no generation step without speculation did: part of its generation ran on",
-        "the GPU where the arm without speculation used the CPU.",
+        "drafted steps in run O2, the system-memory experts that step used were copied",
+        "to the GPU, which no generation step without speculation did: part of its",
+        "generation ran on the GPU where the arm without speculation used the CPU.",
         "",
         "Where the weights sit changes the text as well as the speed. With one",
         "request at a time each run repeated its own text exactly, but without",
@@ -701,8 +724,8 @@ def blocks(data: dict) -> dict[str, str]:
         "for MTP. Without speculation the target also lost room there, but less:",
         f"{mib(at['spec-dflash-n4']['4'][0] - at['spec-dflash-n4']['8'][0])} MiB in the DFlash run and "
         f"{mib(at['spec-mtp-n2']['4'][0] - at['spec-mtp-n2']['8'][0])} in the MTP run. Of DFlash's {held['long_at_eight']['spec-dflash-n4'][1]} drafted",
-        f"steps there, {held['long_at_eight']['spec-dflash-n4'][0]} had a micro-batch of 32 tokens or more, and the experts it used were",
-        "copied to the GPU; in MTP's steps no micro-batch with drafted or generated",
+        f"steps there, {held['long_at_eight']['spec-dflash-n4'][0]} had a micro-batch of 32 tokens or more, and the system-memory experts it used",
+        "were copied to the GPU; in MTP's steps no micro-batch with drafted or generated",
         f"tokens held more than {held['long_at_eight']['spec-mtp-n2'][2]}. The external draft",
         f"model ran with `-ngl 999` and `-c 16384`, which kept all {mib(whole)} MiB on the",
         "GPU at every level.",
@@ -839,6 +862,8 @@ def main(argv: list[str] | None = None) -> None:
         return
     text = read_page(ROOT)
     bad = check_page(text, blocks(data))
+    bad += [f"{PAGE}: no figure is described as: {alt}" for alt in alt_texts(data)
+            if f'alt="{alt}"' not in text]
     if not (ROOT / DATA).is_file() or (ROOT / DATA).read_text(encoding="utf-8") != serialise(data):
         bad.append(f"{DATA} differs from the records")
     else:

@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import sys
 from pathlib import Path
 
 import matplotlib
@@ -27,11 +26,11 @@ from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.ticker import FuncFormatter  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[1] / "analysis"))
-from readme_frontpage import NAMES, signed  # noqa: E402
-
 RAW = (HERE / "figure_data.json").read_bytes()
 DATA = json.loads(RAW)
+# Every label comes from the data file, and nothing else in the repository is
+# imported, so the data and this script are all a figure depends on.
+NAMES = DATA["names"]
 SOURCE = "Drawn from docs/readme/figure_data.json, sha256 " + hashlib.sha256(RAW).hexdigest()
 OUT = HERE / "figures"
 
@@ -70,6 +69,10 @@ def axes(fig, theme: dict, rect: tuple[float, float, float, float]):
     ax.xaxis.grid(True, color=theme["grid"], linewidth=0.8)
     ax.set_axisbelow(True)
     return ax
+
+
+def signed(value: float, digits: int = 1) -> str:
+    return f"{value:+.{digits}f}".replace("-", "−")
 
 
 def label(ax, theme: dict, x, y, text, **kw):

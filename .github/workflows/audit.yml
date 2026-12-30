@@ -268,11 +268,12 @@ jobs:
         run: python analysis/figure_registry.py --strict
       - name: the front page says what the records say
         # .github/README.md is the page GitHub shows. Each figure measured in this
-        # repository sits in a block rebuilt from the arm-runs (the two from the
-        # Qwen4 repository are entered in the figure registry), and each chart
-        # records the data it was drawn from.
+        # repository sits in a block rebuilt from the arm-runs or in a chart's
+        # description, compared with them (the two from the Qwen4 repository are
+        # entered in the figure registry), and each chart records the data it was
+        # drawn from.
         run: python analysis/readme_frontpage.py --check
-      - name: ERRATA A20 says what the placement record says
+      - name: ERRATA A20 and the notes say what the placement record says
         run: python analysis/placement_effects.py --check
       - name: plan Z's premises and design table are what the committed data says
         # A pre-registration that quotes the recorded state on both sides of A16's

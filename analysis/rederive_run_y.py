@@ -29,9 +29,10 @@ quotes. A column the checker does not know is a failure, so one added without a
 derivation cannot sit there.
 
 It also covers the four telemetry figures that paragraph quotes. They are not
-means over the sampler's trace -- segmenting that by condition would need a
-mapping between CLOCK_MONOTONIC and wall clock that the run did not record -- but
-means over the per-arm-run `gpu_after` snapshots, of the SPECULATIVE arm only.
+means over the sampler's trace -- matching that to the arm-runs by time would
+need a mapping between CLOCK_MONOTONIC and wall clock that the run did not
+record -- but means over the per-arm-run `gpu_after` snapshots, of the
+SPECULATIVE arm only.
 Both documents introduced them with "its", reading as the run rather than one arm
 of it, and by those snapshots the baseline arm's utilisation barely moves where
 the speculative arm's falls by nineteen, so which arm it is was load-bearing and

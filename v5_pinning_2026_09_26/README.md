@@ -84,17 +84,19 @@ the host and not the card:
 
 The four telemetry figures are means of the snapshot each arm-run takes when it
 finishes, over the twelve of the `spec-dflash-n2` arm in each condition. They are
-not means over the sampler's trace: that cannot be segmented by condition, since
-the arm-runs timestamp with `CLOCK_MONOTONIC` and the sampler writes wall clock.
+not means over the sampler's trace: the arm-runs timestamp with `CLOCK_MONOTONIC`
+and the sampler writes wall clock, so the trace cannot be matched to them by
+time.
 Which arm they are matters, because the no-speculation arm's utilisation barely
 moves where this one's falls by nineteen points, and it was not said.
 `analysis/rederive_run_y.py` derives them, and every cell of the table above,
 from the arm-runs.
 
 **Correction, 2026-12-30.** The contrast between the arms comes from one snapshot
-per arm-run. The trace can be split at the 48 model loads, which follow the
-arm-runs in time. Split that way, median utilisation fell in both arms, from 79 %
-to 66 % without speculation and from 79 % to 63 % with DFlash.
+per arm-run. The trace can also be split at the 48 model loads, one per arm-run
+in the order they started. Split that way, with each stretch including its model
+load, median utilisation fell in both arms, from 79 % to 66 % without speculation
+and from 79 % to 63 % with DFlash.
 
 ## What follows from it, and what does not
 
@@ -117,8 +119,8 @@ what displacing eight does, with nothing linear in between.
 
 **Correction, 2026-12-30.** Not all of the target's weights are on the card. Run Y
 used `--fit-target 3072`, at which part of the target's expert weights stay in
-host memory and the CPU computes them, in both settings (read from their memory
-use; the server logs are not published). What the run displaced includes that
+host memory and the CPU computes them while generating, in both settings (read
+from their memory use; the server logs are not published). What the run displaced includes that
 arithmetic ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 
 Every published run before this one passed no thread count and no affinity, and

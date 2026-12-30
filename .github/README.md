@@ -46,10 +46,11 @@ When llama.cpp's `--fit`, on by default, cannot keep its free-memory margin,
 it moves some of the target's expert weights to system memory. The CPU
 computes with them, except in a micro-batch of 32 tokens or more, for which
 the experts that micro-batch uses are first copied to the GPU. With one
-request in flight a generation step is one micro-batch. Reading a prompt
-passes that length, so every arm here with weights in system memory copied
-experts while doing it. Tokens per second count generation only; the total
-throughput of concurrent runs includes the prompts. Every log still reads
+request in flight a generation step is one micro-batch. Every arm here with
+weights in system memory also read part of a prompt in a micro-batch that
+long, so each copied experts at least once. With one request at a time,
+tokens per second time generation only; the total throughput of concurrent
+runs includes the prompts. Every log still reads
 `offloaded 41/41 layers to GPU`; the size of the CUDA buffer shows the move.
 A drafter takes more memory, so more of the target moved, and some had moved
 even without one:
@@ -65,10 +66,10 @@ even without one:
 For DFlash, llama.cpp could not estimate the drafter (its logs say so). The
 extra move comes from the target's rollback buffer, which grows with draft
 depth and which the estimate counts twice; the drafter loaded into the margin.
-n-gram mod drafts up to 64 tokens at once. In 81 of its 171
-drafted steps in run O2 the experts a step used were copied to the GPU, which
-no generation step without speculation did: part of its generation ran on
-the GPU where the arm without speculation used the CPU.
+n-gram mod drafts up to 64 tokens at once. In 81 of its 162
+drafted steps in run O2, the system-memory experts that step used were copied
+to the GPU, which no generation step without speculation did: part of its
+generation ran on the GPU where the arm without speculation used the CPU.
 
 Where the weights sit changes the text as well as the speed. With one
 request at a time each run repeated its own text exactly, but without
@@ -204,9 +205,9 @@ for nearly their whole time. The batch of ten ends with only two running.
 At eight requests DFlash and MTP had less of the target model on the GPU than at
 four: 16,344 MiB against 18,698 for DFlash, and 15,880 against 17,272
 for MTP. Without speculation the target also lost room there, but less:
-503 MiB in the DFlash run and 464 in the MTP run. Of DFlash's 936 drafted
-steps there, 509 had a micro-batch of 32 tokens or more, and the experts it used were
-copied to the GPU; in MTP's steps no micro-batch with drafted or generated
+503 MiB in the DFlash run and 464 in the MTP run. Of DFlash's 624 drafted
+steps there, 254 had a micro-batch of 32 tokens or more, and the system-memory experts it used
+were copied to the GPU; in MTP's steps no micro-batch with drafted or generated
 tokens held more than 24. The external draft
 model ran with `-ngl 999` and `-c 16384`, which kept all 20,799 MiB on the
 GPU at every level.
@@ -273,7 +274,7 @@ published.
   <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="../docs/readme/figures/placement_narrow_dark.svg">
   <source media="(max-width: 600px)" srcset="../docs/readme/figures/placement_narrow.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../docs/readme/figures/placement_dark.svg">
-  <img src="../docs/readme/figures/placement.svg" width="838" alt="Decode speed with the server on performance cores and on efficiency cores. Both DFlash and no speculation are about 15 per cent slower on efficiency cores.">
+  <img src="../docs/readme/figures/placement.svg" width="838" alt="Decode speed with the server on performance cores and on efficiency cores. Both DFlash and no speculation are between 14 and 15 per cent slower on efficiency cores.">
 </picture>
 </a>
 

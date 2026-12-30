@@ -15,6 +15,10 @@ zstd, or one directory they were unpacked into. Each log is read only
 if its SHA-256 is the one EVIDENCE_MANIFEST.sha256 holds for it. The record
 covers every run directory v4_audit_2026_08_25/data/matrix_*.
 analysis/readme_frontpage.py and analysis/placement_effects.py read it.
+
+Decode calls are counted for the measured requests only. Before them the
+runner sends one warm-up request for each request it runs at once, and waits
+for those; the arm-run records hold none of them.
 """
 from __future__ import annotations
 
@@ -222,7 +226,25 @@ def decode_calls(text: str) -> list[tuple[dict[int, int], dict[int, int], bool]]
     return out[::-1]
 
 
-def drafted_steps(text: str) -> tuple[list[int], int, int]:
+def measured_part(text: str, warmup: int, measured: int) -> str:
+    """The log from the first measured request on, holding the log to the
+    number of requests its record says were sent."""
+    starts: dict[str, int] = {}
+    for found in PROMPT.finditer(text):
+        starts.setdefault(found[2], found.start())
+    require(len(starts) == warmup + measured,
+            f"the log holds {len(starts)} requests, not {warmup} to warm up "
+            f"and {measured} measured")
+    return text[text.rfind("\n", 0, sorted(starts.values())[warmup]) + 1:]
+
+
+def requests_sent(root: Path, run: str, stem: str) -> tuple[int, int]:
+    """The warm-up and measured requests of one arm-run, from its record."""
+    record = json.loads((root / V4 / "data" / run / f"{stem}.json").read_text(encoding="utf-8"))
+    return record["concurrency"], len(record["rows"])
+
+
+def drafted_steps(text: str, warmup: int, measured: int) -> tuple[list[int], int, int]:
     """For each decode call with a draft, the largest micro-batch holding a
     generated or drafted token; how many calls without one had such a
     micro-batch of 32 tokens or more; and the largest micro-batch of prompt
@@ -233,7 +255,7 @@ def drafted_steps(text: str) -> tuple[list[int], int, int]:
     keep = max(rs) + 1 if max(rs) else 0
     sequential = unified == {"false"}
     drafted, long_plain, prompt_only = [], 0, 0
-    for gen, prompts, drafting in decode_calls(text):
+    for gen, prompts, drafting in decode_calls(measured_part(text, warmup, measured)):
         seqs = [slot for slot in sorted(gen) for _ in range(gen[slot])]
         generated = len(seqs)
         seqs += [slot for slot in sorted(prompts) for _ in range(prompts[slot])]
@@ -289,7 +311,8 @@ def from_logs(root: Path, sources: list[Path]) -> dict:
         build = set(BUILD.findall(text))
         require(len(build) == 1, f"{name}: build reads {sorted(build)}")
         builds |= build
-        steps_of, long_plain, prompt_only = drafted_steps(text)
+        steps_of, long_plain, prompt_only = drafted_steps(
+            text, *requests_sent(root, run, Path(name).stem))
         require(not long_plain, f"{name}: a step without a draft copied weights")
         seen[name] = (target_mib(text), rollback_mib(text), estimate_mib(text), steps_of, prompt_only)
     missing = sorted(set(wanted) - set(seen))
@@ -315,10 +338,11 @@ def from_logs(root: Path, sources: list[Path]) -> dict:
                 steps.setdefault(run, {})[arm] = [sum(n >= COPIED for n in tokens), len(tokens), max(tokens)]
     return {"what": "CUDA0 model buffer of the target model, its recurrent-state buffer "
                     "(rollback), and the free memory and context of the fitter's estimate "
-                    "(estimate), MiB; and, for the drafted decode steps, how many had a "
-                    "micro-batch of 32 tokens or more, how many there were and the largest "
-                    "micro-batch (steps); and the largest micro-batch of prompt tokens only "
-                    "(prompts), from each arm's server logs",
+                    "(estimate), MiB; and, for the drafted decode steps of the measured "
+                    "requests, how many had a micro-batch of 32 tokens or more, how many "
+                    "there were and the largest micro-batch (steps); and their largest "
+                    "micro-batch of prompt tokens only (prompts), from each arm's server "
+                    "logs",
             "written_by": "analysis/placement_from_logs.py", "build": builds.pop(),
             "runs": runs, "rollback": rollback, "estimate": estimates, "steps": steps,
             "prompts": prompts}
@@ -328,11 +352,15 @@ def serialise(data: dict) -> str:
     return json.dumps(data, indent=1) + "\n"
 
 
+def record_of(root: Path) -> dict:
+    return json.loads((root / RECORD).read_text(encoding="utf-8"))
+
+
 def recorded(root: Path) -> dict[str, dict[str, float]]:
     """The committed record, held to what the tree can check without the logs:
     it names every arm of every run, and the manifest holds a log for each
     arm-run."""
-    runs = json.loads((root / RECORD).read_text(encoding="utf-8"))["runs"]
+    runs = record_of(root)["runs"]
     require(sorted(runs) == runs_in(root), f"{RECORD} does not name the runs it should")
     held = attested(root)
     for run, arms in runs.items():
