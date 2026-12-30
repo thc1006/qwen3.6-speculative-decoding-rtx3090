@@ -779,6 +779,14 @@ arm-runs, 78 of them right, with either counter giving the same verdict on
 each. The rescoring and the flips above came from the warm-up
 ([ERRATA A21](../ERRATA.md#a21-five-records-counted-the-warm-up-requests)).
 
+**Correction, 2026-12-30.** The table and the counts above leave out runs C, D,
+E and H. With them, on the counters as published, the boundary gets the sign
+right on 95 of 110 arm-runs on either counter: 57 of 59 self-speculative (58 on
+the drafter's counter), 13 of 16 drafter-free and 25 of 35 on the external
+drafter (24 on the drafter's counter). Over the measured requests it gets 95 of
+109 right on the server counter and 94 on the drafter's
+([ERRATA A22](../ERRATA.md#a22-the-threshold-scorecard-left-out-runs-c-d-e-and-h)).
+
 The two misses are the informative ones:
 
 | arm | acceptance | measured | why it is interesting |
@@ -1669,6 +1677,13 @@ on either counter, and five left out that drafted at most 72 tokens, against at
 least 144 for the rest. There are seven misses, and `ngram-map-k4v-m8` is two
 of them, not three
 ([ERRATA A21](../ERRATA.md#a21-five-records-counted-the-warm-up-requests)).
+
+**Correction, 2026-12-30.** These also leave out runs C, D, E and H. With them,
+over the measured requests, 95 of 109 are right, 87 per cent, and there are 14
+misses: four are `spec-draft-n1`, six more are the external drafter at 59 to 88
+per cent acceptance in runs C and H, and four sit within two points of the
+boundary
+([ERRATA A22](../ERRATA.md#a22-the-threshold-scorecard-left-out-runs-c-d-e-and-h)).
 
 > Published as **35 / 37** until 2026-08-27. That scorecard came from
 > `analysis/compare_acceptance_counters.py`, which read only `*__rep0.log` and

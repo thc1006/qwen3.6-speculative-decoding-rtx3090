@@ -11556,7 +11556,8 @@ class ErrataA21SaysWhatTheRecordsSay(unittest.TestCase):
             digit = max((i for i, c in enumerate(said) if c in "0123456789"), default=None)
             changed = (said[:digit] + str((int(said[digit]) + 1) % 10) + said[digit + 1:]
                        if digit is not None else said.rsplit(None, 1)[0])
-            for label, other in (("changed", changed), ("removed", "")):
+            doubled = [("doubled", f"{said}\n\n{said}")] if where == rel else []
+            for label, other in [("changed", changed), ("removed", ""), *doubled]:
                 text = held[rel][:start] + other + held[rel][end:]
                 problems = m.prose_problems(f, {**held, rel: text}.__getitem__)
                 self.assertEqual(problems, [f"{where}: {' '.join(phrase.split())[:90]}"],
@@ -11637,6 +11638,77 @@ class ErrataA21SaysWhatTheRecordsSay(unittest.TestCase):
         self.assertIsNotNone(step, "the step is missing or commented out")
         self.assertLess(step.start(), wf.index("rm -rf /tmp/oob"),
                         "the fourth tranche is deleted before the record is checked")
+
+
+class ErrataA22SaysWhatTheRecordsSay(unittest.TestCase):
+    """The audit README's threshold scorecard left out runs C, D, E and H.
+    `analysis/scorecard_runs.py` scores them too and holds A22 and its dated
+    notes to what it reads."""
+
+    ROOT = Path(__file__).resolve().parents[1]
+    README = "v4_audit_2026_08_25/README.md"
+
+    def module(self):
+        return _analysis("scorecard_runs")
+
+    def read(self, rel):
+        return (self.ROOT / rel).read_text(encoding="utf-8")
+
+    def test_the_committed_documents_match_the_records(self):
+        self.module().main(["--check"])
+
+    def test_the_published_scorecard_is_the_one_without_the_four_runs(self):
+        published = self.module().figures(self.ROOT)["published"]
+        table = self.read(self.README).split("| family | sign predicted correctly |\n", 1)[1]
+        cells = [line.replace("*", "").strip("|").split("|")[1].strip()
+                 for line in table.split("\n\n", 1)[0].splitlines()[1:]]
+        family = published["family"]
+        self.assertEqual(cells, [f"{a} / {n}" for a, _, n in
+                                 (family["self"], family["ngram"], family["external"])]
+                         + [f"{published['server']} / {published['scored']}"])
+
+    def test_the_four_runs_are_scored_under_their_committed_names(self):
+        f = self.module().figures(self.ROOT)
+        self.assertEqual((f["published"]["all"], f["every"]["all"]), (90, 114))
+        self.assertEqual(sum(f["added"].values()),
+                         f["every"]["scored"] - f["published"]["scored"])
+
+    def test_every_paragraph_and_note_is_held(self):
+        s, m = self.module(), _analysis("measured_requests")
+        f = s.figures(self.ROOT)
+        held = {rel: self.read(rel) for rel in ["ERRATA.md", *s.notes(f)]}
+
+        def problems(texts):
+            return m.held_to(texts.__getitem__, "A22", s.HEADING, s.entry(f), s.notes(f))
+
+        self.assertEqual(problems(held), [])
+        cases = [(rel, note, rel) for rel, notes in s.notes(f).items() for note in notes]
+        cases += [("ERRATA.md", p, "ERRATA A22") for p in m.paragraphs(s.entry(f))]
+        for rel, phrase, where in cases:
+            found = re.search(r"\s+".join(map(re.escape, phrase.split())), held[rel])
+            self.assertIsNotNone(found, phrase[:90])
+            said = found.group()
+            digit = max((i for i, c in enumerate(said) if c in "0123456789"), default=None)
+            changed = (said[:digit] + str((int(said[digit]) + 1) % 10) + said[digit + 1:]
+                       if digit is not None else said.rsplit(None, 1)[0])
+            for label, other in (("changed", changed), ("removed", "")):
+                text = held[rel][:found.start()] + other + held[rel][found.end():]
+                self.assertEqual(problems({**held, rel: text}),
+                                 [f"{where}: {' '.join(phrase.split())[:90]}"], f"{rel}: {label}")
+
+    def test_the_check_reads_the_documents_it_is_given(self):
+        s = self.module()
+        rel = "PULL_REQUEST.md"
+        real = self.read(rel)
+        changed = real.replace("With them it is 95 / 110", "With them it is 96 / 110", 1)
+        self.assertNotEqual(changed, real)
+        self.assertEqual(len(s.check(self.ROOT, {rel: changed})), 1)
+
+    def test_the_claims_job_and_the_gate_run_it(self):
+        wf = self.read(".github/workflows/audit.yml")
+        self.assertRegex(wf, r"(?m)^ +run: python analysis/scorecard_runs\.py --check$")
+        self.assertRegex(self.read("bench/ci_faithful.sh"),
+                         r"(?m)^run \S+ -- python3 analysis/scorecard_runs\.py --check$")
 
 
 class ErrataA20SaysWhatTheRecordSays(unittest.TestCase):

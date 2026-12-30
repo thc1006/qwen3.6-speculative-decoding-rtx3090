@@ -469,15 +469,22 @@ def volume(root: Path, record: dict) -> list[tuple[str, str, str]]:
     return out
 
 
-def pooled_rate(root: Path, run: str, arm: str) -> float | None:
-    rows = [row for p in sorted((root / DATA / run).glob(f"{arm}__rep*.json"))
+def pooled_rate(directory: Path, arm: str) -> float | None:
+    rows = [row for p in sorted(directory.glob(f"{arm}__rep*.json"))
             for row in json.loads(p.read_text(encoding="utf-8")).get("rows") or []]
     if not rows:
         return None
     return 1000 * sum(r["predicted_n"] for r in rows) / sum(r["predicted_ms"] for r in rows)
 
 
-def scored(root: Path, rows: list[dict]) -> list[dict]:
+def named(root: Path, run: str) -> Path:
+    """A run's directory by the name the counter record gives it. Runs C, D, E
+    and H are committed under other names, so the published scorecard, which
+    joins this way, leaves them out (ERRATA A22)."""
+    return root / DATA / run
+
+
+def scored(root: Path, rows: list[dict], where=named) -> list[dict]:
     """One line per (run, arm) with a baseline beside it, repeats summed."""
     summed: dict[tuple[str, str], dict] = {}
     types = {(r["run"], r["arm"]): r["spec_type"] for r in committed(root, COMPARISON)}
@@ -490,7 +497,7 @@ def scored(root: Path, rows: list[dict]) -> list[dict]:
     for (run, arm), c in summed.items():
         if "conc4" in run or "conc8" in run:
             continue
-        base, rate = pooled_rate(root, run, "baseline"), pooled_rate(root, run, arm)
+        base, rate = (pooled_rate(where(root, run), name) for name in ("baseline", arm))
         if not base or not rate:
             continue
         kind = types[run, arm]
@@ -695,9 +702,9 @@ def sweep(rows: list[dict]) -> tuple[list[float], float]:
     return [rounds[n] for n in order if n >= 8], 100 * (both - volume_only)
 
 
-def judged(root: Path, rows: list[dict]) -> dict:
+def judged(root: Path, rows: list[dict], where=named) -> dict:
     """The audit README's scorecard over one set of counter rows."""
-    lines = scored(root, rows)
+    lines = scored(root, rows, where)
     kept = [r for r in lines if r["drafted"] >= ENOUGH]
 
     def right(row, counter):
@@ -936,7 +943,8 @@ def entry(f: dict) -> str:
             f"{f['drafter_right_old']} against {f['right_old']}, and the verdicts that flipped "
             "without the minimum-sample exclusion, came from the warm-up. Like the published "
             "table it leaves out runs C, D, E and H, whose committed directories carry other names "
-            "than the counter record gives them.",
+            "than the counter record gives them ([A22](#a22-the-threshold-scorecard-left-out-"
+            "runs-c-d-e-and-h)).",
             f"- **A10.** The two configurations it compares differ by {f['rounds_differ']} per cent "
             f"in rounds, not {f['rounds_differ_old']}. Rounds per generated token on the `p_min` 0 "
             f"sweep are about {f['rounds_drop']} per cent lower, and the R² the rounds term adds "
@@ -1111,29 +1119,33 @@ def paragraphs(text: str) -> list[str]:
     return [p for blk in text.split("\n\n") for p in re.split(r"\n(?=- )", blk) if p.strip()]
 
 
-def split_entry(errata: str) -> tuple[str, str]:
-    """(A21's text under its heading, ERRATA.md without it)."""
-    before, found, after = errata.partition(HEADING)
+def split_entry(errata: str, heading: str = HEADING) -> tuple[str, str]:
+    """(an entry's text under its heading, ERRATA.md without it)."""
+    before, found, after = errata.partition(heading)
     if not found:
         return "", errata
     body = re.split(r"\n(?=---\n|##)", after, maxsplit=1)[0]
     return body, before + after[len(body):]
 
 
-def prose_problems(f: dict, read) -> list[str]:
-    """Where A21 or a dated note differs from what the figures render."""
+def held_to(read, label: str, heading: str, wanted_entry: str, wanted_notes: dict) -> list[str]:
+    """Where an entry or a dated note differs from what the figures render."""
     flat = placement_effects.flat
-    body, rest = split_entry(read("ERRATA.md"))
-    absent = [p for p in paragraphs(entry(f)) if flat(p) not in flat(body)]
-    out = [f"ERRATA A21: {flat(p)[:90]}" for p in absent]
-    if not absent and flat(body) != flat(entry(f)):
-        out.append("ERRATA A21: the entry holds more, or in another order, than the records give")
-    for rel, wanted in notes(f).items():
+    body, rest = split_entry(read("ERRATA.md"), heading)
+    absent = [p for p in paragraphs(wanted_entry) if flat(p) not in flat(body)]
+    out = [f"ERRATA {label}: {flat(p)[:90]}" for p in absent]
+    if not absent and flat(body) != flat(wanted_entry):
+        out.append(f"ERRATA {label}: the entry holds more, or in another order, than the records give")
+    for rel, wanted in wanted_notes.items():
         text = flat(rest if rel == "ERRATA.md" else read(rel))
         for note, times in collections.Counter(map(flat, wanted)).items():
-            if text.count(note) < times:
+            if text.count(note) != times:
                 out.append(f"{rel}: {note[:90]}")
     return out
+
+
+def prose_problems(f: dict, read) -> list[str]:
+    return held_to(read, "A21", HEADING, entry(f), notes(f))
 
 
 def check(root: Path = ROOT, texts: dict[str, str] | None = None) -> list[str]:

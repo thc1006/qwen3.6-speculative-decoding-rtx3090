@@ -371,6 +371,8 @@ adversarial pass over this branch's own commits found:
   `(run, arm)` in a dict, goes from **35 / 37 to 78 / 86**. Three of the eight
   misses are `spec-draft-n1`; the other five sit within 2 pp of the boundary.
   Over the measured requests it scores 85 arm-runs (ERRATA A21).
+  Runs C, D, E and H were left out. With them it is 95 / 110, with 15 misses,
+  and 95 / 109 over the measured requests, with 14 (ERRATA A22).
 - **The teardown guard** waited for the GPU to fall below an absolute 2048 MiB,
   so anything else using the card failed every arm-run. It compares against the
   pre-run reading now.
@@ -415,7 +417,7 @@ once, 0 survived**, each attestation carrying the head, the
   grows as the coverage does and a clean run is only clean for the tree it ran
   on: the run before this one covered 2 252 numbers across 119 tables.
   `analysis/table_coverage.py --probe --covered --every-cell` is the
-  measurement and **A19** the accounting; 350 code and 84 data and document perturbations
+  measurement and **A19** the accounting; 357 code and 84 data and document perturbations
   remain permanent tests.
 
   Parsing them rather than reading them found twenty-one more published
@@ -599,11 +601,11 @@ review:
 python analysis/rederive_from_logs.py bench   # raw logs -> four audit files
 python analysis/verify_claims.py          # 3844 assertions, re-derived
 python analysis/check_data_integrity.py   # structure of all 77 run directories
-python -m unittest discover tests         # 622 regressions for defects shipped here
+python -m unittest discover tests         # 628 regressions for defects shipped here
 python tests/mutate.py                    # break each fix, require its test to fail
 python tests/data_mutate.py               # perturb a measurement or a published
                                           #   figure, require the checker to fail
-                                          #  350 code and 84 data perturbations,
+                                          #  357 code and 84 data perturbations,
                                           #   with a clean-mirror re-check after
                                           #   the last restore
 python analysis/plot_v4_runs.py --check   # charts still match the data

@@ -46,6 +46,7 @@ experiment's stated treatment · **E** is a theory error · **F** is metadata.
   - [A19. How much of what this repository publishes would notice if it were wrong](#a19-how-much-of-what-this-repository-publishes-would-notice-if-it-were-wrong)
   - [A20. `--fit` kept a different amount of the target model in host memory for different arms](#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)
   - [A21. Five records counted the warm-up requests](#a21-five-records-counted-the-warm-up-requests)
+  - [A22. The threshold scorecard left out runs C, D, E and H](#a22-the-threshold-scorecard-left-out-runs-c-d-e-and-h)
 - [B — statistics that were reported incorrectly](#b--statistics-that-were-reported-incorrectly)
   - [B1. mean tok/s was the request-mean only; pooled throughput is materially worse](#b1-mean-toks-was-the-request-mean-only-pooled-throughput-is-materially-worse)
   - [B2. The ± column was across-prompt spread, not repeated-run uncertainty](#b2-the--column-was-across-prompt-spread-not-repeated-run-uncertainty)
@@ -2292,7 +2293,7 @@ tables happen to reach, which is the only reason the figure moved. The prose
 half of this repository is, to a first approximation, unchecked.
 
 **And that census counts decimals only.** In the same prose, on the same lines,
-sit **3 128** whole numbers, **433** of which are not a string literal in the
+sit **3 212** whole numbers, **434** of which are not a string literal in the
 checker either. They are reported beside the decimals rather than folded into
 them, because the probe below sampled the decimal population and the rate it
 publishes is about that population; widening what a measured rate refers to,
@@ -2836,7 +2837,8 @@ readings change:
   79 against 78, and the verdicts that flipped without the minimum-sample
   exclusion, came from the warm-up. Like the published table it leaves out runs
   C, D, E and H, whose committed directories carry other names than the counter
-  record gives them.
+  record gives them
+  ([A22](#a22-the-threshold-scorecard-left-out-runs-c-d-e-and-h)).
 - **A10.** The two configurations it compares differ by 189 per cent in rounds,
   not 186. Rounds per generated token on the `p_min` 0 sweep are about 9 to 10
   per cent lower, and the R² the rounds term adds there barely changes.
@@ -2862,6 +2864,55 @@ extractors that made the old records, and its `--check` compares the documents
 with them. The older entries and the audit README keep their published figures,
 because `analysis/verify_claims.py`, which is bound to release v4.2, checks
 them against the old records; dated notes beside them point here.
+
+### A22. The threshold scorecard left out runs C, D, E and H
+
+Found on 2026-12-30, while checking A21. The audit README scores run L's
+acceptance boundary against every arm-run for which both an acceptance figure
+and a matched baseline exist. The counter record was joined to the run
+directories by the names the record gives the runs, and the committed
+directories of runs C, D, E and H carry other names, so their 24 arms dropped
+out: 19 of the external drafter and 5 drafter-free.
+`analysis/verify_claims.py`, which is bound to release v4.2, notes the
+difference for run C where it reads that run's sweep, and keeps the join.
+
+The text beside the scorecard leaves two other limits of its scope unsaid. It
+leaves out the six arm-runs at four and eight requests at once, and it reads
+the counter record, which does not hold runs A, B, T4, V2, V3, W and W2. Those
+hold 222 arm-runs with an acceptance figure and a baseline, all but four of
+them repeats of `spec-dflash-n2`, `spec-dflash-n4`, `spec-mtp-n2` and
+`spec-draft-n8`. On the server counter the boundary gets the sign right on 193
+of them: 27 of the misses are `spec-dflash-n4`, just below the boundary and
+faster than no speculation, and the other two are run A's arms, which read 100
+per cent and are slower.
+
+Counted the same way but with all four runs, the boundary gets the sign right
+on 95 of 110 arm-runs on either counter, not on 78 and 79 of 86. The
+self-speculative arms do not change, 57 of 59 on the server counter and 58 on
+the drafter's. The drafter-free arms go from 8 of 11 to 13 of 16, and the
+external drafter from 13 of 16 to 25 of 35 on the server counter and 24 on the
+drafter's. Without the minimum-sample exclusion it is 99 of 114 on the server
+counter and 95 on the drafter's.
+
+There are 15 misses on the server counter, not 8. Four are `spec-draft-n1`; six
+more are the external drafter in runs C and H, at acceptance between 59 and 88
+per cent and 65 to 72 per cent slower than no speculation; and five sit within
+two points of the boundary.
+
+The audit README concludes beside the table that the boundary holds inside the
+self-speculative family and not across families. The four runs add no
+self-speculative arm, and what they add bears out the second half: none of the
+35 external drafter arms is faster than no speculation, at any acceptance up to
+88 per cent, and none of the 16 drafter-free ones is either.
+
+Over the measured requests (A21) it is 95 of 109 on the server counter and 94
+on the drafter's, with 14 misses on the server counter. The two counters then
+disagree on one arm, run C's `spec-draft-n4`, which reads 45 per cent on the
+server counter and 64 on the drafter's and is 71 per cent slower.
+
+The published figures are in the audit README, the pull request description and
+the changelog; dated notes beside them point here. `analysis/scorecard_runs.py
+--check` derives the figures above from the records.
 
 ## B — statistics that were reported incorrectly
 

@@ -13,6 +13,7 @@ publication point with its own data set.
 - [[Unreleased] — the review pass, and an adversarial pass over it](#unreleased--the-review-pass-and-an-adversarial-pass-over-it)
   - [The arms did not place the target alike](#the-arms-did-not-place-the-target-alike)
   - [Five records counted the warm-up requests](#five-records-counted-the-warm-up-requests)
+  - [The threshold scorecard left out four runs](#the-threshold-scorecard-left-out-four-runs)
   - [Run W, and the question it removes](#run-w-and-the-question-it-removes)
   - [The three runs the third review asked for](#the-three-runs-the-third-review-asked-for)
   - [The third review](#the-third-review)
@@ -360,6 +361,15 @@ agree. Throughput and the server's counters are unchanged. ERRATA A21 sets this
 out, `analysis/measured_requests.py` reads the measured values from the release
 logs, and `docs/errata/A21.md` gives every affected figure in both forms. The
 older entries below keep their figures as published.
+
+### The threshold scorecard left out four runs
+
+Added 2026-12-30. The audit README's scorecard of run L's acceptance boundary
+joined the counter record to the run directories by name, which dropped runs C,
+D, E and H. With them it is 95 of 110 arm-runs, not 78 of 86, and 95 of 109
+over the measured requests. None of the 35 external drafter arms is faster than
+no speculation. ERRATA A22 sets this out and `analysis/scorecard_runs.py
+--check` derives it.
 
 ### Run W, and the question it removes
 
@@ -953,6 +963,8 @@ and the second half of this entry is what that found.
   and the claim survives with the margin narrowing **0.5 pp → 0.20 pp**.
 - **The acceptance-threshold scorecard** reads the same file and was keyed by
   `(run, arm)` in a dict. Aggregated properly it is **78 / 86**, not 35 / 37.
+  This still left out runs C, D, E and H; with them it is 95 / 110 (ERRATA
+  A22).
 - **`matrix_report.py --strict`** aggregated whatever files it found: a deleted
   arm-run and a renamed arm both passed.
 - **The teardown guard** waited for the GPU to fall below an absolute threshold,
