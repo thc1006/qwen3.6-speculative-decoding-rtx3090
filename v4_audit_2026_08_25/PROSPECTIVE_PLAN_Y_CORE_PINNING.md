@@ -1,5 +1,11 @@
 # Prospective plan for run Y: what a quarter less processor clock costs this arm
 
+**Correction, 2026-12-30.** The prediction and the reading of a displacement
+below assume that every target layer is on the card. Run Y ran at the 3,072 MiB
+margin and held less GPU memory than run O2, whose server had 1,001 MiB of the
+target in host memory even without speculation, so the CPU had part of the model
+to compute ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
+
 Written and committed before the run. The outcome section at the end is empty
 until the data exists.
 

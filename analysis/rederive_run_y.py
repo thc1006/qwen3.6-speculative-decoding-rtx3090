@@ -29,15 +29,19 @@ quotes. A column the checker does not know is a failure, so one added without a
 derivation cannot sit there.
 
 It also covers the four telemetry figures that paragraph quotes. They are not
-means over the sampler's trace -- segmenting that by condition would need a
-mapping between CLOCK_MONOTONIC and wall clock that the run did not record -- but
-means over the per-arm-run `gpu_after` snapshots, of the SPECULATIVE arm only.
+means over the sampler's trace -- matching that to the arm-runs by time would
+need a mapping between CLOCK_MONOTONIC and wall clock that the run did not
+record -- but means over the per-arm-run `gpu_after` snapshots, of the
+SPECULATIVE arm only.
 Both documents introduced them with "its", reading as the run rather than one arm
-of it, and the baseline arm's utilisation barely moves where the speculative
-arm's falls by nineteen, so which arm it is was load-bearing and unstated.
+of it, and by those snapshots the baseline arm's utilisation barely moves where
+the speculative arm's falls by nineteen, so which arm it is was load-bearing and
+unstated. Over the trace's stretches with a model in memory, both arms fall
+(`trace_utilisation`), and the round's README says so.
 """
 from __future__ import annotations
 
+import csv
 import json
 import math
 import pathlib
@@ -74,6 +78,8 @@ CONTRASTS = (("spec-dflash-n2", "spec-dflash-n2-ecore"),
 DOCS = ("v5_pinning_2026_09_26/README.md",
         "v4_audit_2026_08_25/PROSPECTIVE_PLAN_Y_CORE_PINNING.md")
 BLOCKS = 12
+# the card holds under 200 MiB here with no model loaded
+LOADED_MIB = 2000
 # the pre-registered equivalence margin: the arm holds if the interval is inside it
 MARGIN_PCT = 1.0
 MINUS = "−"          # U+2212, which is what the documents carry
@@ -289,6 +295,52 @@ def telemetry() -> dict:
     return out
 
 
+def trace_utilisation() -> dict:
+    """Median GPU utilisation of each arm over the 1 Hz trace: one stretch of
+    loaded memory per arm-run, taken in the order the arm-runs started."""
+    traces = sorted(RUN.parent.glob("gpu_telemetry_Y_*.csv"))
+    if len(traces) != 1:
+        sys.exit(f"{len(traces)} telemetry traces beside the run directory, expected one")
+    with traces[0].open(encoding="utf-8", newline="") as fh:
+        head, *rows = csv.reader(fh, skipinitialspace=True)
+    mem, util = head.index("memory.used [MiB]"), head.index("utilization.gpu [%]")
+    stretches, current = [], []
+    for row in rows:
+        if int(row[mem].split()[0]) > LOADED_MIB:
+            current.append(int(row[util].split()[0]))
+        elif current:
+            stretches.append(current)
+            current = []
+    if current:
+        stretches.append(current)
+    records = [json.loads(p.read_text(encoding="utf-8")) for p in RUN.glob("*__rep*.json")]
+    started = sorted((min(r["t_start"] for r in j["rows"]), j["arm"]) for j in records)
+    if len(stretches) != len(started):
+        sys.exit(f"{len(stretches)} model loads in the trace for {len(started)} arm-runs")
+    by_arm: dict[str, list[int]] = {}
+    for stretch, (_, arm) in zip(stretches, started):
+        by_arm.setdefault(arm, []).extend(stretch)
+    return {arm: st.median(v) for arm, v in by_arm.items()}
+
+
+def trace_sentence(med: dict) -> str:
+    (dflash, dflash_slow), (plain, plain_slow) = CONTRASTS
+    return (f"median utilisation fell in both arms, from {med[plain]:.0f} % to "
+            f"{med[plain_slow]:.0f} % without speculation and from {med[dflash]:.0f} % "
+            f"to {med[dflash_slow]:.0f} % with DFlash")
+
+
+def check_trace(doc: str) -> list[str]:
+    med = trace_utilisation()
+    if not all(med[fast] > med[slow] for fast, slow in CONTRASTS):
+        return [f"utilisation did not fall in both arms over the trace: {med}"]
+    runs = len(list(RUN.glob("*__rep*.json")))
+    wants = [trace_sentence(med),
+             f"the {runs} stretches with a model in memory, over {LOADED_MIB:,} MiB in use"]
+    text = " ".join((ROOT / doc).read_text(encoding="utf-8").split())
+    return [f"{doc}: does not say {want!r}" for want in wants if want not in text]
+
+
 def a16_step_pct() -> float:
     """ERRATA A16's step, which this archive's own checker holds.
 
@@ -401,7 +453,8 @@ def checked_figures() -> dict:
               for n, b in pp["bounds"].items()}
     bounds.update({f"the hours for {n} blocks": f"{h:.2f}"
                    for n, h in pp["predicted_hours"].items()})
-    return {DOCS[0]: {**common, **{w: v for w, (v, _f) in derived_prose().items()}},
+    return {DOCS[0]: {**common, **{w: v for w, (v, _f) in derived_prose().items()},
+                      "the trace medians": trace_sentence(trace_utilisation())},
             DOCS[1]: {**common, **bounds},
             PLAN_X: plan_x_quotes(rows)}
 
@@ -561,6 +614,7 @@ def main() -> None:
         bad += check_doc(doc, rows, tel, tot,
                          pro if doc == DOCS[0] else None)
     bad += check_plan_power(pp)
+    bad += check_trace(DOCS[0])
     if bad:
         print("\nFAILED")
         for b in bad:

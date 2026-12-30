@@ -7,14 +7,15 @@
 Run Y measured the host channel: moving llama.cpp's eight threads from eight
 distinct performance cores to eight efficiency cores costs 14.42 % of the decode
 rate, so ERRATA A16's 3.93 % step is 0.27 of a full displacement. An earlier
-reading turned that fraction into a count of displaced threads. It cannot be one,
-for two reasons this file states as numbers where it can:
+reading turned that fraction into a count of displaced threads. It cannot be one:
+a barrier over statically split work takes its slowest thread's time, so
+displacing one thread costs what displacing eight does, and there is no linear
+interpolation to put 0.27 on.
 
-  1. every target and drafter layer is on the card, so the eight CPU threads do no
-     arithmetic while decoding. What run Y displaced was the MAIN thread's work.
-  2. a barrier over statically split work takes its slowest thread's time, so
-     displacing one thread costs what displacing eight does. There is no linear
-     interpolation to put 0.27 on.
+This file also said that every target and drafter layer was on the card, so that
+the eight CPU threads did no arithmetic while decoding. By the arm-runs' memory
+use they did: at least as much of the target's expert weights sat in host memory
+as in run O2 (ERRATA A20, 2026-12-30).
 
 So the successor is not a sweep over how many threads are slow. Three arms differ
 in ONE thing each, and the design table here is derived from what run Y actually

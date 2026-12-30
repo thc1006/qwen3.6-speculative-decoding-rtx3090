@@ -261,6 +261,9 @@ SCHEDULE_SEED = _env_int("BENCH_SCHEDULE_SEED", 0, low=0, high=2**31 - 1)
 # unset the same drafter loads at the full 16384 context. BENCH_FIT=on drops the
 # pin for EVERY arm in a run, so the placement policy stays constant across the
 # comparison instead of differing between the arm that needed it and the rest.
+# The policy is constant; the placement is not. An arm that needs more memory
+# moves more of the target to the host, which changes its speed and its output
+# (ERRATA A20).
 FIT = _env_bool("BENCH_FIT", False)
 
 # v1's fixed server flags, kept verbatim so the retest stays comparable.

@@ -439,6 +439,10 @@ placement policy never differs between an arm and its control. Absolute rates
 are therefore comparable within a run and not across runs that differ in this
 table; every matrix carries its own baseline for that reason.
 
+**Correction, 2026-12-30.** The policy is the same; the placement is not. An arm
+with a drafter needs more memory than its baseline, and `-fit` kept more of the
+target in host memory for it, run J's external draft arm excepted ([ERRATA A20](ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
+
 ## Instrumentation
 
 - continuous `nvidia-smi` trace including the throttle-reason bitmask for the

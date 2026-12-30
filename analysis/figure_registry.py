@@ -75,7 +75,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DERIVATIONS = ("plan_z_power", "plan_siblings_power", "rederive_run_y",
-               "layer_a_slope", "load_run_power")
+               "layer_a_slope", "load_run_power", "readme_frontpage")
 DEC = re.compile(r"(?<![\w.])\d+\.\d+(?![\w])")
 KINDS = ("derived", "quote", "simulated", "name", "recorded", "underived",
          "archived")
@@ -104,7 +104,14 @@ def _archived(reason: str, values: str) -> dict:
     return {v: ("archived", reason) for v in values.split()}
 
 
+_QWEN4_N = ("recorded", "quoted from Phase N of the Qwen4 study at commit 512e6de; "
+            "its data is in that repository, not in this tree")
+
 ACCOUNTED: dict[str, dict[str, tuple[str, str]]] = {
+    ".github/README.md": {
+        "1.51": _QWEN4_N, "1.54": _QWEN4_N,
+        "10.5281": ("name", "the Zenodo DOI prefix"),
+    },
     _S: {"3.0": ("name", "Turbo Boost Max 3.0, the name of Intel's feature")},
     _X: {
         "0.11": ("quote", _RUN_T_T3[0]), "0.79": ("quote", _RUN_T_T3[0]),

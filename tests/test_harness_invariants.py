@@ -25,6 +25,7 @@ import socket
 import shutil
 import subprocess
 import contextlib
+import copy
 import sys
 import tarfile
 import tempfile
@@ -1928,6 +1929,8 @@ class EveryPublishedFixIsStillHere(unittest.TestCase):
          "flags are counted over loaded samples"),
         ("bench/convert_dflash.sh", "Only now is the conversion a success",
          "the drafter is promoted after the load check"),
+        ("bench/convert_dflash.sh", 'mkdir -p "$LOG_DIR"',
+         "the log directory exists before the load check writes there"),
         ("bench/collect_evidence.sh", "nothing to archive",
          "an empty archive is refused"),
         ("analysis/plot_v4_runs.py", "if not CHECK", "--check is read-only"),
@@ -8710,6 +8713,38 @@ class RunYsTableMustBeDerivedFromItsData(unittest.TestCase):
         import rederive_run_y
         return rederive_run_y
 
+    def test_the_trace_stretches_a_document_states_are_the_ones_counted(self):
+        m = self._mod()
+        doc, read = m.ROOT / m.DOCS[0], Path.read_text
+        said = " ".join(read(doc, encoding="utf-8").split())
+        self.assertEqual(m.check_trace(m.DOCS[0]), [])
+        for right, wrong in (("48 stretches", "47 stretches"), ("2,000 MiB in use", "200 MiB in use")):
+            self.assertEqual(said.count(right), 1, right)
+
+            def changed(path, *args, **kwargs):
+                return said.replace(right, wrong) if path == doc else read(path, *args, **kwargs)
+
+            with mock.patch.object(Path, "read_text", changed):
+                self.assertEqual(len(m.check_trace(m.DOCS[0])), 1, wrong)
+
+    def test_utilisation_falls_in_both_arms_over_the_trace(self):
+        m = self._mod()
+        med = m.trace_utilisation()
+        self.assertEqual(sorted(med), sorted(a for pair in m.CONTRASTS for a in pair))
+        real, argv = m.trace_utilisation, sys.argv
+        # the snapshot figures, under which the arm without speculation barely moved
+        snapshots = {"baseline": 67, "baseline-ecore": 66,
+                     "spec-dflash-n2": 75, "spec-dflash-n2-ecore": 56}
+        try:
+            sys.argv = ["rederive_run_y.py"]
+            with contextlib.redirect_stdout(io.StringIO()):
+                m.main()
+            m.trace_utilisation = lambda: snapshots
+            with self.assertRaises(SystemExit), contextlib.redirect_stdout(io.StringIO()):
+                m.main()
+        finally:
+            m.trace_utilisation, sys.argv = real, argv
+
     def test_a_job_invokes_it(self):
         """`load_run_power.py --check` was written, passed, and nothing ran it."""
         wf = (self.ROOT / ".github" / "workflows" / "audit.yml").read_text(
@@ -11153,6 +11188,467 @@ class EachDerivationChecksWhatItReports(unittest.TestCase):
             finally:
                 m.ROOT = real
         self.assertTrue(any("hours for 6 blocks" in b for b in bad), bad)
+
+
+class TheFrontPageIsRebuiltFromTheRecords(unittest.TestCase):
+    """`.github/README.md` is the page GitHub shows. `analysis/readme_frontpage.py`
+    rebuilds its figures from the arm-runs and checks what its pictures were
+    drawn from."""
+
+    ROOT = Path(__file__).resolve().parents[1]
+
+    def test_the_committed_page_matches_the_records(self):
+        _analysis("readme_frontpage").main(["--check"])
+
+    def test_a_changed_figure_on_the_page_fails_the_check(self):
+        m = _analysis("readme_frontpage")
+        wrong = m.read_page(self.ROOT).replace("+26.3 %", "+26.4 %", 1)
+        real = m.read_page
+        try:
+            m.read_page = lambda root: wrong
+            with self.assertRaises(SystemExit) as caught:
+                m.main(["--check"])
+        finally:
+            m.read_page = real
+        self.assertIn("block headline differs", str(caught.exception))
+
+    def test_a_figure_description_with_another_number_fails(self):
+        m = _analysis("readme_frontpage")
+        real = m.read_page(self.ROOT)
+        wrong = real.replace("about 17 to about 27 per cent", "about 17 to about 28 per cent", 1)
+        self.assertNotEqual(wrong, real)
+        with mock.patch.object(m, "read_page", lambda root: wrong), \
+                self.assertRaises(SystemExit) as caught:
+            m.main(["--check"])
+        self.assertIn("invocations.svg is not described as", str(caught.exception))
+
+    def test_a_description_on_another_figure_fails(self):
+        m = _analysis("readme_frontpage")
+        real = m.read_page(self.ROOT)
+        alts = m.alt_texts(m.compute())
+        wrong = (real.replace(alts["methods"], "@", 1).replace(alts["placement"], alts["methods"], 1)
+                 .replace("@", alts["placement"], 1))
+        self.assertNotEqual(wrong, real)
+        with mock.patch.object(m, "read_page", lambda root: wrong), \
+                self.assertRaises(SystemExit) as caught:
+            m.main(["--check"])
+        self.assertIn("methods.svg is not described as", str(caught.exception))
+
+    def test_a_picture_that_is_not_as_written_is_refused(self):
+        m = _analysis("readme_frontpage")
+        real = m.read_page(self.ROOT)
+        alts = m.alt_texts(m.compute())
+        self.assertEqual(m.bad_pictures(real, alts), [])
+        to = f"../{m.FIGURES}/methods"
+        phone, link = f'srcset="{to}_narrow.svg"', f'<a href="{to}.svg">'
+        for right, wrong in (
+                (phone, f'srcset="../{m.FIGURES}/placement_narrow.svg"'),
+                (phone, f'srcset="{to}.svg"'),
+                (phone, f'srcset="{to[3:]}_narrow.svg"'),
+                (link, f'<a href="{to}.svg" target="_blank">'),
+                (link, f'<a href="../{m.FIGURES}/placement.svg">')):
+            self.assertEqual(real.count(right), 1, right)
+            self.assertTrue(m.bad_pictures(real.replace(right, wrong), alts), wrong)
+        self.assertTrue(m.bad_pictures(real + m.picture("methods", alts["methods"]), alts))
+        self.assertEqual(len(m.bad_pictures(real + f'<img src="{to}.svg">', alts)), 1)
+        wrong = real.replace(phone, f'srcset="{to}_dark.svg"')
+        with mock.patch.object(m, "read_page", lambda root: wrong), \
+                self.assertRaises(SystemExit) as caught:
+            m.main(["--check"])
+        self.assertIn("the picture of methods is not as it has to be", str(caught.exception))
+
+    def test_a_methods_description_the_data_no_longer_bears_out_is_refused(self):
+        m = _analysis("readme_frontpage")
+        data = copy.deepcopy(m.compute())
+        next(r for r in data["o2"]["rows"] if r["arm"] == "ngram-map-k4v-m8")["change_pct"] = 0.5
+        with self.assertRaisesRegex(ValueError, "methods figure's description no longer holds"):
+            m.alt_texts(data)
+
+    def test_eight_requests_without_a_copying_dflash_step_are_refused(self):
+        m = _analysis("readme_frontpage")
+        p = m.placement_from_logs
+        record = p.record_of(self.ROOT)
+        record["steps"]["matrix_K_conc8_20260826_025615"]["spec-dflash-n4"][0] = 0
+        with mock.patch.object(p, "record_of", lambda root: record), \
+                self.assertRaisesRegex(ValueError, "no DFlash step at eight requests"):
+            m.memory(self.ROOT)
+
+    def test_a_drafter_count_that_is_not_the_records_is_refused(self):
+        m = _analysis("readme_frontpage")
+        p = m.placement_from_logs
+        record = p.record_of(self.ROOT)
+        record["drafter"][m.O2]["ngram-map-k4v-m8"][0] += 180
+        with mock.patch.object(p, "record_of", lambda root: record), \
+                self.assertRaisesRegex(ValueError, "drafted count is not the records'"):
+            m.o2(self.ROOT)
+
+    def test_an_arm_that_read_no_long_prompt_is_refused(self):
+        m = _analysis("readme_frontpage")
+        p = m.placement_from_logs
+        record = p.record_of(self.ROOT)
+        record["prompts"]["matrix_O2_latin_20260826_153711"]["spec-mtp-n2"] = 10
+        with mock.patch.object(p, "record_of", lambda root: record), \
+                self.assertRaisesRegex(ValueError, "read no prompt in a long micro-batch"):
+            m.memory(self.ROOT)
+
+    def test_an_external_model_at_the_baseline_placement_is_refused(self):
+        """The O2 figure's note says the external model left less of the target
+        on the GPU; the other drafters are held to that for every run."""
+        m = _analysis("readme_frontpage")
+        record = m.placement_from_logs
+        held = record.recorded(self.ROOT)
+        base = held[m.O2]["baseline"]
+        held = {**held, m.O2: {**held[m.O2], "spec-draft-n1": base, "spec-draft-n8": base}}
+        with mock.patch.object(record, "recorded", lambda root: held), \
+                self.assertRaisesRegex(ValueError, "kept the baseline's placement"):
+            m.memory(self.ROOT)
+
+    def test_the_drawing_script_reads_only_the_data_file(self):
+        """figures.sha256 covers the script and the data file, so a label or a
+        format taken from another module would change no hash."""
+        source = (self.ROOT / "docs/readme/generate_figures.py").read_text(encoding="utf-8")
+        imported = set()
+        for node in ast.walk(ast.parse(source)):
+            if isinstance(node, ast.Import):
+                imported |= {a.name.split(".")[0] for a in node.names}
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                imported.add(node.module.split(".")[0])
+        ours = {p.stem for p in (self.ROOT / "analysis").glob("*.py")}
+        self.assertEqual(sorted(imported & ours), [])
+
+    def test_a_figure_drawn_from_other_data_fails(self):
+        m = _analysis("readme_frontpage")
+        text = m.read_page(self.ROOT)
+        with tempfile.TemporaryDirectory() as t:
+            shutil.copytree(self.ROOT / "docs" / "readme", Path(t) / "docs" / "readme")
+            self.assertEqual(m.check_figure_files(Path(t), text), [])
+            data = Path(t) / m.DATA
+            data.write_text(data.read_text(encoding="utf-8") + " ", encoding="utf-8")
+            bad = m.check_figure_files(Path(t), text)
+        self.assertTrue(bad and all("not drawn from the current" in b for b in bad), bad)
+
+    def test_a_run_that_held_the_placement_fixed_is_refused(self):
+        m = _analysis("readme_frontpage")
+        record = m.placement_from_logs
+        held = record.recorded(self.ROOT)
+        run = "matrix_U1_dflashvar_20260826_210153"
+        held = {**held, run: {**held[run], "spec-dflash-n2": held[run]["baseline"]}}
+        real = record.recorded
+        try:
+            record.recorded = lambda root: held
+            with self.assertRaises(ValueError) as caught:
+                m.memory(self.ROOT)
+        finally:
+            record.recorded = real
+        self.assertIn("held the placement fixed", str(caught.exception))
+
+    def test_a_figure_edited_or_drawn_by_another_script_fails(self):
+        m = _analysis("readme_frontpage")
+        text = m.read_page(self.ROOT)
+        with tempfile.TemporaryDirectory() as t:
+            shutil.copytree(self.ROOT / "docs" / "readme", Path(t) / "docs" / "readme")
+            figure = Path(t) / m.FIGURES / "methods.svg"
+            figure.write_text(figure.read_text(encoding="utf-8").replace("#0072b2", "#0072b3", 1),
+                              encoding="utf-8")
+            edited = m.check_figure_files(Path(t), text)
+            drawer = Path(t) / m.DRAWER
+            drawer.write_text(drawer.read_text(encoding="utf-8") + "# changed\n", encoding="utf-8")
+            stale = m.check_figure_files(Path(t), text)
+        self.assertEqual(edited, [f"{m.FIGURES}/methods.svg: not the file {m.DRAWER} wrote"])
+        self.assertTrue(any("not drawn by the current" in b for b in stale), stale)
+
+    def test_the_claims_job_and_the_gate_run_it(self):
+        wf = (self.ROOT / ".github" / "workflows" / "audit.yml").read_text(encoding="utf-8")
+        self.assertRegex(wf, r"(?m)^ +run: python analysis/readme_frontpage\.py --check$")
+        gate = (self.ROOT / "bench" / "ci_faithful.sh").read_text(encoding="utf-8")
+        self.assertRegex(gate, r"(?m)^run \S+ -- python3 analysis/readme_frontpage\.py --check$")
+
+    def test_a_memory_record_that_drops_an_arm_is_refused(self):
+        p = _analysis("placement_from_logs")
+        record = json.loads((self.ROOT / p.RECORD).read_text(encoding="utf-8"))
+        del record["runs"]["matrix_O2_latin_20260826_153711"]["spec-mtp-n2"]
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            (root / p.V4).symlink_to(self.ROOT / p.V4)
+            (root / p.RECORD).parent.mkdir(parents=True)
+            (root / p.RECORD).write_text(json.dumps(record), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "arms differ"):
+                p.recorded(root)
+
+    def test_the_parser_reads_the_target_and_not_the_trials_or_the_drafter(self):
+        p = _analysis("placement_from_logs")
+
+        def load(layers, size):
+            return (f"I load_tensors: offloaded {layers} layers to GPU\n"
+                    f"I load_tensors:   CPU_Mapped model buffer size =   515.31 MiB\n"
+                    f"I load_tensors:        CUDA0 model buffer size = {size} MiB\n")
+
+        log = load("41/41", "0.00") + load("41/41", "18697.74") + load("9/9", "904.15")
+        self.assertEqual(p.target_mib(log), 18697.74)
+        with self.assertRaisesRegex(ValueError, "CUDA buffer"):
+            p.target_mib(log + load("41/41", "17735.74"))
+
+    def test_a_log_that_is_not_the_attested_one_is_refused(self):
+        p = _analysis("placement_from_logs")
+        name = next(iter(p.arm_logs(self.ROOT, p.runs_in(self.ROOT)[0]).values()))[0]
+        with self.assertRaisesRegex(ValueError, "not the log the manifest holds"):
+            p.check_log(name, b"I load_tensors:  CUDA0 model buffer size = 1.00 MiB\n",
+                        p.attested(self.ROOT))
+
+    def test_the_rollback_buffer_and_the_estimate_are_the_targets(self):
+        p = _analysis("placement_from_logs")
+        log = ("I load_tensors: offloaded 41/41 layers to GPU\n"
+               "I load_tensors:        CUDA0 model buffer size =     0.00 MiB\n"
+               "I llama_memory_recurrent:      CUDA0 RS buffer size =   251.25 MiB\n"
+               "I load_tensors: offloaded 41/41 layers to GPU\n"
+               "I load_tensors:        CUDA0 model buffer size = 18697.74 MiB\n"
+               "I llama_memory_recurrent:      CUDA0 RS buffer size =   753.75 MiB\n"
+               "I |   - CUDA0 (RTX 3090)   | 24115 = 23769 + (1460 =  1372 +      16 +      72) + -1115 |\n"
+               "I |   - CUDA0 (RTX 3090)   | 24115 = 23015 + (21738 = 20798 +     838 +     100) + -20638 |\n")
+        self.assertEqual(p.rollback_mib(log), 753.75)
+        self.assertEqual(p.estimate_mib(log), (23015, 838))
+
+    def test_a_request_that_ran_alone_is_not_counted_as_full(self):
+        m = _analysis("readme_frontpage")
+        rows = [{"t_start": 0.0, "t_end": 10.0}, {"t_start": 0.0, "t_end": 5.0}]
+        self.assertEqual(m.busy_share(rows, rows[0], 2), 0.5)
+        self.assertEqual(m.busy_share(rows, rows[1], 2), 1.0)
+
+
+class ErrataA20SaysWhatTheRecordSays(unittest.TestCase):
+    """A20 states how much of the target each arm kept in host memory and what
+    follows from it. `analysis/placement_effects.py` derives its figures and
+    refuses a record that no longer bears out what it says of every run."""
+
+    ROOT = Path(__file__).resolve().parents[1]
+
+    def record(self):
+        p = _analysis("placement_from_logs")
+        return json.loads((self.ROOT / p.RECORD).read_text(encoding="utf-8"))
+
+    def test_the_committed_entry_matches_the_records(self):
+        _analysis("placement_effects").main(["--check"])
+
+    def test_a_changed_figure_in_the_entry_is_found(self):
+        e = _analysis("placement_effects")
+        before, entry = (self.ROOT / "ERRATA.md").read_text(encoding="utf-8").split("### A20.", 1)
+        missing = e.check(before + "### A20." + entry.replace("1,426 MiB", "1,427 MiB", 1), self.ROOT)
+        self.assertEqual(missing, ["MTP had 1,426 MiB more of the target in host memory than DFlash"])
+
+    def test_a_changed_figure_in_a_dated_note_is_found(self):
+        e = _analysis("placement_effects")
+        real = (self.ROOT / "README.md").read_text(encoding="utf-8")
+        wrong = real.replace("2,101 MiB there", "2,111 MiB there", 1)
+        self.assertNotEqual(wrong, real)
+        missing = e.check_notes(self.ROOT, {"README.md": wrong})
+        self.assertEqual(len(missing), 1, missing)
+        self.assertIn("2,101 MiB there", missing[0])
+
+    def test_the_check_reads_the_dated_notes_too(self):
+        e = _analysis("placement_effects")
+        with mock.patch.object(e, "check_notes", lambda *a: ["a note says otherwise"]), \
+                self.assertRaises(SystemExit) as caught:
+            e.main(["--check"])
+        self.assertIn("a note says otherwise", str(caught.exception))
+
+    def test_a_host_arm_that_read_no_long_prompt_is_refused(self):
+        e, record = _analysis("placement_effects"), self.record()
+        record["prompts"]["matrix_O2_latin_20260826_153711"]["spec-mtp-n2"] = 10
+        with self.assertRaisesRegex(ValueError, "no prompt was read in a long micro-batch"):
+            e.premises(self.ROOT, record)
+
+    def notes_on(self, change):
+        e, p = _analysis("placement_effects"), _analysis("placement_from_logs")
+        held = p.recorded(self.ROOT)
+        change(held)
+        with mock.patch.object(p, "recorded", lambda root: held):
+            return e.notes(self.ROOT)
+
+    def test_run_l_halves_that_differ_are_refused(self):
+        def change(held):
+            held["matrix_L_thinkoff_20260826_032652"]["spec-dflash-n4"] -= 100
+        with self.assertRaisesRegex(ValueError, "run L's halves or its baseline"):
+            self.notes_on(change)
+
+    def test_an_mtp_arm_that_kept_no_more_than_dflash_is_refused(self):
+        def change(held):
+            run = held["matrix_O2_latin_20260826_153711"]
+            run["spec-mtp-n2"] = run["spec-dflash-n2"]
+        with self.assertRaisesRegex(ValueError, "MTP arm kept no more"):
+            self.notes_on(change)
+
+    def test_a_q4_lead_that_is_not_one_figure_is_refused(self):
+        e = _analysis("placement_effects")
+
+        def change(held):
+            run = next(r for r in sorted(held) if r.startswith(e.Q4_HEAD))
+            held[run]["spec-mtp-n2"] += 100
+        with self.assertRaisesRegex(ValueError, "Q4_K_M head's lead"):
+            self.notes_on(change)
+
+    def test_a_figure_with_a_digit_glued_on_is_not_that_figure(self):
+        e = _analysis("placement_effects")
+        self.assertTrue(e.said("1,426 MiB more", "MTP had 1,426 MiB more there."))
+        for text in ("MTP had 11,426 MiB more there.", "had 2,1,426 MiB more", "1,426 MiB more5"):
+            self.assertFalse(e.said("1,426 MiB more", text), text)
+        self.assertFalse(e.said("at depth 2", "at depth 2,000"))
+
+    def test_a_margin_other_than_the_stated_ones_is_refused(self):
+        e = _analysis("placement_effects")
+        held = _analysis("placement_from_logs").recorded(self.ROOT)
+        without_j = {run: arms for run, arms in held.items() if not run.startswith("matrix_J2_")}
+        with self.assertRaisesRegex(ValueError, "margins are not as A20 says"):
+            e.margins(self.ROOT, without_j)
+
+    def test_an_arm_placed_like_its_baseline_is_refused(self):
+        e, record = _analysis("placement_effects"), self.record()
+        run = record["runs"]["matrix_O2_latin_20260826_153711"]
+        run["spec-mtp-n2"] = run["baseline"]
+        with self.assertRaisesRegex(ValueError, "did not keep more in host memory"):
+            e.premises(self.ROOT, record)
+
+    def test_an_ngram_mod_arm_whose_steps_never_copied_is_refused(self):
+        e, record = _analysis("placement_effects"), self.record()
+        record["steps"]["matrix_O2_latin_20260826_153711"]["ngram-mod-n24"][0] = 0
+        with self.assertRaisesRegex(ValueError, "copied weights"):
+            e.premises(self.ROOT, record)
+
+    def test_micro_batches_split_as_llama_cpp_does(self):
+        """Sizes from split_equal of llama.cpp 3737e4137, compiled unchanged."""
+        p = _analysis("placement_from_logs")
+
+        def ids(slots, lengths):
+            return [slot for slot, n in zip(slots, lengths) for _ in range(n)]
+
+        def sizes(seqs, keep, sequential):
+            return [len(u) for u in p.micro_batches(seqs, keep, sequential)]
+
+        self.assertEqual(sizes(ids(range(8), (5, 5, 4, 5, 5, 5, 5, 5)), 5, True), [5, 5, 4, 25])
+        self.assertEqual(sizes(ids(range(8), (9, 9, 9, 9, 9, 9, 9, 1)), 0, True), [8, 56])
+        gap = ids((0, 1, 3), (5, 5, 5))
+        self.assertEqual(sizes(gap, 5, True), [10, 5])
+        self.assertEqual(sizes(gap, 5, False), [15])
+        real, p.UBATCH = p.UBATCH, 8
+        try:
+            self.assertEqual(sizes([0] * 12, 5, True), [7, 5])
+            self.assertEqual(sizes(list(range(10)), 0, False), [9, 1])
+        finally:
+            p.UBATCH = real
+
+    def test_drafted_steps_read_the_largest_micro_batch_holding_a_drafted_token(self):
+        p = _analysis("placement_from_logs")
+        draft = "D slot handle_last_: id  {} | task {} | generate_draft: id=1, #tokens=9, #draft={}, pos_next=9"
+        single = "D slot handle_last_: id  {} | task {} | slot decode token, id=1, n_ctx = 1024"
+        prompt = "I slot   operator(): id  2 | task {} | new prompt, n_ctx_slot = 1024, n_keep = 0, task.n_tokens = {}"
+        cached = "I slot   operator(): id  2 | task {} | cached n_tokens = {}, memory_seq_rm [0, end)"
+        pair = [draft.format(0, 0, 4), draft.format(1, 1, 4)]
+        calls = (
+            # run K at eight requests: the split llama.cpp makes is 5, 5, 4 and 25
+            [draft.format(slot, slot, n) for slot, n in enumerate((4, 4, 3, 4, 4, 4, 4, 4))],
+            # a prompt of 43 tokens goes in three calls, as 3, 37 and 3
+            pair + [prompt.format(2, 43), cached.format(2, 0)],
+            # the micro-batch of 32 holds prompt tokens only
+            pair + [cached.format(2, 3)],
+            pair + [cached.format(2, 40)],
+            # no draft: 33 slots each decoding one token
+            [single.format(slot, slot) for slot in range(33)],
+            # slot 2's next task, its prompt counted apart
+            [prompt.format(9, 10), cached.format(9, 0)],
+        )
+        head = ["I llama_context: n_rs_seq              = 0",
+                "I llama_context: n_rs_seq              = 4",
+                "I llama_context: kv_unified            = false"]
+        decode = "D srv        decode: n_batch (effective) = 2048, off = 0"
+
+        def log(calls):
+            return "\n".join(head + [line for call in calls for line in (*call, decode)])
+
+        # the warm-up request's own long calls count for nothing
+        warmup = ([prompt.format(100, 60), cached.format(100, 0)],
+                  [draft.format(slot, slot, 4) for slot in range(8)])
+        first = [prompt.format(8, 5)]
+        text = log(warmup + (first + calls[0], *calls[1:]))
+        self.assertEqual(p.drafted_steps(text, 1, 3), ([25, 5, 15, 5], 1, 32))
+        with self.assertRaisesRegex(ValueError, "holds 4 requests, not 1 to warm up and 5"):
+            p.drafted_steps(text, 1, 5)
+        # a generated micro-batch larger than any of prompt tokens does not count
+        calls = (first + [draft.format(slot, slot, 4) for slot in range(8)],
+                 [prompt.format(9, 10), cached.format(9, 0)])
+        self.assertEqual(p.drafted_steps(log(warmup + calls), 1, 2), ([40], 0, 10))
+
+    def test_the_drafter_counts_leave_out_the_warm_up(self):
+        p = _analysis("placement_from_logs")
+        prompt = "I slot   operator(): id  2 | task {} | new prompt, n_ctx_slot = 1024, n_keep = 0, task.n_tokens = 9"
+        total = ("I spec common_specu: statistics    ngram-map-k4v: #calls(b,g,a) =    {0}  {0}  {0}, "
+                 "#gen drafts = {0}, #acc drafts = {0}, #gen tokens = {1}, #acc tokens = {2}, #mean")
+        log = "\n".join((prompt.format(0), total.format(1, 20, 20),
+                         prompt.format(1), total.format(2, 36, 33),
+                         prompt.format(2), total.format(3, 44, 34), ""))
+        self.assertEqual(p.drafter_tokens(log, 1, 2, 24), [24, 14])
+        with self.assertRaisesRegex(ValueError, "counts 24 drafted tokens, the record 44"):
+            p.drafter_tokens(log, 1, 2, 44)
+
+    def test_the_warm_up_is_the_number_of_requests_run_at_once(self):
+        p = _analysis("placement_from_logs")
+        self.assertEqual(p.requests_sent(self.ROOT, "matrix_K_conc8_20260826_025615",
+                                         "spec-dflash-n4__rep1"), (8, 10))
+
+    def test_a_log_the_manifest_does_not_hold_stops_the_record(self):
+        p = _analysis("placement_from_logs")
+        run = p.runs_in(self.ROOT)[0]
+        name = sorted(next(iter(p.arm_logs(self.ROOT, run).values())))[0]
+        with tempfile.TemporaryDirectory() as t:
+            (Path(t) / name).parent.mkdir(parents=True)
+            (Path(t) / name).write_text("another log\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "not the log the manifest holds"):
+                p.from_logs(self.ROOT, [Path(t)])
+
+    def test_an_n_gram_arm_without_its_steps_is_refused(self):
+        e, record = _analysis("placement_effects"), self.record()
+        del record["steps"]["matrix_O2_latin_20260826_153711"]["ngram-cache"]
+        with self.assertRaisesRegex(ValueError, "drafted steps do not match"):
+            e.premises(self.ROOT, record)
+
+    def test_a_deeper_draft_that_moves_no_more_is_refused(self):
+        e, record = _analysis("placement_effects"), self.record()
+        run = record["runs"]["matrix_L_thinkon_20260826_032652"]
+        run["spec-dflash-n4"] = run["spec-dflash-n2"]
+        with self.assertRaisesRegex(ValueError, "did not move more"):
+            e.premises(self.ROOT, record)
+
+    def test_runs_in_flight_do_not_repeat_their_text(self):
+        f = _analysis("readme_frontpage")
+        data = self.ROOT / "v4_audit_2026_08_25" / "data"
+        self.assertEqual(f.repeats_differ(data / "matrix_K1_sweep_20260826_025615", "baseline"), 0)
+        self.assertEqual(f.repeats_differ(data / "matrix_K_conc8_20260826_025615", "baseline"), 8)
+
+    def test_runs_at_one_margin_that_differ_are_refused(self):
+        e, p = _analysis("placement_effects"), _analysis("placement_from_logs")
+        held = p.recorded(self.ROOT)
+        held["matrix_O3_latin_20260826_203251"]["spec-dflash-n2"] -= 176
+        with self.assertRaisesRegex(ValueError, "runs at one margin differ"):
+            e.listing(self.ROOT, held)
+
+    def test_an_estimate_that_does_not_count_the_rollback_twice_is_refused(self):
+        e, record = _analysis("placement_effects"), self.record()
+        estimates = record["estimate"]["matrix_O2_latin_20260826_153711"]
+        estimates["spec-dflash-n2"][0] = estimates["baseline"][0]
+        with self.assertRaisesRegex(ValueError, "twice"):
+            e.premises(self.ROOT, record)
+
+    def test_the_claims_job_and_the_gate_run_it(self):
+        wf = (self.ROOT / ".github" / "workflows" / "audit.yml").read_text(encoding="utf-8")
+        self.assertRegex(wf, r"(?m)^ +run: python analysis/placement_effects\.py --check$")
+        gate = (self.ROOT / "bench" / "ci_faithful.sh").read_text(encoding="utf-8")
+        self.assertRegex(gate, r"(?m)^run \S+ -- python3 analysis/placement_effects\.py --check$")
+
+    def test_the_evidence_job_rebuilds_the_record_from_the_archives(self):
+        wf = (self.ROOT / ".github" / "workflows" / "evidence.yml").read_text(encoding="utf-8")
+        step = re.search(r"(?m)^ +python analysis/placement_from_logs\.py "
+                         r"--logs evidence/raw_logs\*\.tar\.zst --check$", wf)
+        self.assertIsNotNone(step, "the step is missing or commented out")
+        self.assertLess(step.start(), wf.index("rm -rf /tmp/oob"),
+                        "the fourth tranche is deleted before the record is checked")
 
 
 class LayerAsReadingHasTestsOfItsOwn(unittest.TestCase):

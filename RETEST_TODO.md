@@ -58,7 +58,7 @@ should have used and did not:
 | P2-2 | DFlash off vs on, one binary | **done** — run J. The archived drafter GGUF lacks `target_layers`; `bench/convert_dflash.sh` re-converts it. **The sign reverses**: +18.7 % at `n_max 4`. |
 | P2-3 | `draft-mtp`, the method the vLLM sibling uses | **done** — run M. Nothing was blocking it; stock converter and stock runtime both support it. |
 | P4-1 | does batching rescue speculation, as upstream says? | **done** — run I. No: no-speculation gains +64 % at concurrency 8, the drafter moves −8 %. |
-| P4-2 | where is the draft-length optimum, and does it survive batching? | **done** — run K. A plateau at `n_max` 2–4, a cliff after it, and batching erases it (+0.4 % at 4 in flight, −74.1 % at 8). |
+| P4-2 | where is the draft-length optimum, and does it survive batching? | **done** — run K. A plateau at `n_max` 2–4, a cliff after it, and batching erases it (+0.4 % at 4 in flight, −74.1 % at 8). Its arms were placed differently (ERRATA A20). |
 | P4-3 | does the win survive the workload changing? | **done, with the thinking-off figure superseded** — run L. It halves with thinking off. `n_max 4` reads negative there, but that comparison is length-confounded ([A17](ERRATA.md#a17-the-thinking-off-comparisons-are-not-comparisons-of-the-same-amount-of-work)): on the prompts where every arm generated the same number of tokens it is +14.1 %, and under a forced cap it is +10.55 %. Acceptance falls with thinking off either way. |
 | P3-1 | draft-length sweep with cost instrumentation | **done** — 1…32 in run C, 64/96/128 in run E |
 | P3-2 | does the partial-accept fallback still exist upstream | **done** — the abort is gone and the counter is fixed on post-merge master |
@@ -549,6 +549,13 @@ arm including the baseline, and that baseline lands within −0.01 % of the
 pinned one at identical 41/41 placement. D4 is closed and v3's conclusion is
 retracted; what v3 measured was a binary change, and the method it blamed is
 the fastest thing in this repository at a short draft window.
+
+**Added 2026-12-30:** 41/41 layers did not mean identical placement. At draft
+depth 4 the DFlash arm had 1,173 MiB of the target in host memory and the
+baseline none. That works against DFlash, so it does not explain the gain, but
+the gain at equal placement was not measured. The losses at depths 8 and 16,
+where it had 3,063 and 7,067 MiB there, include that difference
+([ERRATA A20](ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 
 Still open from this: the configuration is marginal on a 24 GiB card (peaks at
 23946 MiB of 24576), five repeats were not run, and the draft-length optimum is

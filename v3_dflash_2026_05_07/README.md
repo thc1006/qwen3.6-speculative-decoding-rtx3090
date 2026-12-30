@@ -19,6 +19,13 @@
 > What this directory measured at short windows was the binary change. Details
 > and controls:
 > [`../v4_audit_2026_08_25/README.md`](../v4_audit_2026_08_25/README.md#run-j--the-first-configuration-that-is-actually-faster).
+>
+> **Added 2026-12-30:** the two arms of that A/B did not place the target alike.
+> At `n_max 4` the DFlash arm had 1,173 MiB of it in host memory and the
+> baseline none. That works against DFlash, so it does not explain the gain. At
+> `n_max 8` and 16 it had 3,063 and 7,067 MiB there, so the losses at those
+> depths include the difference
+> ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 
 ## What this directory is
 

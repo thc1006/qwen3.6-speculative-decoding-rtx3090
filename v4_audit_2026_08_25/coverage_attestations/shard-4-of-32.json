@@ -1,64 +1,61 @@
 {
-  "head_sha": "68d72f6bc1bb69efb465e376f244d44ba221a59f",
+  "head_sha": "a86aebdedb26322828a1fa10aa71c4a48d92e90e",
   "checker_sha256": "d5193848d7a06ed4f6e8f7b52f8a612773384be9c4baf412676973b9834f23a8",
-  "population_sha256": "fa341880bbdaebc5e2321abe278d3c75c2f390302eeec0e79f2bc65d75c50ebf",
+  "population_sha256": "0b1ef605b54e184f8cce93e471a691a170536584dde4ecb8fb3d4177628d0f8f",
   "population_size": 2446,
   "shard": [
     4,
     32
   ],
-  "baseline_allowed": [
-    "probe: and every place it attests is a place this tree still has",
-    "probe: and the population digest they recorded is this tree's"
-  ],
+  "baseline_allowed": [],
   "control_before": "pass",
   "control_after": "pass",
   "probed": 76,
   "locations": [
     [
       "ERRATA.md",
-      898,
-      900,
+      910,
+      912,
       1,
       36,
       41
     ],
     [
       "ERRATA.md",
-      898,
-      900,
+      910,
+      912,
       2,
       48,
       52
     ],
     [
       "ERRATA.md",
-      898,
-      901,
+      910,
+      913,
       1,
       45,
       50
     ],
     [
       "ERRATA.md",
-      898,
-      901,
+      910,
+      913,
       2,
       57,
       62
     ],
     [
       "ERRATA.md",
-      898,
-      902,
+      910,
+      914,
       1,
       29,
       34
     ],
     [
       "ERRATA.md",
-      898,
-      902,
+      910,
+      914,
       2,
       41,
       45
@@ -529,96 +526,96 @@
     ],
     [
       "v4_audit_2026_08_25/README.md",
-      1849,
-      1851,
+      1912,
+      1914,
       2,
       53,
       58
     ],
     [
       "v4_audit_2026_08_25/README.md",
-      1849,
-      1851,
+      1912,
+      1914,
       3,
       61,
       64
     ],
     [
       "v4_audit_2026_08_25/README.md",
-      1849,
-      1851,
+      1912,
+      1914,
       3,
       67,
       70
     ],
     [
       "v4_audit_2026_08_25/README.md",
-      1849,
-      1852,
+      1912,
+      1915,
       2,
       46,
       51
     ],
     [
       "v4_audit_2026_08_25/README.md",
-      1849,
-      1852,
+      1912,
+      1915,
       3,
       54,
       57
     ],
     [
       "v4_audit_2026_08_25/README.md",
-      1849,
-      1852,
+      1912,
+      1915,
       3,
       60,
       63
     ],
     [
       "v4_audit_2026_08_25/README.md",
-      1849,
-      1853,
+      1912,
+      1916,
       2,
       46,
       50
     ],
     [
       "v4_audit_2026_08_25/README.md",
-      1849,
-      1853,
+      1912,
+      1916,
       3,
       53,
       58
     ],
     [
       "v4_audit_2026_08_25/README.md",
-      1849,
-      1853,
+      1912,
+      1916,
       3,
       61,
       65
     ],
     [
       "v4_audit_2026_08_25/README.md",
-      1849,
-      1854,
+      1912,
+      1917,
       2,
       53,
       57
     ],
     [
       "v4_audit_2026_08_25/README.md",
-      1849,
-      1854,
+      1912,
+      1917,
       3,
       60,
       65
     ],
     [
       "v4_audit_2026_08_25/README.md",
-      1849,
-      1854,
+      1912,
+      1917,
       3,
       68,
       72
