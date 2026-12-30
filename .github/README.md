@@ -18,7 +18,7 @@ since then, so measure your own build before relying on them.
   <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="../docs/readme/figures/methods_narrow_dark.svg">
   <source media="(max-width: 600px)" srcset="../docs/readme/figures/methods_narrow.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../docs/readme/figures/methods_dark.svg">
-  <img src="../docs/readme/figures/methods.svg" width="838" alt="Only DFlash and MTP made Qwen3.6 faster. Decode speed against no speculation in run O2, one request at a time with thinking on: DFlash and MTP 19 to 26 per cent faster, the n-gram methods level to 19 per cent slower, and a small general model as the drafter about three quarters slower.">
+  <img src="../docs/readme/figures/methods.svg" width="838" alt="Only DFlash and MTP, with short drafts, made Qwen3.6 faster. Decode speed against no speculation in run O2, one request at a time with thinking on: DFlash at depths 2 and 4, and MTP at depth 2, were 19 to 26 per cent faster, the n-gram methods level to 19 per cent slower, and a small general model as the drafter about three quarters slower.">
 </picture>
 </a>
 
@@ -26,13 +26,13 @@ since then, so measure your own build before relying on them.
 The figure shows run O2: ten prompts, thinking on, one request at a time.
 Beyond that setting:
 
-- **Twenty other prompts:** DFlash +20.4 % and MTP +21.0 %.
-- **Thinking off,** on the ten prompts of the figure: DFlash and MTP gave
+- **Twenty other prompts,** thinking on: DFlash and MTP at depth 2 gave +20.4 % and +21.0 %.
+- **Thinking off,** on the ten prompts of the figure: DFlash and MTP at depth 2 gave
   +9.9 % and +11.3 % when replies ended on their own, and
   +18.4 % and +20.9 % when every reply was forced to 300
-  tokens (run W2).
-- **The same setting run again:** DFlash at depth 2, run twelve times on one
-  day, gave +17.3 % to +26.7 %, median +24.2 %.
+  tokens. DFlash at depth 4 gave −1.8 % when left to stop (run W2).
+- **The figure's DFlash depth-2 setting, run again:** twelve runs on one day gave
+  +17.3 % to +26.7 %, median +24.2 %.
 - **Several requests at once:** the gains shrank or turned into losses; at eight
   requests, DFlash at depth 4 cut total throughput by 74.1 %.
 - **Deeper drafts:** DFlash at depths 6 and 8, and MTP at depth 8, were slower
@@ -162,7 +162,8 @@ left out.
 
 <!-- BEGIN:spread -->
 DFlash at depth 2, run twelve times on one day, gave +17.3 % to +26.7 %
-over no speculation in the same run.
+over no speculation in the same run
+([run by run](../v4_audit_2026_08_25/README.md#what-supports-that-result-and-what-limits-it)).
 The twelve runs hold 43 blocks. With DFlash every block produced the same text,
 and so did every block without it; DFlash drafted, and had accepted, the same
 number of tokens each time, and in all twelve the target had 18,698 MiB
@@ -249,8 +250,8 @@ Run R, on the twenty other prompts with replies left to stop, gave
 <!-- BEGIN:placement -->
 In September, on the same host (an i9-13900K), moving `llama-server` from the
 performance cores to the efficiency cores slowed decoding by 14.42 %
-with DFlash and 14.73 % without (run Y, 12 blocks, same output on both
-sets of cores).
+with DFlash (140.3 to 120.1 tok/s) and 14.73 % without (114.7 to 97.8)
+(run Y, 12 blocks, same output on both sets of cores).
 
 Run Y used the same 3,072 MiB margin as run O2. Its memory use shows that
 neither arm, with DFlash or without, held more of the target on the GPU than in

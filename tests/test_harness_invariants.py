@@ -11215,7 +11215,7 @@ class TheFrontPageIsRebuiltFromTheRecords(unittest.TestCase):
     def test_a_figure_description_with_another_number_fails(self):
         m = _analysis("readme_frontpage")
         real = m.read_page(self.ROOT)
-        wrong = real.replace("MTP 19 to 26 per cent faster", "MTP 19 to 27 per cent faster", 1)
+        wrong = real.replace("were 19 to 26 per cent faster", "were 19 to 27 per cent faster", 1)
         self.assertNotEqual(wrong, real)
         with mock.patch.object(m, "read_page", lambda root: wrong), \
                 self.assertRaises(SystemExit) as caught:

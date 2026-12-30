@@ -110,32 +110,37 @@ def methods(theme_name: str, narrow: bool):
     held = DATA["memory"]["o2"]
     less = [held["baseline"] - held[a] for a in shown if a.startswith("spec-")]
     span = f"{min(less):,.0f} to {max(less):,.0f} MiB"
-    spread = f"{signed(DATA['twelve']['min_pct'])}% and {signed(DATA['twelve']['max_pct'])}%"
+    spread = f"{signed(DATA['twelve']['min_pct'])}% to {signed(DATA['twelve']['max_pct'])}%"
+    # "with short drafts" in the title: in the draft-depth runs these deeper drafts were slower
+    deep = {r["name"]: r["change_pct"] for r in DATA["depth"]["rows"]}
+    assert all(deep[name][depth] < 0 for name, depth in (("DFlash", "6"), ("DFlash", "8"), ("MTP", "8"))), \
+        "deeper drafts are no longer slower"
 
     if narrow:
         width = 3.75
-        title = "Only DFlash and MTP made\nQwen3.6 faster"
+        title = "Only DFlash and MTP, with short\ndrafts, made Qwen3.6 faster"
         subtitle = ("Change in decode speed against no\nspeculation: one request at a time,\n"
                     "thinking on, one RTX 3090.")
         note = ("Run O2: ten prompts, 300-token\nreplies, nine blocks; each 95%\n"
                 "interval is within 1 point either way.\n"
-                f"Over twelve runs that day, DFlash at\ndepth 2 gave between {spread}.\n"
+                "UD-Q4_K_XL, llama.cpp 3737e4137.\n"
+                f"Over twelve runs on 26 August,\nDFlash at depth 2 gave {spread}.\n"
                 f"DFlash, MTP and the external draft\nmodel had {span} less\n"
-                "of the target on the GPU; the bars\ninclude that cost.")
+                "of the target on the GPU than with no\nspeculation; the bars include that cost.")
         left, right, lo, hi = 0.12, 3.66, -92.0, 45.0
-        pitch, head_line, top, note_h = 0.4, 0.17, 1.52, 1.54
+        pitch, head_line, top, note_h = 0.4, 0.17, 1.52, 1.71
     else:
         width = 8.38
-        title = "Only DFlash and MTP made Qwen3.6 faster"
+        title = "Only DFlash and MTP, with short drafts, made Qwen3.6 faster"
         subtitle = ("Change in decode speed against no speculation: one request at a time, thinking on, "
                     "one RTX 3090.")
         note = ("Run O2: ten prompts, 300-token replies, nine blocks; each 95% interval is within "
                 "1 point either way.\n"
-                f"Over twelve runs that day, DFlash at depth 2 gave between {spread}.\n"
+                f"UD-Q4_K_XL, llama.cpp 3737e4137. Over twelve runs on 26 August, DFlash at depth 2 gave {spread}.\n"
                 f"DFlash, MTP and the external draft model had {span} less of the target on the "
-                "GPU; the bars include that cost.")
+                "GPU than with no\nspeculation; the bars include that cost.")
         left, right, lo, hi = 2.0, 8.12, -90.0, 34.0
-        pitch, head_line, top, note_h = 0.29, 0.19, 1.0, 0.72
+        pitch, head_line, top, note_h = 0.29, 0.19, 1.0, 0.89
 
     # a wide canvas has room for each group's name on one line
     groups = [(head if narrow else (" ".join(head),), arms) for head, arms in GROUPS]
