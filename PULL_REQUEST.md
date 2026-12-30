@@ -84,6 +84,11 @@ calls (patch archived, 15 insertions, timing and logging only):
 | drafter `generate()` | 17.27 | 24.2 % |
 | unattributed | 15.05 | 21.1 % |
 
+**Correction, 2026-12-30.** These count the warm-up request. Over the measured
+requests the checkpoint calls are about 49 per cent of the excess, the
+drafter's `generate()` about 22, and about 29 per cent is unattributed (ERRATA
+A21).
+
 **What that boundary is, measured.** The timers surround `ckpt.update_tgt`,
 `ckpt.load_tgt` and `ckpt.load_dft`, and those call
 `llama_state_seq_get_data_ext` / `set_data_ext`, which at `3737e4137` begin with
@@ -116,6 +121,11 @@ it rules out is that the time was spent waiting on target work queued
 before the call. The patch is archived, 31 insertions in one
 file; the tree was restored to stock afterwards, verified by the library hash
 returning to `a0cbe4d0…`.
+
+**Correction, 2026-12-30.** T4's figures above include the warm-up request.
+Over the measured requests the calls take about 35 seconds rather than 39, each
+component about 10 to 11 per cent less, and every repeat has 705 creates and
+650 restores (ERRATA A21).
 
 **What the four-repeat timer matrix contains** is `baseline`, `spec-draft-n8`
 and `spec-dflash-n2`, twelve logs, four repeats each. `spec-draft-n8` emits 1513
@@ -355,10 +365,14 @@ adversarial pass over this branch's own commits found:
 - **A13 was built from `*__rep0.log`**, one arm-run per arm however many repeats
   it had. Over every repeat of every run the base grows from 73 to **517** and the
   claim survives, with the margin between the two groups narrowing from 0.5 pp to
-  **0.20 pp**.
+  **0.20 pp**. Over the measured requests the two counters are equal where no
+  checkpoint was taken (ERRATA A21).
 - **The threshold scorecard**, which reads the same file and was keyed by
   `(run, arm)` in a dict, goes from **35 / 37 to 78 / 86**. Three of the eight
   misses are `spec-draft-n1`; the other five sit within 2 pp of the boundary.
+  Over the measured requests it scores 85 arm-runs (ERRATA A21).
+  Runs C, D, E and H were left out. With them it is 95 / 110, with 15 misses,
+  and 95 / 109 over the measured requests, with 14 (ERRATA A22).
 - **The teardown guard** waited for the GPU to fall below an absolute 2048 MiB,
   so anything else using the card failed every arm-run. It compares against the
   pre-run reading now.
@@ -385,7 +399,7 @@ adversarial pass over this branch's own commits found:
   stopped, a configuration column nobody read, the `100 %` on a total row. Each
   is compared against a value derived from the data, and the measurement says
   so: on 2026-12-30 the probe perturbed all 2 446 numbers across all 128
-  parsed tables of commit `a86aebdedb26` and caught every one, in 32 shards
+  parsed tables of commit `83e5a74cda9a` and caught every one, in 32 shards
   whose control passed before the work and again after it. A set made over
   stale attestations starts with the assertions that read them failing, which
   cannot be true before the run that writes them; each attestation records
@@ -394,7 +408,7 @@ adversarial pass over this branch's own commits found:
   rather than assumed: `analysis/table_coverage.py --aggregate` over the 32
   attestations, which are committed under
   `v4_audit_2026_08_25/coverage_attestations/`, reports **32 shards, one head
-`a86aebdedb26`, one checker `d5193848d7a0`, 2 446 locations covered exactly
+`83e5a74cda9a`, one checker `d5193848d7a0`, 2 446 locations covered exactly
 once, 0 survived**, each attestation carrying the head, the
   checker hash, the population digest, both controls and every location as a
   character span. Before 2026-08-30 nothing showed the eight had all run, or
@@ -403,7 +417,7 @@ once, 0 survived**, each attestation carrying the head, the
   grows as the coverage does and a clean run is only clean for the tree it ran
   on: the run before this one covered 2 252 numbers across 119 tables.
   `analysis/table_coverage.py --probe --covered --every-cell` is the
-  measurement and **A19** the accounting; 329 code and 84 data and document perturbations
+  measurement and **A19** the accounting; 357 code and 84 data and document perturbations
   remain permanent tests.
 
   Parsing them rather than reading them found twenty-one more published
@@ -448,7 +462,8 @@ changed. Nothing in it was rejected.
   run V3's within-invocation square, above. Run V overstated one arm by about
   3.3 pp; the sign flip it was written about survives both designs.
 - **A12's boundary.** Answered by measurement: run T4 splits the checkpoint
-  timers and the wait is **0.002 s of 39.09 s**, above. The four-repeat timer
+  timers and the wait is **0.002 s of 39.09 s**, above (with the warm-up
+  request; ERRATA A21). The four-repeat timer
   matrix has no MTP arm.
 - **Scope.** The controlled tier is runs A to W, not A to T3. Its findings are
   for llama.cpp `3737e4137` under the recorded configuration, not "current
@@ -586,11 +601,11 @@ review:
 python analysis/rederive_from_logs.py bench   # raw logs -> four audit files
 python analysis/verify_claims.py          # 3844 assertions, re-derived
 python analysis/check_data_integrity.py   # structure of all 77 run directories
-python -m unittest discover tests         # 611 regressions for defects shipped here
+python -m unittest discover tests         # 628 regressions for defects shipped here
 python tests/mutate.py                    # break each fix, require its test to fail
 python tests/data_mutate.py               # perturb a measurement or a published
                                           #   figure, require the checker to fail
-                                          #  329 code and 84 data perturbations,
+                                          #  357 code and 84 data perturbations,
                                           #   with a clean-mirror re-check after
                                           #   the last restore
 python analysis/plot_v4_runs.py --check   # charts still match the data

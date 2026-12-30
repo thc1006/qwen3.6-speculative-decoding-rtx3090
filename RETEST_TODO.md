@@ -117,6 +117,7 @@ New work the audit generated that was not on the original list:
   threshold transfers and the slope does not
 - the checkpoint path, timed in the source rather than inferred from log
   intervals: 39.07 s of a 71.4 s excess, replicated in a second balanced run
+  (both with the warm-up request; [ERRATA A21](ERRATA.md#a21-five-records-counted-the-warm-up-requests))
 - two runs of one configuration that are identical in every recorded respect,
   produce byte-identical output, and differ by 3.4 % on one arm
   ([A16](ERRATA.md#a16-two-runs-identical-in-every-recorded-respect-and-byte-identical-in-output-differ-by-34--on-one-arm))
@@ -205,7 +206,8 @@ requests. Any master comparison must pass `--spec-type` explicitly.
   because the symptom is silent.
 - **Checkpoint invalidation on hybrid targets.**
   [#24055](https://github.com/ggml-org/llama.cpp/issues/24055). The audit
-  measured 1639 checkpoints at a server-reported 82.079 MiB in one arm-run of ten 300-token requests; whether
+  measured 1639 checkpoints at a server-reported 82.079 MiB in one arm-run of ten 300-token requests
+  (1490 without the warm-up request, [ERRATA A21](ERRATA.md#a21-five-records-counted-the-warm-up-requests)); whether
   that is the same bug is untested here.
 
 ### Still open
@@ -269,7 +271,7 @@ requests. Any master comparison must pass `--spec-type` explicitly.
 - ~~**The checkpoint timers, split.**~~ **Done 2026-08-27.**
   `bench/apply_split_timers.py` drains the queue explicitly before each call
   and times the drain: **0.002 s of 39.09 s**, 0.003 % of the excess, so what
-  the 54.7 % measures is post-drain checkpoint state-save/restore API work
+  the 54.7 % (about 49 without the warm-up request) measures is post-drain checkpoint state-save/restore API work
   rather than waiting on target work queued earlier
   ([A12](ERRATA.md#a12-what-the-checkpoint-path-costs-measured-with-timers-in-the-source)).
   The residual is not raw copy cost: it still contains serialisation,

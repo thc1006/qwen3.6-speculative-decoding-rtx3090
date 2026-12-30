@@ -451,6 +451,12 @@ this repository's and is re-derived by `analysis/verify_claims.py`.
 | [#25117](https://github.com/ggml-org/llama.cpp/issues/25117) — DFlash regression on AMD APU with a **quantized MoE target**, ~2× slower than baseline | An independent report of v3's direction, on different hardware |
 | [#27572](https://github.com/ggml-org/llama.cpp/issues/27572) — draft-mtp acceptance collapses to 0.0 under `-np N` | A known concurrency failure mode; any batching measurement must check acceptance did not collapse rather than assume it |
 | [#27569](https://github.com/ggml-org/llama.cpp/issues/27569) — cap the draft context batch instead of inheriting the target's | Bears on long-draft configurations such as the `n_max` 128 arm |
+
+**Correction, 2026-12-30.** The #24055 row counts the warm-up request's
+checkpoints. Over the ten measured requests that arm-run made 1490, 149 per
+request
+([ERRATA A21](ERRATA.md#a21-five-records-counted-the-warm-up-requests)).
+
 - [`thc1006/qwen3.6-vllm-2x3090`](https://github.com/thc1006/qwen3.6-vllm-2x3090) — sibling repository, different engine and hardware topology
 
 ---

@@ -45,6 +45,8 @@ experiment's stated treatment · **E** is a theory error · **F** is metadata.
   - [A18. Run C's spread claim excluded five arms without saying so](#a18-run-cs-spread-claim-excluded-five-arms-without-saying-so)
   - [A19. How much of what this repository publishes would notice if it were wrong](#a19-how-much-of-what-this-repository-publishes-would-notice-if-it-were-wrong)
   - [A20. `--fit` kept a different amount of the target model in host memory for different arms](#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)
+  - [A21. Five records counted the warm-up requests](#a21-five-records-counted-the-warm-up-requests)
+  - [A22. The threshold scorecard left out runs C, D, E and H](#a22-the-threshold-scorecard-left-out-runs-c-d-e-and-h)
 - [B — statistics that were reported incorrectly](#b--statistics-that-were-reported-incorrectly)
   - [B1. mean tok/s was the request-mean only; pooled throughput is materially worse](#b1-mean-toks-was-the-request-mean-only-pooled-throughput-is-materially-worse)
   - [B2. The ± column was across-prompt spread, not repeated-run uncertainty](#b2-the--column-was-across-prompt-spread-not-repeated-run-uncertainty)
@@ -201,6 +203,13 @@ where that branch fires the server counter under-counts: by 11.6 pp for
 `spec-draft-n8`, by 53.3 pp for `ngram-map-k4v-m8`. Where it never fires, at
 every DFlash and MTP arm measured here, the server counter and the drafter's
 own counter agree to within 0.5 pp across 31 arm-runs.
+
+**Correction, 2026-12-30.** These gaps were read with the warm-up requests in
+the drafter's counter. Over the measured requests the two counters are equal
+wherever no checkpoint was taken, `spec-draft-n8`'s gap barely moves, and
+`ngram-map-k4v-m8`'s drafter accepted 1 of 8 drafted tokens where the server
+accepted none, not 8 of 15
+([A21](#a21-five-records-counted-the-warm-up-requests)).
 
 ---
 
@@ -601,6 +610,13 @@ driving the cost, it is not the number of drafted tokens. `n_max` 1 pays a
 drafter forward pass for every single token it proposes; `p_min` 0.90 proposes
 several per round and stops early when unsure.
 
+**Correction, 2026-12-30.** The round counts include the warm-up's drafts. Over
+the measured requests the two configurations differ by 189 per cent in rounds
+rather than 186, rounds per generated token on the `p_min` 0 sweep are about 9
+to 10 per cent lower, the R² the rounds term adds and the refit's bias barely
+move, and the finding stands
+([A21](#a21-five-records-counted-the-warm-up-requests)).
+
 **And this partly rehabilitates the term A7 discarded.** The two-term model,
 rounds and volume, was demoted because rounds earned only 0.064 percentage
 points of R² on the `p_min = 0` sweep. That sweep could not separate them:
@@ -720,6 +736,10 @@ server reports at 82.079 MiB each in one `n_max` 1 arm-run of ten 300-token
 requests (163.9 per request, not 1639, which is what this line said until
 2026-08-27) the counter being unreachable because of it, and the abort it
 caused at `bcb5eeb64`.
+
+**Correction, 2026-12-30.** These count the warm-up request too: the arm-run
+made 1490 checkpoints, 149 per request, over the measured requests
+([A21](#a21-five-records-counted-the-warm-up-requests)).
 
 ### A6. `llama-server` plus a draft model aborts on this model at `bcb5eeb64`
 
@@ -863,6 +883,12 @@ eight requests in flight, the arm without speculation did not repeat itself
 
 ### A12. What the checkpoint path costs, measured with timers in the source
 
+**Correction, 2026-12-30.** The checkpoint counts, times and shares in this
+entry, and the drafter's `generate()` times, include the warm-up request. Over
+the measured requests the checkpoint calls are about 49 per cent of the excess,
+not 55, and about 29 per cent of it is unattributed, not 21
+([A21](#a21-five-records-counted-the-warm-up-requests)).
+
 Two earlier versions of this item over-reached and were corrected. This one is
 measured: llama.cpp was rebuilt with `ggml_time_us()` around the checkpoint
 calls themselves, because log timestamps could not recover the figure and
@@ -932,6 +958,11 @@ its own instrumentation.
 > the tree was restored to stock afterwards, verified by the library returning
 > to `a0cbe4d0…`.
 
+**Correction, 2026-12-30.** T4's figures above include the warm-up request.
+Over the measured requests the calls take about 35 seconds rather than 39, each
+component about 10 to 11 per cent less, and every repeat has 705 creates and
+650 restores ([A21](#a21-five-records-counted-the-warm-up-requests)).
+
 **The accounting.** One ten-prompt arm-run, 3000 generated tokens, decode time
 only, mean of four:
 
@@ -987,6 +1018,11 @@ one measurement and was two. **The timing table above and the run T row here
 come from the same twelve logs**; the run J row is retained because the figure
 118.71 GiB appears in `README.md`, `CHANGELOG.md` and the pull request.
 
+**Correction, 2026-12-30.** Over the measured requests the two runs are 2
+creates and 6 restores apart, 705 and 650 against 703 and 644, and run J's
+combined volume is about 108 GiB. Most of the gap above came from the warm-up
+requests ([A21](#a21-five-records-counted-the-warm-up-requests)).
+
 That is an event-count × reported-size estimate, not measured memory traffic; no
 profiler or memory-controller counter was read. An earlier version added the
 draft component a second time on every create and reported 76.4 and 133.2 GiB.
@@ -1025,6 +1061,13 @@ drafter is 71.4 s slower.
 ---
 
 ### A13. There are two acceptance counters, they disagree, and the disagreement is exactly the checkpoint path
+
+**Correction, 2026-12-30.** The drafter's counter and the checkpoint counts in
+this entry include the warm-up requests. Over the measured requests the two
+counters draft the same number of tokens in every arm-run, and accept the same
+number in every one that took no checkpoint. In the table below
+`ngram-map-k4v-m8` changes most, with 1 of 8 tokens accepted by the drafter
+rather than 8 of 15 ([A21](#a21-five-records-counted-the-warm-up-requests)).
 
 Every acceptance figure this repository has ever published comes from the
 server's `timings.draft_n_accepted / timings.draft_n`. llama.cpp keeps a second
@@ -1403,6 +1446,10 @@ checkpoint total moves from 39.07 s to 39.16 s (0.2 %), the event counts are
 identical at 785 creates and 728 restores in **every** arm-run of both, and the
 share of the excess it explains is 54.7 % against 54.6 %. That attribution
 replicates.
+
+**Correction, 2026-12-30.** Over the measured requests every arm-run of both
+runs makes 705 creates and 650 restores, and the checkpoint calls are about 49
+per cent of the excess ([A21](#a21-five-records-counted-the-warm-up-requests)).
 
 The headline DFlash figure does not replicate at that precision, and run U says
 by how much. [A14](#a14-within-run-repeats-are-not-an-error-bar) already said
@@ -2153,7 +2200,7 @@ perturbed **2 252** numbers across the **119** tables parsed at the time and
 grows as the coverage does, so a clean run is only clean for the tree it ran
 on: parsing the last six tables grew it, and so did run W2's three tables and
 the column it added to A17's. On 2026-12-30, at commit
-`a86aebdedb26`, all **2 446** numbers across all **128** tables were perturbed
+`83e5a74cda9a`, all **2 446** numbers across all **128** tables were perturbed
 one at a time and **every one was caught**, in thirty-two shards whose control
 passed before the work and again after it. A set made over stale attestations
 cannot start that way, since the assertions that read them cannot be true before
@@ -2183,7 +2230,7 @@ moment the opening control passes.
 
 Over the thirty-two attestations committed under
 [`coverage_attestations/`](v4_audit_2026_08_25/coverage_attestations) it
-reports: **32 shards, one head `a86aebdedb26`, one checker `d5193848d7a0`, 2
+reports: **32 shards, one head `83e5a74cda9a`, one checker `d5193848d7a0`, 2
 446 locations covered exactly once, 0 survived**. Covered *exactly once* is the
 part the earlier sentence
 could not say: no location probed twice, none missed, and every shard on the
@@ -2246,7 +2293,7 @@ tables happen to reach, which is the only reason the figure moved. The prose
 half of this repository is, to a first approximation, unchecked.
 
 **And that census counts decimals only.** In the same prose, on the same lines,
-sit **2 912** whole numbers, **395** of which are not a string literal in the
+sit **3 212** whole numbers, **434** of which are not a string literal in the
 checker either. They are reported beside the decimals rather than folded into
 them, because the probe below sampled the decimal population and the rate it
 publishes is about that population; widening what a measured rate refers to,
@@ -2740,6 +2787,133 @@ list for all of them, with `--no-op-offload` if any micro-batch reaches 32 token
 
 ---
 
+### A21. Five records counted the warm-up requests
+
+Found on 2026-12-30. Before the requests an arm-run records, the runner sends
+as many warm-up requests as it runs at once and waits for them, and the server
+log holds those too. Five committed files were read from whole logs, so they
+count the warm-up as well as the measured requests: the drafter's own counter
+and the speculative checkpoint events
+([`acceptance_counter_comparison.json`](v4_audit_2026_08_25/data/acceptance_counter_comparison.json)),
+the checkpoint timers of runs T, T3 and T4, one file each, and the drafter
+accounting of runs J2, K1 and M1
+([`spec_accounting_20260826.json`](v4_audit_2026_08_25/data/spec_accounting_20260826.json)).
+The server's counters, the decode times and every throughput figure already
+covered the measured requests only, and none of them moves.
+
+Most of the runs these figures come from send one request at a time, ten
+prompts each, so the warm-up is one request in eleven. The external drafter's
+checkpoint counts in runs T, C and J, its checkpoint time in run T and volume
+in run J, and the `generate()` times in runs T, J2, K1 and M1, fall by 8 to 11
+per cent. Other figures move further. Drafted-token totals fall by up to 60 per
+cent and accepted ones by up to 88 per cent, most on the `ngram-map` arms, and
+at four and eight requests at once, where as many warm-up requests go first,
+the external drafter's checkpoint creates fall by 28 to 44 per cent. These
+readings change:
+
+- **A12.** The checkpoint calls are about 49 per cent of the external drafter's
+  extra decode time, not 55, so they are no longer more than half of it. They
+  are still its largest measured part, and about 29 per cent is left to neither
+  the checkpoints nor the drafter, not 21.
+- **Runs T and J.** A12 puts the gap between them, 13 creates and 19 restores,
+  down to variation between runs. Over the measured requests the gap is 2 and
+  6.
+- **A13.** The two counters draft the same number of tokens in all 535
+  arm-runs. They accept the same number in all 260 arm-runs that took no
+  speculative checkpoint, and in the other 275 the server accepts fewer. The
+  gap A13 published where no checkpoint was taken was the warm-up. In its table
+  `ngram-map-k4v-m8` changes most: the drafter accepted 1 of 8 tokens, not 8 of
+  15, so `spec-draft-n1` now has the widest gap.
+- **Run N.** At `size_m` 48, 8 and 4 the drafter drafted what the server
+  counted, 48, 8 and 4 tokens per repeat, not 55, 15 and 10. It accepted one
+  token in each repeat where the server accepted none, so it reads at most 25
+  per cent, not 70, and these arms are no longer the worst case. `generate()`
+  was called 2979 times per repeat and returned one draft, not 3271 or 3272
+  times and two or three.
+- **The threshold scorecard**, which counts an arm's repeats as one arm-run,
+  scores 85, not 86: one more `ngram-map` arm drafted fewer than 100 tokens,
+  and the five left out drafted at most 72. The sign is right for 78 of the 85
+  on either counter, and both give the same verdict on each, so the published
+  79 against 78, and the verdicts that flipped without the minimum-sample
+  exclusion, came from the warm-up. Like the published table it leaves out runs
+  C, D, E and H, whose committed directories carry other names than the counter
+  record gives them
+  ([A22](#a22-the-threshold-scorecard-left-out-runs-c-d-e-and-h)).
+- **A10.** The two configurations it compares differ by 189 per cent in rounds,
+  not 186. Rounds per generated token on the `p_min` 0 sweep are about 9 to 10
+  per cent lower, and the R² the rounds term adds there barely changes.
+- **The preregistration and the row for upstream issue #24055** count 1639
+  checkpoints. Over the measured requests there are 1490 checkpoints in one
+  `n_max` 1 arm-run, 149 per request.
+
+Three errors found while checking have nothing to do with the warm-up. The
+audit README says `spec-draft-n1` pays 772 saves and 709 restores, and a later
+paragraph about that arm quotes the same pair; they are `spec-draft-n8`'s,
+which A12 gives as run J's. Over the measured requests `spec-draft-n1` made
+1490 creates and 452 restores in each of runs O, O2 and O3. The note under the
+run O table says the server under-reports on four rows, where five rows take
+checkpoints. And the changelog's entry on A13 gives 517 arm-runs with the
+counts of its first set of 73, 31 without a checkpoint and 42 with one; over
+the 517 they are 248 and 269, as A13's table has them.
+
+[`docs/errata/A21.md`](docs/errata/A21.md) gives each affected figure as
+published and over the measured requests. `analysis/measured_requests.py` reads
+the measured values from the release logs into
+[`analysis/measured_requests.json`](analysis/measured_requests.json) with the
+extractors that made the old records, and its `--check` compares the documents
+with them. The older entries and the audit README keep their published figures,
+because `analysis/verify_claims.py`, which is bound to release v4.2, checks
+them against the old records; dated notes beside them point here.
+
+### A22. The threshold scorecard left out runs C, D, E and H
+
+Found on 2026-12-30, while checking A21. The audit README scores run L's
+acceptance boundary against every arm-run for which both an acceptance figure
+and a matched baseline exist. The counter record was joined to the run
+directories by the names the record gives the runs, and the committed
+directories of runs C, D, E and H carry other names, so their 24 arms dropped
+out: 19 of the external drafter and 5 drafter-free.
+`analysis/verify_claims.py`, which is bound to release v4.2, notes the
+difference for run C where it reads that run's sweep, and keeps the join.
+
+The text beside the scorecard leaves two other limits of its scope unsaid. It
+leaves out the six arm-runs at four and eight requests at once, and it reads
+the counter record, which does not hold runs A, B, T4, V2, V3, W and W2. Those
+hold 222 arm-runs with an acceptance figure and a baseline, all but four of
+them repeats of `spec-dflash-n2`, `spec-dflash-n4`, `spec-mtp-n2` and
+`spec-draft-n8`. On the server counter the boundary gets the sign right on 193
+of them: 27 of the misses are `spec-dflash-n4`, just below the boundary and
+faster than no speculation, and the other two are run A's arms, which read 100
+per cent and are slower.
+
+Counted the same way but with all four runs, the boundary gets the sign right
+on 95 of 110 arm-runs on either counter, not on 78 and 79 of 86. The
+self-speculative arms do not change, 57 of 59 on the server counter and 58 on
+the drafter's. The drafter-free arms go from 8 of 11 to 13 of 16, and the
+external drafter from 13 of 16 to 25 of 35 on the server counter and 24 on the
+drafter's. Without the minimum-sample exclusion it is 99 of 114 on the server
+counter and 95 on the drafter's.
+
+There are 15 misses on the server counter, not 8. Four are `spec-draft-n1`; six
+more are the external drafter in runs C and H, at acceptance between 59 and 88
+per cent and 65 to 72 per cent slower than no speculation; and five sit within
+two points of the boundary.
+
+The audit README concludes beside the table that the boundary holds inside the
+self-speculative family and not across families. The four runs add no
+self-speculative arm, and what they add bears out the second half: none of the
+35 external drafter arms is faster than no speculation, at any acceptance up to
+88 per cent, and none of the 16 drafter-free ones is either.
+
+Over the measured requests (A21) it is 95 of 109 on the server counter and 94
+on the drafter's, with 14 misses on the server counter. The two counters then
+disagree on one arm, run C's `spec-draft-n4`, which reads 45 per cent on the
+server counter and 64 on the drafter's and is 71 per cent slower.
+
+The published figures are in the audit README, the pull request description and
+the changelog; dated notes beside them point here. `analysis/scorecard_runs.py
+--check` derives the figures above from the records.
+
 ## B — statistics that were reported incorrectly
 
 ### B1. `mean tok/s` was the request-mean only; pooled throughput is materially worse
@@ -2953,6 +3127,10 @@ parsed now, against each other as well as against the data, and
 `tests/data_mutate.py` perturbs both.
 
 The 39.07 s, the 54.7 %, the 24.3 %, the 24.2 % and the 21.1 % are unaffected.
+
+**Correction, 2026-12-30.** All of these include the warm-up request. Over the
+measured requests the merged restore row is about 27 per cent
+([A21](#a21-five-records-counted-the-warm-up-requests)).
 
 ## C — artefact and scope naming
 

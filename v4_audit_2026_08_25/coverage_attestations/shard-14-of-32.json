@@ -1,61 +1,64 @@
 {
-  "head_sha": "a86aebdedb26322828a1fa10aa71c4a48d92e90e",
+  "head_sha": "83e5a74cda9a3d1a71cd0ad01bb001854b14b418",
   "checker_sha256": "d5193848d7a06ed4f6e8f7b52f8a612773384be9c4baf412676973b9834f23a8",
-  "population_sha256": "0b1ef605b54e184f8cce93e471a691a170536584dde4ecb8fb3d4177628d0f8f",
+  "population_sha256": "b166084fd9fe4cda8ec4ecbbe5c11b908aa0cb2260656c785a8d96f70f3500e4",
   "population_size": 2446,
   "shard": [
     14,
     32
   ],
-  "baseline_allowed": [],
+  "baseline_allowed": [
+    "probe: and every place it attests is a place this tree still has",
+    "probe: and the population digest they recorded is this tree's"
+  ],
   "control_before": "pass",
   "control_after": "pass",
   "probed": 75,
   "locations": [
     [
       "ERRATA.md",
-      611,
-      613,
+      627,
+      629,
       1,
       17,
       21
     ],
     [
       "ERRATA.md",
-      611,
-      613,
+      627,
+      629,
       2,
       27,
       30
     ],
     [
       "ERRATA.md",
-      611,
-      613,
+      627,
+      629,
       3,
       37,
       41
     ],
     [
       "ERRATA.md",
-      611,
-      614,
+      627,
+      630,
       1,
       21,
       24
     ],
     [
       "ERRATA.md",
-      611,
-      614,
+      627,
+      630,
       2,
       30,
       33
     ],
     [
       "ERRATA.md",
-      611,
-      614,
+      627,
+      630,
       3,
       40,
       43
@@ -518,96 +521,96 @@
     ],
     [
       "v4_audit_2026_08_25/README.md",
-      1211,
-      1213,
+      1244,
+      1246,
       2,
       26,
       30
     ],
     [
       "v4_audit_2026_08_25/README.md",
-      1211,
-      1213,
+      1244,
+      1246,
       3,
       38,
       42
     ],
     [
       "v4_audit_2026_08_25/README.md",
-      1211,
-      1213,
+      1244,
+      1246,
       4,
       49,
       52
     ],
     [
       "v4_audit_2026_08_25/README.md",
-      1211,
-      1214,
+      1244,
+      1247,
       2,
       28,
       32
     ],
     [
       "v4_audit_2026_08_25/README.md",
-      1211,
-      1214,
+      1244,
+      1247,
       3,
       40,
       44
     ],
     [
       "v4_audit_2026_08_25/README.md",
-      1211,
-      1214,
+      1244,
+      1247,
       4,
       51,
       54
     ],
     [
       "v4_audit_2026_08_25/README.md",
-      1211,
-      1215,
+      1244,
+      1248,
       2,
       28,
       31
     ],
     [
       "v4_audit_2026_08_25/README.md",
-      1211,
-      1215,
+      1244,
+      1248,
       3,
       39,
       42
     ],
     [
       "v4_audit_2026_08_25/README.md",
-      1211,
-      1215,
+      1244,
+      1248,
       4,
       49,
       52
     ],
     [
       "v4_audit_2026_08_25/README.md",
-      1211,
-      1216,
+      1244,
+      1249,
       2,
       28,
       32
     ],
     [
       "v4_audit_2026_08_25/README.md",
-      1211,
-      1216,
+      1244,
+      1249,
       3,
       42,
       45
     ],
     [
       "v4_audit_2026_08_25/README.md",
-      1211,
-      1216,
+      1244,
+      1249,
       4,
       54,
       57

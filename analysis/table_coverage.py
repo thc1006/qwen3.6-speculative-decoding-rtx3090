@@ -100,6 +100,12 @@ EXCLUDED = {
         "by presence, because R appears twice in that document, and not by "
         "forbidding adjacent values, because the run-to-run spread it also quotes is "
         "one step from R and that produced a false failure",
+    "docs/errata/A21.md":
+        "A21's figures as published and over the measured requests. Not censused "
+        "while v4.2 stands: verify_claims.py pins len(DOCS) and the decimal prose "
+        "census and is bound to that tag. Every table in it is rebuilt from the "
+        "records by analysis/measured_requests.py, whose --check compares it byte "
+        "for byte",
     "v4_audit_2026_08_25/PROSPECTIVE_PLAN_SIBLINGS.md":
         "not censused while v4.2 stands, for the reason the plans beside it give: "
         "verify_claims.py pins len(DOCS) and the decimal prose census and is bound "

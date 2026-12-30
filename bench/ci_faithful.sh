@@ -214,6 +214,8 @@ run rederive_run_s -- python3 analysis/rederive_run_s.py
 run figure_registry -- python3 analysis/figure_registry.py --strict
 run readme_frontpage -- python3 analysis/readme_frontpage.py --check
 run placement_effects -- python3 analysis/placement_effects.py --check
+run measured_requests -- python3 analysis/measured_requests.py --check
+run scorecard_runs -- python3 analysis/scorecard_runs.py --check
 run layer_a_slope -- python3 analysis/layer_a_slope.py --check v6_pilot_layer_a_2026_10_02/data/pilot_layer_a_pilotB_20261002_171035
 run past_threshold -- python3 analysis/past_threshold_fit.py
 # The sixth step of that job, which this script did not have either: every run

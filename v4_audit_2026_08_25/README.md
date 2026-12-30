@@ -774,6 +774,19 @@ because on ten drafted tokens the two counters read 0.0 % and 70.0 % for the
 same arm-run. Excluding them is not tidying; it is refusing to score a rate
 that has no denominator.
 
+**Correction, 2026-12-30.** Over the measured requests the table scores 85
+arm-runs, 78 of them right, with either counter giving the same verdict on
+each. The rescoring and the flips above came from the warm-up
+([ERRATA A21](../ERRATA.md#a21-five-records-counted-the-warm-up-requests)).
+
+**Correction, 2026-12-30.** The table and the counts above leave out runs C, D,
+E and H. With them, on the counters as published, the boundary gets the sign
+right on 95 of 110 arm-runs on either counter: 57 of 59 self-speculative (58 on
+the drafter's counter), 13 of 16 drafter-free and 25 of 35 on the external
+drafter (24 on the drafter's counter). Over the measured requests it gets 95 of
+109 right on the server counter and 94 on the drafter's
+([ERRATA A22](../ERRATA.md#a22-the-threshold-scorecard-left-out-runs-c-d-e-and-h)).
+
 The two misses are the informative ones:
 
 | arm | acceptance | measured | why it is interesting |
@@ -987,6 +1000,15 @@ checkpoint and on none that does not ([A13](../ERRATA.md#a13-there-are-two-accep
 An earlier version of this section reported the 0.0 % alone and called it
 "acceptance"; that was wrong.
 
+**Correction, 2026-12-30.** The drafter's figures above include the warm-up
+request. Over the measured requests it drafted 48, 8 and 4 tokens per repeat at
+`size_m` 48, 8 and 4, the same as the server, and accepted one token in each
+repeat, so it reads at most 25 per cent and these arms are no longer the worst
+case. `generate()` was called 2979 times per repeat, 8937 over the thirty
+requests, and returned three drafts in all, so the method the next paragraph
+says drafts twice in 3271 opportunities drafts once in 2979
+([ERRATA A21](../ERRATA.md#a21-five-records-counted-the-warm-up-requests)).
+
 The draft-length question cannot be asked of a method that drafts twice in 3271
 opportunities, so run N answers a different question than it was designed to: on
 this workload the ngram-map families are a no-op costing one to two per cent.
@@ -1094,6 +1116,12 @@ checkpoints, and under-reports on the four rows that do: `spec-draft-n1` reads
 77.3 %. See [A13](../ERRATA.md#a13-there-are-two-acceptance-counters-they-disagree-and-the-disagreement-is-exactly-the-checkpoint-path).
 No throughput figure in this table depends on either counter.
 
+**Correction, 2026-12-30.** Over the measured requests the two counters are
+equal on the three self-speculative rows, five rows take checkpoints rather
+than four, and the drafter accepted 42 of the 72 tokens `ngram-map-k4v-m8`
+drafted
+([ERRATA A21](../ERRATA.md#a21-five-records-counted-the-warm-up-requests)).
+
 Three things this table settles that no earlier table could.
 
 **The purpose-built draft paths win and the general-purpose external drafter
@@ -1117,6 +1145,11 @@ except `spec-mtp-n2`, and is **75 % slower** on pooled decode rate, 73 % on aggr
 survives that row. What separates it from `spec-dflash-n2` at 72.3 % is the
 772 checkpoint saves and 709 restores it pays and DFlash does not
 ([A12](../ERRATA.md#a12-what-the-checkpoint-path-costs-measured-with-timers-in-the-source)).
+
+**Correction, 2026-12-30.** The 772 and 709 are `spec-draft-n8`'s, which ERRATA
+A12 gives as run J's. Over the measured requests `spec-draft-n1` made 1490
+creates and 452 restores in each of runs O, O2 and O3
+([ERRATA A21](../ERRATA.md#a21-five-records-counted-the-warm-up-requests)).
 
 **v1's methods are the three worst rows.** `ngram-cache`, `ngram-mod-n24` and
 the external drafter are what this repository originally benchmarked, and they
@@ -1282,6 +1315,11 @@ Not settled, and honestly out of reach here:
 | why two runs of the same configuration differ by 3.4 % on one arm | identical binary, identical models, identical fit, identical clocks, byte-identical output ([A16](../ERRATA.md#a16-two-runs-identical-in-every-recorded-respect-and-byte-identical-in-output-differ-by-34--on-one-arm)). Nothing recorded distinguishes them |
 | every thinking-off comparison here | the arms generated different numbers of tokens, and controlling for it moves each model-drafting arm by +2.5 to +16.8 pp and flips one published sign ([A17](../ERRATA.md#a17-the-thinking-off-comparisons-are-not-comparisons-of-the-same-amount-of-work)). `BENCH_IGNORE_EOS` measures it properly; no archived run used it |
 | expert routing | never instrumented, and after A7 and A12 nothing demands it |
+
+**Correction, 2026-12-30.** Over the measured requests the checkpoint share in
+the rows above is about 49 per cent, the drafter's `generate()` about 22 and
+the unattributed part about 29
+([ERRATA A21](../ERRATA.md#a21-five-records-counted-the-warm-up-requests)).
 
 Absolute rates must not be compared across runs that differ in `-ngl`, `-c` or
 `--fit-target`; the table in [`../BENCHMARK_ENV.md`](../BENCHMARK_ENV.md) says
@@ -1538,6 +1576,11 @@ every partially accepted round. The server reports 82.079 MiB per checkpoint,
 draft lengths 1 to 16 and MTP zero times at 1 to 8
 ([ERRATA A12](../ERRATA.md#a12-what-the-checkpoint-path-costs-measured-with-timers-in-the-source)).
 
+**Correction, 2026-12-30.** The 772 and 709 are `spec-draft-n8`'s, counted with
+the warm-up request. Over the measured requests `spec-draft-n1` made 1490
+creates and 452 restores
+([ERRATA A21](../ERRATA.md#a21-five-records-counted-the-warm-up-requests)).
+
 **Every arm here that represents a method v1 benchmarked is below baseline.**
 That is four rows, not three: v1 tested an external draft model, `ngram-cache`
 and `ngram-mod`, and the external drafter appears twice: `spec-draft-n8` and
@@ -1629,6 +1672,19 @@ the boundary**: `ngram-map-k4v-m8` at 50.0 % three times while moving −0.3 to
 47.9 % and **+10.6 %**. A threshold is uninformative at its own boundary; that
 is what those five say.
 
+**Correction, 2026-12-30.** Over the measured requests: 85 arm-runs, 78 right
+on either counter, and five left out that drafted at most 72 tokens, against at
+least 144 for the rest. There are seven misses, and `ngram-map-k4v-m8` is two
+of them, not three
+([ERRATA A21](../ERRATA.md#a21-five-records-counted-the-warm-up-requests)).
+
+**Correction, 2026-12-30.** These also leave out runs C, D, E and H. With them,
+over the measured requests, 95 of 109 are right, 87 per cent, and there are 14
+misses: four are `spec-draft-n1`, six more are the external drafter at 59 to 88
+per cent acceptance in runs C and H, and four sit within two points of the
+boundary
+([ERRATA A22](../ERRATA.md#a22-the-threshold-scorecard-left-out-runs-c-d-e-and-h)).
+
 > Published as **35 / 37** until 2026-08-27. That scorecard came from
 > `analysis/compare_acceptance_counters.py`, which read only `*__rep0.log` and
 > predated runs O2, O3, T, T3, U and V. Over every repeat of every run the base
@@ -1656,6 +1712,12 @@ state management: 17.24 s in `generate()` in run J2 against 1.89 s for MTP at
 every self-speculative arm measured the span is 1.89 s to 6.27 s, still a
 fraction of the dense drafter's
 ([ERRATA A12](../ERRATA.md#a12-what-the-checkpoint-path-costs-measured-with-timers-in-the-source)).
+
+**Correction, 2026-12-30.** These figures include the warm-up. Over the
+measured requests that arm-run of the external drafter made 703 creates and 644
+restores, about 108 GiB nominal, the checkpoint calls are about 49 per cent of
+the excess, and the drafter times are about 8 to 9 per cent lower
+([ERRATA A21](../ERRATA.md#a21-five-records-counted-the-warm-up-requests)).
 
 ![v1 300-token matrix: request-mean vs pooled throughput](../analysis/plot_mean_by_config.png)
 
@@ -1823,6 +1885,12 @@ does, over one ten-prompt arm-run of 3000 tokens:
 | drafter `generate()` | 17.27 | 24.2 % |
 | unattributed | 15.05 | 21.1 % |
 
+**Correction, 2026-12-30.** These count the warm-up request's checkpoints and
+drafting. Over the measured requests the checkpoint calls are about 49 per cent
+of the excess, not more than half, the drafter's `generate()` about 22, and
+about 29 per cent is unattributed
+([ERRATA A21](../ERRATA.md#a21-five-records-counted-the-warm-up-requests)).
+
 **More than half of the excess is spent inside the checkpoint calls** —
 39.07 s, reproducible to two hundredths of a second across four arm-runs, at a
 median of 21.9 ms per save and 22.4 ms per restore. Inside, not on: the state
@@ -1837,6 +1905,12 @@ Both sides of that comparison are measured at the same depth: all twelve logs
 of the run are extracted, four repeats per arm. `baseline` and `spec-dflash-n2`
 emit zero checkpoint records in every one of their four arm-runs, and
 `spec-draft-n8` emits 785 saves and 728 restores in every one of its four.
+
+**Correction, 2026-12-30.** The two paragraphs above count the warm-up request.
+Over the measured requests the calls take about 35 seconds, each of
+`spec-draft-n8`'s four arm-runs makes 705 saves and 650 restores, and
+`spec-dflash-n2` spends about 3 seconds drafting
+([ERRATA A21](../ERRATA.md#a21-five-records-counted-the-warm-up-requests)).
 
 The measurement required rebuilding llama.cpp with timers around the four
 checkpoint calls, so that run alone is not on a stock binary. It was used as its
