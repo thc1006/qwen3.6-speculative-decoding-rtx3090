@@ -1,69 +1,72 @@
 {
-  "head_sha": "a86aebdedb26322828a1fa10aa71c4a48d92e90e",
+  "head_sha": "83e5a74cda9a3d1a71cd0ad01bb001854b14b418",
   "checker_sha256": "d5193848d7a06ed4f6e8f7b52f8a612773384be9c4baf412676973b9834f23a8",
-  "population_sha256": "0b1ef605b54e184f8cce93e471a691a170536584dde4ecb8fb3d4177628d0f8f",
+  "population_sha256": "b166084fd9fe4cda8ec4ecbbe5c11b908aa0cb2260656c785a8d96f70f3500e4",
   "population_size": 2446,
   "shard": [
     1,
     32
   ],
-  "baseline_allowed": [],
+  "baseline_allowed": [
+    "probe: and every place it attests is a place this tree still has",
+    "probe: and the population digest they recorded is this tree's"
+  ],
   "control_before": "pass",
   "control_after": "pass",
   "probed": 76,
   "locations": [
     [
       "ERRATA.md",
-      2863,
-      2865,
+      3037,
+      3039,
       1,
       25,
       30
     ],
     [
       "ERRATA.md",
-      2863,
-      2866,
+      3037,
+      3040,
       1,
       24,
       29
     ],
     [
       "ERRATA.md",
-      2863,
-      2866,
+      3037,
+      3040,
       2,
       37,
       40
     ],
     [
       "ERRATA.md",
-      2863,
-      2867,
+      3037,
+      3041,
       1,
       28,
       32
     ],
     [
       "ERRATA.md",
-      2863,
-      2867,
+      3037,
+      3041,
       2,
       36,
       40
     ],
     [
       "ERRATA.md",
-      2863,
-      2868,
+      3037,
+      3042,
       1,
       25,
       29
     ],
     [
       "ERRATA.md",
-      2863,
-      2868,
+      3037,
+      3042,
       2,
       33,
       37
