@@ -473,6 +473,11 @@ Either force `ignore_eos` + a hard cap so all arms generate identical counts,
 or report pooled throughput only and state the differing lengths.
 **Cost** ~30 min.
 
+**Correction, 2027-01-01.** Forcing `ignore_eos` mostly adds runs of symbols
+once a reply has ended, so it does not give longer replies of the same kind. A
+length-matched comparison needs prompts that run long on their own
+([A23](ERRATA.md#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
+
 ### P1-4 · Repair the prompt set
 
 - `zh_cn` → `zh_hant`; the prompt is Traditional Chinese ([C2](ERRATA.md#c2-the-zh_cn-prompt-is-traditional-chinese)).

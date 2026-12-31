@@ -14,6 +14,7 @@ publication point with its own data set.
   - [The arms did not place the target alike](#the-arms-did-not-place-the-target-alike)
   - [Five records counted the warm-up requests](#five-records-counted-the-warm-up-requests)
   - [The threshold scorecard left out four runs](#the-threshold-scorecard-left-out-four-runs)
+  - [Forced replies mostly added symbols](#forced-replies-mostly-added-symbols)
   - [Run W, and the question it removes](#run-w-and-the-question-it-removes)
   - [The three runs the third review asked for](#the-three-runs-the-third-review-asked-for)
   - [The third review](#the-third-review)
@@ -370,6 +371,18 @@ D, E and H. With them it is 95 of 110 arm-runs, not 78 of 86, and 95 of 109
 over the measured requests. None of the 35 external drafter arms is faster than
 no speculation. ERRATA A22 sets this out and `analysis/scorecard_runs.py
 --check` derives it.
+
+### Forced replies mostly added symbols
+
+Added 2027-01-01. Runs V, V2, V3, W and W2 forced every reply to 300 tokens,
+and on six prompts of ten what that added without speculation is emoji and
+other symbols only. Most of what forcing changes in the gains comes from them;
+on the other four prompts the gains forced and left to stop differ by less
+than 4 points for every setting. The same check corrects the length-matched
+reading of runs D and L, the two thirds of the advantage, the halves of run L
+and the reading of run C's first repeats, and puts the server arguments of
+`run_matrix.sh` in quotes, without which it could not run. ERRATA A23 sets
+these out and `analysis/forced_length.py --check` derives the figures.
 
 ### Run W, and the question it removes
 

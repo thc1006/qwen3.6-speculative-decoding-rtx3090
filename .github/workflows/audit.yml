@@ -279,6 +279,8 @@ jobs:
         run: python analysis/measured_requests.py --check
       - name: ERRATA A22 and its notes say what the scorecard over every run says
         run: python analysis/scorecard_runs.py --check
+      - name: ERRATA A23, its page and notes say what the forced replies and matched prompts hold
+        run: python analysis/forced_length.py --check
       - name: plan Z's premises and design table are what the committed data says
         # A pre-registration that quotes the recorded state on both sides of A16's
         # step, and the reason run T4's trace cannot be attributed to an arm-run,

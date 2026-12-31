@@ -213,6 +213,11 @@ produced, the positions they occupy, the experts routed, and the acceptance
 that follows. V2 shows the sign differs between a forced cap and natural
 stopping, not that length alone causes it.
 
+**Correction, 2027-01-01.** On six of the ten prompts what forcing added
+without speculation is emoji and other symbols only, and most of the shift
+above comes from them. On the other four, the gains free-running and capped
+differ by less than 4 points for every setting (ERRATA A23).
+
 **And run V overstated one arm.** Its `spec-dflash-n2` shift, +9.26 pp, lies
 above **all eight** sessions (max +8.07). The other three of its four numbers
 land inside the eight-session intervals. So the review's objection was right and
@@ -417,7 +422,7 @@ once, 0 survived**, each attestation carrying the head, the
   grows as the coverage does and a clean run is only clean for the tree it ran
   on: the run before this one covered 2 252 numbers across 119 tables.
   `analysis/table_coverage.py --probe --covered --every-cell` is the
-  measurement and **A19** the accounting; 358 code and 84 data and document perturbations
+  measurement and **A19** the accounting; 366 code and 84 data and document perturbations
   remain permanent tests.
 
   Parsing them rather than reading them found twenty-one more published
@@ -601,11 +606,11 @@ review:
 python analysis/rederive_from_logs.py bench   # raw logs -> four audit files
 python analysis/verify_claims.py          # 3844 assertions, re-derived
 python analysis/check_data_integrity.py   # structure of all 77 run directories
-python -m unittest discover tests         # 628 regressions for defects shipped here
+python -m unittest discover tests         # 636 regressions for defects shipped here
 python tests/mutate.py                    # break each fix, require its test to fail
 python tests/data_mutate.py               # perturb a measurement or a published
                                           #   figure, require the checker to fail
-                                          #  358 code and 84 data perturbations,
+                                          #  366 code and 84 data perturbations,
                                           #   with a clean-mirror re-check after
                                           #   the last restore
 python analysis/plot_v4_runs.py --check   # charts still match the data

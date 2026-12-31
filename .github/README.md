@@ -29,9 +29,10 @@ Beyond that setting:
 
 - **Twenty other prompts,** thinking on: DFlash and MTP at depth 2 gave +20.4 % and +21.0 %.
 - **Thinking off,** on the ten prompts of the figure: DFlash and MTP at depth 2 gave
-  +9.9 % and +11.3 % when replies ended on their own, and
-  +18.4 % and +20.9 % when every reply was forced to 300
-  tokens. DFlash at depth 4 gave −1.8 % when left to stop (run W2).
+  +9.9 % and +11.3 % when replies ended on their own, and DFlash at depth 4
+  −1.8 %. Forced to 300 tokens the first two gave +18.4 % and +20.9 %, but
+  on six of the ten prompts what forcing added is only emoji and other
+  symbols, which are easy to draft ([thinking off](#thinking-off), run W2).
 - **Twelve runs of one setting:** DFlash at depth 2 on one day, the figure's run
   among them, gave +17.3 % to +26.7 %, median +24.2 %.
 - **Several requests at once:** the gains shrank or turned into losses; at eight
@@ -241,6 +242,16 @@ Each column is compared with no speculation from its own run. Which of DFlash
 and MTP comes first changes between the columns, and MTP kept more of the
 target in system memory, 1,426 MiB more than DFlash at depth 2, so these runs
 do not rank the two.
+
+The forced column is not the gain on a longer reply. On six of the ten
+prompts, what forcing added to the DFlash and MTP replies, and to those
+without speculation, is only emoji and other symbols, which are easy to
+draft. Over those six, DFlash and MTP at depth 2 gave
++23.3 % and +26.9 % forced, against +6.4 % and +10.9 % left to stop;
+over the other four, +11.8 % and +12.8 % against +11.3 % and +11.4 %. DFlash at
+depth 4 was behind no speculation over the six left to stop (−10.6 %) and ahead
+forced (+14.0 %); over the other four it was ahead both ways
+([ERRATA A23](../ERRATA.md#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
 
 Run R, on the twenty other prompts with replies left to stop, gave
 +8.6 % for DFlash and +13.2 % for MTP.

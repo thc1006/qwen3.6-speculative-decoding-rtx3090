@@ -4599,13 +4599,15 @@ class ASecondInvocationMustNotPoolWithTheFirst(unittest.TestCase):
 
     def test_every_analyser_that_globs_W_is_named_here(self):
         """If a new analyser globs `matrix_W_*`, it inherits the pooling
-        problem, and this is the list that says which ones were checked."""
+        problem, and this is the list that says which ones were checked.
+        `forced_length.py` names the five sessions of the first invocation by
+        their full directory names, so a second invocation cannot join them."""
         import re
         hits = set()
         for f in sorted((self.ROOT / "analysis").glob("*.py")):
             if re.search(r"matrix_W[_*]", f.read_text(encoding="utf-8")):
                 hits.add(f.name)
-        self.assertEqual(hits, {"verify_claims.py"},
+        self.assertEqual(hits, {"forced_length.py", "verify_claims.py"},
                          "an analyser globs matrix_W and is not accounted for; "
                          "check it cannot pool two invocations")
 
@@ -11713,6 +11715,157 @@ class ErrataA22SaysWhatTheRecordsSay(unittest.TestCase):
         self.assertRegex(wf, r"(?m)^ +run: python analysis/scorecard_runs\.py --check$")
         self.assertRegex(self.read("bench/ci_faithful.sh"),
                          r"(?m)^run \S+ -- python3 analysis/scorecard_runs\.py --check$")
+
+
+class ErrataA23SaysWhatTheRecordsSay(unittest.TestCase):
+    """What the forced replies added, the same-prompt comparisons and the other
+    figures A23 corrects. `analysis/forced_length.py` holds the generated page,
+    the entry and the dated notes to the request records."""
+
+    ROOT = Path(__file__).resolve().parents[1]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.f = _analysis("forced_length").figures(cls.ROOT)
+
+    def module(self):
+        return _analysis("forced_length")
+
+    def read(self, rel):
+        return (self.ROOT / rel).read_text(encoding="utf-8")
+
+    def test_the_committed_documents_match_the_records(self):
+        self.module().main(["--check"])
+
+    def test_six_prompts_were_forced_on_in_symbols_and_code_small_in_words(self):
+        f = self.f
+        self.assertEqual(f["padded"], ["short_greet", "short_q", "medium_rec", "long_explain",
+                                       "multi_turn_1", "zh_hant"])
+        self.assertEqual([t for t in f["stopped"] if t not in f["padded"]], ["code_small"])
+        code = next(p for p in f["prompts"] if p["tag"] == "code_small")["baseline"]
+        self.assertLess(code["symbols"], 0.05)
+
+    def test_the_forced_gains_reproduce_the_published_ones(self):
+        """A figure split by prompt group has to add up to the published whole:
+        A17's V2 table and the front page's W2 columns."""
+        errata = self.read("ERRATA.md")
+        table = errata.split("| arm | freerun | hard cap | shift, 95 % t over 8 sessions |\n", 1)[1]
+        rows = [line.split("|")[1:4] for line in table.split("\n\n", 1)[0].splitlines()[1:]]
+        self.assertEqual(len(rows), 4)
+        for arm, free, cap in rows:
+            arm = arm.strip(" `")
+            said = [float(re.search(r"[+−-]\d+\.\d+", c).group().replace("−", "-"))
+                    for c in (free, cap)]
+            got = [round(self.f["gains"]["V2", arm, "all", mode], 2) for mode in (0, 1)]
+            self.assertEqual(got, said, arm)
+        front = _analysis("readme_frontpage").thinking_off(self.ROOT)
+        for row in front["rows"]:
+            for part, label in (("", "all"), ("padded_", "padded"), ("rest_", "rest")):
+                free, cap = (self.f["gains"]["W2", row["arm"], label, mode] for mode in (0, 1))
+                self.assertAlmostEqual(row[f"{part}free_pct"], free, places=9)
+                self.assertAlmostEqual(row[f"{part}pct" if part else "change_pct"], cap, places=9)
+        self.assertEqual(front["padded"], sorted(self.f["padded"]))
+
+    def test_every_paragraph_and_note_is_held(self):
+        s, m = self.module(), _analysis("measured_requests")
+        f = self.f
+        held = {rel: self.read(rel) for rel in ["ERRATA.md", *s.notes(f)]}
+
+        def problems(texts):
+            return m.held_to(texts.__getitem__, "A23", s.HEADING, s.entry(f), s.notes(f))
+
+        self.assertEqual(problems(held), [])
+        cases = [(rel, note, rel) for rel, notes in s.notes(f).items() for note in notes]
+        cases += [("ERRATA.md", p, "ERRATA A23") for p in m.paragraphs(s.entry(f))]
+        for rel, phrase, where in cases:
+            # a note inside a quotation carries the markers on its lines
+            found = re.search(r"[\s>]+".join(map(re.escape, phrase.split())), held[rel])
+            self.assertIsNotNone(found, phrase[:90])
+            said = found.group()
+            digit = max((i for i, c in enumerate(said) if c in "0123456789"), default=None)
+            changed = (said[:digit] + str((int(said[digit]) + 1) % 10) + said[digit + 1:]
+                       if digit is not None else said.rsplit(None, 1)[0])
+            for label, other in (("changed", changed), ("removed", "")):
+                text = held[rel][:found.start()] + other + held[rel][found.end():]
+                self.assertEqual(problems({**held, rel: text}),
+                                 [f"{where}: {' '.join(phrase.split())[:90]}"], f"{rel}: {label}")
+
+    def test_the_page_is_compared_byte_for_byte(self):
+        s = self.module()
+        real = self.read(s.PAGE)
+        changed = real.replace("| `short_greet` | 60, 100 % |", "| `short_greet` | 61, 100 % |", 1)
+        self.assertNotEqual(changed, real)
+        self.assertEqual(s.check(self.ROOT, {s.PAGE: changed}),
+                         [f"{s.PAGE}: the page is not the records'"])
+
+    def test_the_check_reads_the_documents_it_is_given(self):
+        s = self.module()
+        rel = "PULL_REQUEST.md"
+        real = self.read(rel)
+        changed = real.replace("On six of the ten prompts what forcing added",
+                               "On five of the ten prompts what forcing added", 1)
+        self.assertNotEqual(changed, real)
+        self.assertEqual(len(s.check(self.ROOT, {rel: changed})), 1)
+
+    def test_the_claims_job_and_the_gate_run_it(self):
+        wf = self.read(".github/workflows/audit.yml")
+        self.assertRegex(wf, r"(?m)^ +run: python analysis/forced_length\.py --check$")
+        self.assertRegex(self.read("bench/ci_faithful.sh"),
+                         r"(?m)^run \S+ -- python3 analysis/forced_length\.py --check$")
+
+
+class RunMatrixPassesItsServerArgsAsOneString(unittest.TestCase):
+    """README tells a reader to run `run_matrix.sh`. It passed `--server-args`
+    unquoted, so `bench_runner.py` stopped at the first arm that used it. Run the
+    script with an interpreter that only records its arguments, then give each
+    call to the runner's own parser."""
+
+    ROOT = Path(__file__).resolve().parents[1]
+
+    def test_the_runner_takes_every_call(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            recorder = tmp / "python"
+            recorder.write_text('#!/usr/bin/env bash\nshift\nprintf \'%s\\0\' "$@" > '
+                                '"$CALLS/$(ls "$CALLS" | wc -l)"\n', encoding="utf-8")
+            recorder.chmod(0o755)
+            calls = tmp / "calls"
+            calls.mkdir()
+            env = dict(os.environ, PY=str(recorder), CALLS=str(calls), OUT=str(tmp / "out"),
+                       MODEL_DRAFT_06B="/a path/draft.gguf")
+            run = subprocess.run(["bash", str(self.ROOT / "run_matrix.sh")], env=env,
+                                 capture_output=True, text=True, timeout=60)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            argvs = [p.read_bytes().decode().split("\0")[:-1]
+                     for p in sorted(calls.iterdir(), key=lambda p: int(p.name))]
+            spec = importlib.util.spec_from_file_location("bench_runner_read",
+                                                          self.ROOT / "bench_runner.py")
+            runner = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(runner)
+            seen = []
+
+            def recorded(config, server_args, *a, **k):
+                seen.append((config, server_args))
+                return {"rows": []}
+
+            for argv in argvs:
+                with mock.patch.object(runner, "run_config", recorded), \
+                        mock.patch.object(runner.subprocess, "check_output",
+                                          side_effect=OSError), \
+                        mock.patch.object(sys, "argv", ["bench_runner.py", *argv]), \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    runner.main()
+        self.assertEqual(seen, [
+            ("baseline", []),
+            ("ngram-cache", ["--spec-type", "ngram-cache"]),
+            ("ngram-mod-n24", ["--spec-type", "ngram-mod", "--spec-ngram-size-n", "24",
+                               "--draft-min", "48", "--draft-max", "64"]),
+            ("draft-qwen3-0.6b", ["--model-draft", "/a path/draft.gguf", "--draft-max", "16",
+                                  "--draft-min", "4"]),
+        ])
+        for name, (_, server_args) in zip(("ngram-cache", "ngram-mod"), seen[1:3]):
+            record = json.loads((self.ROOT / "results" / f"{name}.json").read_text(encoding="utf-8"))
+            self.assertEqual(server_args, record["server_args"], name)
 
 
 class ErrataA20SaysWhatTheRecordSays(unittest.TestCase):
