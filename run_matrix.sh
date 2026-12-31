@@ -16,7 +16,8 @@
 #
 # Do not use this script for new measurements. Use bench/retest_runner.py.
 # Host-specific paths are now environment variables with the original values
-# as defaults.
+# as defaults. The --server-args were quoted on 2027-01-01: unquoted, as this
+# was committed, bench_runner.py rejects them (ERRATA A23).
 # ---------------------------------------------------------------------------
 # Qwen3.6-35B-A3B spec-decode matrix on RTX 3090
 # Bench each config sequentially; llama-server is restarted between configs.
@@ -43,20 +44,20 @@ echo "=========================================="
 "$PY" "$RUNNER" \
     --config "ngram-cache" \
     --output "$OUT/ngram-cache.json" \
-    --server-args --spec-type ngram-cache
+    --server-args '--spec-type ngram-cache'
 
 # 3. ngram-mod with srogmann's recommended params (from PR #19493 comment)
 "$PY" "$RUNNER" \
     --config "ngram-mod-n24" \
     --output "$OUT/ngram-mod.json" \
-    --server-args --spec-type ngram-mod --spec-ngram-size-n 24 --draft-min 48 --draft-max 64
+    --server-args '--spec-type ngram-mod --spec-ngram-size-n 24 --draft-min 48 --draft-max 64'
 
 # 4. Classic external draft with qwen3:0.6b (pulled locally via Ollama, re-export GGUF)
 #    → qwen3:0.6b is already in Ollama, but we need llama.cpp GGUF. Try auto-download from HF:
 "$PY" "$RUNNER" \
     --config "draft-qwen3-0.6b" \
     --output "$OUT/draft-qwen3-0.6b.json" \
-    --server-args --model-draft "${MODEL_DRAFT_06B:-$HOME/benchmarks/models/qwen3-0.6b/Qwen3-0.6B-Q4_K_M.gguf}" --draft-max 16 --draft-min 4
+    --server-args "--model-draft '${MODEL_DRAFT_06B:-$HOME/benchmarks/models/qwen3-0.6b/Qwen3-0.6B-Q4_K_M.gguf}' --draft-max 16 --draft-min 4"
 
 echo ""
 echo "=== MATRIX COMPLETE ==="
