@@ -11766,6 +11766,52 @@ class ErrataA23SaysWhatTheRecordsSay(unittest.TestCase):
                 self.assertAlmostEqual(row[f"{part}pct" if part else "change_pct"], cap, places=9)
         self.assertEqual(front["padded"], sorted(self.f["padded"]))
 
+    def test_forcing_one_group_leaves_the_others_to_stop(self):
+        s = self.module()
+        held, arm = s.sessions(self.ROOT, "W2"), "spec-dflash-n4"
+        every = [p["tag"] for p in self.f["prompts"]]
+        for tags, mode in (([], 0), (every, 1)):
+            got = s.change("W2", s.forced_on(held, ("baseline", arm), tags), arm, None, 0)
+            self.assertAlmostEqual(got, self.f["gains"]["W2", arm, "all", mode], places=9)
+        self.assertAlmostEqual(self.f["alone"]["W2", arm, "padded"], 9.4, places=1)
+        self.assertAlmostEqual(self.f["alone"]["W2", arm, "rest"], 1.1, places=1)
+
+    def test_a_run_that_did_not_force_is_not_taken_as_forced(self):
+        s = self.module()
+        free, other = s.FORCED["V"][0][0], s.FORCED["V2"][0][0]
+        with mock.patch.dict(s.FORCED, {"V": ((free, other),)}):
+            with self.assertRaisesRegex(ValueError, "did not force the way A23 says"):
+                s.sessions(self.ROOT, "V")
+
+    def test_the_sentences_are_refused_when_the_figures_stop_saying_them(self):
+        s, f = self.module(), self.f
+        arm, mtp = "spec-dflash-n4", ("V2", "spec-mtp-n2")
+        free = f["gains"][(*mtp, "all", 0)]
+        two, cd = f["same"]["two"], f["same"]["cd"]
+        off_five = ("spec-draft-n8", "five", "off")
+        cases = [
+            ("most of the shift", {"alone": {**f["alone"], (*mtp, "padded"): free}}),
+            # forced below left to stop: neither group is most of a rise
+            ("most of the shift",
+             {"gains": {**f["gains"], (*mtp, "all", 1): free - 2},
+              "alone": {**f["alone"], (*mtp, "padded"): free + 0.5, (*mtp, "rest"): free - 6}}),
+            ("forcing one group alone", {"alone": {**f["alone"], ("W", arm, "rest"): -0.5}}),
+            ("start cool", {"first": [dict(r, temp=60) if r["arm"] == "baseline" else r
+                                      for r in f["first"]]}),
+            # one of the two unchanged does not rise on one and fall on the other
+            ("two ways", {"same": dict(f["same"], each={two[0]: {"on": 1.0, "off": 2.0},
+                                                        two[1]: {"on": 1.0, "off": 1.0}})}),
+            ("code_small's reply alone", {"prompts": [
+                dict(p, baseline=dict(p["baseline"], tokens=200)) if p["tag"] == "reasoning" else p
+                for p in f["prompts"]]}),
+            ("round alike", {"same": dict(f["same"], cd={
+                **cd, off_five: dict(cd[off_five], accepted=50.0)})}),
+        ]
+        s.facts(f)
+        for message, changed in cases:
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                s.facts({**f, **changed})
+
     def test_every_paragraph_and_note_is_held(self):
         s, m = self.module(), _analysis("measured_requests")
         f = self.f

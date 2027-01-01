@@ -17,7 +17,8 @@
 # Do not use this script for new measurements. Use bench/retest_runner.py.
 # Host-specific paths are now environment variables with the original values
 # as defaults. The --server-args were quoted on 2027-01-01: unquoted, as this
-# was committed, bench_runner.py rejects them (ERRATA A23).
+# was committed, bench_runner.py rejects them, so the three drafting results in
+# results/ were not produced by this file as committed (ERRATA A23).
 # ---------------------------------------------------------------------------
 # Qwen3.6-35B-A3B spec-decode matrix on RTX 3090
 # Bench each config sequentially; llama-server is restarted between configs.

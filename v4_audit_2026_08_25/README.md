@@ -349,11 +349,11 @@ that then varies by 0.89 %. Three other arms measured across the same repeats
 show no such step (+0.35 % to +0.47 %), because only the first arm of the first
 repeat starts on an idle, cool card.
 
-**Correction, 2027-01-01.** Those three arms are not typical. Of the 12 arms
-besides the baseline, six have a first repeat within 1 per cent of the other
-four, five are 2 to 6 per cent faster in it and one is 1 per cent slower. Only
-the baseline's first repeat started on an idle card; the others started at 60
-to 71 °C with the GPU busy
+**Correction, 2027-01-01.** A cool card does not explain the first-repeat steps
+in other arms. Of the 12 arms besides the baseline, six have a first repeat
+within 1 per cent of the other four, five are 2 to 6 per cent faster in it and
+one is 1 per cent slower. Only the baseline's first repeat started on a cool
+card, at 35 °C; the others started at 60 to 71 °C
 ([ERRATA A23](../ERRATA.md#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
 
 ---
@@ -701,9 +701,9 @@ would mix decode rate with output length.
 
 **Correction, 2027-01-01.** With thinking off the five prompts generated 22,
 60, 96, 300 and 300 tokens, not 300 each. Restricting to them also changes
-which prompts are compared: with thinking on, where every reply is 300 tokens,
-it moves `spec-dflash-n4` from +21 to +29 per cent. On the same five it gains
-29 per cent with thinking on and 14 with it off
+which prompts are compared: keeping only those five in the thinking-on half,
+where every reply is 300 tokens, moves `spec-dflash-n4` from +21 to +29 per
+cent. On the same five it gains 29 per cent with thinking on and 14 with it off
 ([ERRATA A23](../ERRATA.md#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
 
 | arm | thinking ON | | thinking OFF | |
@@ -1353,10 +1353,11 @@ the unattributed part about 29
 ([ERRATA A21](../ERRATA.md#a21-five-records-counted-the-warm-up-requests)).
 
 **Correction, 2027-01-01.** The row on thinking-off comparisons says no
-archived run used `BENCH_IGNORE_EOS`. Runs V, V2, V3, W and W2 did. On six
-prompts of ten what forcing added without speculation is symbols only, so
-those runs do not measure longer replies of the same kind, and the shifts the
-row quotes also change which prompts are compared
+archived run used `BENCH_IGNORE_EOS`. Runs V and V2 did, and V3, W and W2 sent
+`ignore_eos` on their capped arms through `BENCH_HARDCAP_SUFFIX`. On six
+prompts of ten what forcing added without speculation is symbols only, so none
+of these runs, including V in the Files table below, measures longer replies of
+the same kind. The shifts the row quotes also change which prompts are compared
 ([ERRATA A23](../ERRATA.md#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
 
 Absolute rates must not be compared across runs that differ in `-ngl`, `-c` or

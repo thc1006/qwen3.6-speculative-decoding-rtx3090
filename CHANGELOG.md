@@ -374,15 +374,17 @@ no speculation. ERRATA A22 sets this out and `analysis/scorecard_runs.py
 
 ### Forced replies mostly added symbols
 
-Added 2027-01-01. Runs V, V2, V3, W and W2 forced every reply to 300 tokens,
-and on six prompts of ten what that added without speculation is emoji and
-other symbols only. Most of what forcing changes in the gains comes from them;
-on the other four prompts the gains forced and left to stop differ by less
-than 4 points for every setting. The same check corrects the length-matched
-reading of runs D and L, the two thirds of the advantage, the halves of run L
-and the reading of run C's first repeats, and puts the server arguments of
-`run_matrix.sh` in quotes, without which it could not run. ERRATA A23 sets
-these out and `analysis/forced_length.py --check` derives the figures.
+Added 2027-01-01. Runs V, V2, V3, W and W2 ran each setting left to stop and
+forced to 300 tokens, and on six prompts of ten what forcing added without
+speculation is emoji and other symbols only. Most of what forcing changes in
+the gains comes from them; on the other four prompts, three of which already
+ran to 300 tokens without speculation, the gains forced and left to stop differ
+by less than 4 points for every setting. The same check corrects the
+length-matched reading of runs D and L, the two thirds of the advantage, which
+half of run L had thinking off and the reading of run C's first repeats.
+`run_matrix.sh` now quotes its server arguments; without the quotes it could
+not run. ERRATA A23 sets these out and `analysis/forced_length.py --check`
+derives the figures.
 
 ### Run W, and the question it removes
 
@@ -478,6 +480,10 @@ artefact. Run V's own numbers land inside the eight-session intervals for three
 of four arms, and **outside** for `spec-dflash-n2`, whose +9.26 pp is above all
 eight sessions. That arm's shift is +5.92 pp [+4.86, +6.99]. The review's
 objection was right and its size is **about 3.3 pp on one arm**.
+
+**Correction, 2027-01-01.** That the sign differs between a forced cap and
+natural stopping does not make it a length artefact. On six prompts of ten what
+forcing added without speculation is symbols only (ERRATA A23).
 
 **Run V3; both modes in one square.** `BENCH_HARDCAP_SUFFIX` puts `<arm>` and
 `<arm>-cap` in the same balanced 10×10 rotation, so the contrast is
@@ -960,6 +966,10 @@ and the second half of this entry is what that found.
   6.31 to 11.90 pp and `spec-dflash-n4` changes sign. This closes RETEST_TODO
   P1-3 and turns [A17](ERRATA.md#a17-the-thinking-off-comparisons-are-not-comparisons-of-the-same-amount-of-work)
   from a subset argument into a measurement.
+
+  **Correction, 2027-01-01.** What forcing added without speculation to six
+  prompts of ten is symbols only, so run V does not measure longer replies of
+  the same kind (ERRATA A23).
 - Pooled over every comparable block, the headline arm spans **+17.0 % to
   +27.8 %** with `draft_n` 2441 and acceptance 72.3 % in all 43 of them: the
   speculative work identical to the token, only the time differing.
@@ -1507,6 +1517,10 @@ reverses.
   | M | `draft-mtp` — the method the vLLM sibling uses | **+18.6 %** on aggregate at `n_max` 2, its best MTP arm; nothing was blocking it, it had never been run |
   | N | `ngram-map-k` / `k4v`, never run here | they never engage: 0.0 % acceptance, three lookup hits in thirty requests |
   | O | every method, one baseline, one matrix, one policy | a factor of five, split by drafter architecture |
+
+  **Correction, 2027-01-01.** The length-matched prompts behind row L ran to
+  22, 60, 96, 300 and 300 tokens and are a different set from the ten, so that
+  figure mixes a change of prompts with a change of length (ERRATA A23).
 
 - **ERRATA A11** — speculation is not output-preserving on this build. Against a
   determinism control that holds in every run (170/170 self-reproducible), token

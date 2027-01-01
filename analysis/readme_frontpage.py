@@ -524,6 +524,9 @@ def thinking_off(root: Path) -> dict:
         require(padded in (None, found), f"{dirname}: other prompts were forced on in symbols")
         padded = found
         tags = {r["tag"] for r in rows_of(base)}
+        require(len((tags - padded) & {r["tag"] for r in rows_of(records["baseline"])
+                                       if r["predicted_n"] == 300}) == 3,
+                f"{dirname}: not three of the other four ran to 300 without speculation")
         subsets = {"all": None, "padded": padded, "rest": tags - padded}
         for name in W2_ARMS:
             capped = records[f"{name}-cap"]
@@ -821,7 +824,8 @@ def blocks(data: dict) -> dict[str, str]:
         f"{pct(n2['padded_pct'])} and {pct(mtp['padded_pct'])} forced, against "
         f"{pct(n2['padded_free_pct'])} and {pct(mtp['padded_free_pct'])} left to stop;",
         f"over the other four, {pct(n2['rest_pct'])} and {pct(mtp['rest_pct'])} against "
-        f"{pct(n2['rest_free_pct'])} and {pct(mtp['rest_free_pct'])}. DFlash at",
+        f"{pct(n2['rest_free_pct'])} and {pct(mtp['rest_free_pct'])}; three of those four",
+        "already ran to 300 tokens without speculation. DFlash at",
         f"depth 4 was behind no speculation over the six left to stop "
         f"({pct(n4['padded_free_pct'])}) and ahead",
         f"forced ({pct(n4['padded_pct'])}); over the other four it was ahead both ways",

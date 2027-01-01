@@ -65,6 +65,12 @@ should have used and did not:
 | P3-3 | expert-routing instrumentation | **not done**, and after A7 nothing demands it |
 | P3-4 | dense / FP16 / second-GPU controls | **not done** — out of scope on 24 GiB |
 
+**Correction, 2027-01-01.** Neither the matched prompts nor the forced cap in
+rows P1-3 and P4-3 isolates length: the matched prompts are a different set,
+and what forcing added without speculation to six prompts of ten is symbols
+only
+([A23](ERRATA.md#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
+
 New work the audit generated that was not on the original list:
 
 - the one gap A16 names that this platform can still test, with a plan written

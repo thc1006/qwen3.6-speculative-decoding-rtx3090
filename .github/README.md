@@ -248,7 +248,8 @@ prompts, what forcing added to the DFlash and MTP replies, and to those
 without speculation, is only emoji and other symbols, which are easy to
 draft. Over those six, DFlash and MTP at depth 2 gave
 +23.3 % and +26.9 % forced, against +6.4 % and +10.9 % left to stop;
-over the other four, +11.8 % and +12.8 % against +11.3 % and +11.4 %. DFlash at
+over the other four, +11.8 % and +12.8 % against +11.3 % and +11.4 %; three of those four
+already ran to 300 tokens without speculation. DFlash at
 depth 4 was behind no speculation over the six left to stop (−10.6 %) and ahead
 forced (+14.0 %); over the other four it was ahead both ways
 ([ERRATA A23](../ERRATA.md#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
