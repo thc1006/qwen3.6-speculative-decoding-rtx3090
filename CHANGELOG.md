@@ -379,12 +379,13 @@ forced to 300 tokens, and on six prompts of ten what forcing added without
 speculation is emoji and other symbols only. Most of what forcing changes in
 the gains comes from them; on the other four prompts, three of which already
 ran to 300 tokens without speculation, the gains forced and left to stop differ
-by less than 4 points for every setting. The same check corrects the
-length-matched reading of runs D and L, the two thirds of the advantage, which
-half of run L had thinking off and the reading of run C's first repeats.
-`run_matrix.sh` now quotes its server arguments; without the quotes it could
-not run. ERRATA A23 sets these out and `analysis/forced_length.py --check`
-derives the figures.
+by less than 4 points for every setting, though on the fourth, `code_small`,
+where forcing added words, every setting did worse forced. The same check
+corrects the length-matched reading of runs D and L, the two thirds of the
+advantage, which half of run L had thinking off and the reading of run C's
+first repeats. `run_matrix.sh` now quotes its server arguments; without the
+quotes it could not run. ERRATA A23 sets these out and
+`analysis/forced_length.py --check` derives the figures.
 
 ### Run W, and the question it removes
 

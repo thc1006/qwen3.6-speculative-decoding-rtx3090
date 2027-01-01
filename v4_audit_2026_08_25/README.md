@@ -328,6 +328,11 @@ harder.
 And it means **every historical number in this repository was measured on the
 workload that favours speculation, and speculation still lost.**
 
+**Correction, 2027-01-01.** That the thinking-on workload favours speculation
+is not established. These runs do not separate thinking from reply length for
+the drafting models, and `ngram-mod` cost more with thinking on
+([ERRATA A23](../ERRATA.md#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
+
 ### Thermals and drift
 
 1317 telemetry samples over 110 minutes, 1272 under load:
@@ -763,6 +768,15 @@ predicts it well. Direct answers are shorter and less templated, and Chinese
 free prose least templated of all. **The speed-up is not a property of DFlash;
 it is a property of how predictable the text being generated is**, and the
 thinking channel happens to be very predictable text.
+
+**Correction, 2027-01-01.** Most thinking-off replies in run L stopped before
+300 tokens, `zh_hant` after 32 or 33, so the table and the fall in gain above
+compare replies of different lengths. On the three prompts where
+`spec-dflash-n2` ran to 300 tokens both ways, it accepted 65 per cent of its
+draft tokens with thinking on and 45 with it off on `medium_chat`, 82 and 85 on
+`reasoning` and 61 and 53 on `multi_turn_2`. Three prompts that move both ways
+do not establish the reading above, that thinking text is the more predictable
+([ERRATA A23](../ERRATA.md#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
 
 ### Acceptance sets the sign — and only the sign
 
@@ -1259,9 +1273,11 @@ So the prompt *mix* moves these arms by 0.1, 1.8 and 3.2 pp while the *workload*
 takes two thirds of the advantage away, on both sets. The two figures that come
 from one run and differ only in the prompt set are the first two.
 
-**Correction, 2027-01-01.** Thinking off takes 66 per cent of DFlash's
-advantage on the ten prompts of v1 and 58 on the twenty others, and 48 and 37
-per cent of MTP's, not two thirds throughout
+**Correction, 2027-01-01.** Not two thirds throughout. With thinking off and
+replies left to stop, DFlash's gain at depth 2 is 66 per cent below its
+thinking-on figure on the ten prompts of v1 and 58 below it on the twenty
+others, and MTP's 48 and 37. Most of those replies stop early, so these runs do
+not say how much thinking itself takes
 ([ERRATA A23](../ERRATA.md#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
 
 ---
@@ -1330,6 +1346,11 @@ differently in memory, so DFlash's loss of its lead and MTP's partial loss at ei
 and run O's factor of five, include that difference. K, L and M do not rank DFlash against
 MTP, within a run or across runs, thinking on or off. The determinism control holds with one
 request in flight only ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
+
+**Correction, 2027-01-01.** The halving with thinking off compares replies of
+different lengths, so it does not show how much of the win belongs to the
+workload
+([ERRATA A23](../ERRATA.md#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
 
 Not settled, and honestly out of reach here:
 

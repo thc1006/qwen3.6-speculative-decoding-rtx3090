@@ -5,8 +5,8 @@ Runs V, V2, V3, W and W2 ran each setting left to stop and again with
 `ignore_eos`, which runs every reply to 300 tokens. This reads what forcing
 appended after each natural stop and what that does to each setting's change
 against no speculation, also when only one group of prompts is forced. It reads
-the same-prompt comparisons of runs C, D and L, the share of the advantage thinking
-off takes, and the first repeat of run C. It writes docs/errata/A23.md and holds
+the same-prompt comparisons of runs C, D and L, each drafter's gain with thinking
+on and off, and the first repeat of run C. It writes docs/errata/A23.md and holds
 that page, ERRATA A23 and its dated notes to the records.
 
     python3 analysis/forced_length.py            # print docs/errata/A23.md
@@ -56,6 +56,9 @@ L_OFF = "matrix_L_thinkoff_20260826_032652"
 MIX = (("the ten prompts of v1", "matrix_O_headtohead_20260826_081806",
         "matrix_M3_thinkoff_20260826_081806"),
        ("the twenty others", front.RUN_P, front.RUN_R))
+# The other thinking-off runs that did not force the cap, which A17 restricts too.
+M3_OFF = MIX[0][2]
+V_OFF = FORCED["V"][0][0]
 
 
 # --- reading ------------------------------------------------------------------
@@ -199,6 +202,14 @@ def same_prompts(root: Path) -> dict:
     m.require(tokens == sorted(next(iter(counts[L_OFF][t])) for t in five),
               "runs D and L differ in the length of the matched prompts")
     two = [t for t in five if counts[D][t] == {CAP}]
+
+    def own_full(arm: str, on: str, off: str) -> list[str]:
+        """The prompts this arm ran to the cap on in every repeat, thinking on and
+        off. Its acceptance depends on its own replies, so these need not be ones
+        every arm matched on."""
+        kept = [lengths({arm: runs[name][arm]}) for name in (on, off)]
+        return [t for t in counts[on] if all(n[t] == {CAP} for n in kept)]
+
     table = {}
     for arm in ("spec-draft-n8", "ngram-cache"):
         for label, tags in (("all", None), ("five", five), ("two", two)):
@@ -217,10 +228,34 @@ def same_prompts(root: Path) -> dict:
               "run L's halves are not thinking on and off")
     early = {arm: st.mean(row["predicted_n"] < CAP for row in front.rows_of(runs[D][arm]))
              for arm in ("baseline", "spec-draft-n8")}
+    own = own_full("spec-draft-n8", C, D)
     each = {t: {mode: accepted(runs[name], "spec-draft-n8", [t])
-                for mode, name in (("on", C), ("off", D))} for t in two}
+                for mode, name in (("on", C), ("off", D))} for t in own}
+    pooled_own = {mode: accepted(runs[name], "spec-draft-n8", own)
+                  for mode, name in (("on", C), ("off", D))}
+    others = {name: front.arms(root / DATA / name) for name in (M3_OFF, V_OFF, front.RUN_R)}
+    m.require(all(r["thinking_suppressed"] for run in others.values()
+                  for recs in run.values() for r in front.rows_of(recs)),
+              "a request of a thinking-off run was not thinking-off")
+    matched = {name: {t: next(iter(n)) for t, n in lengths(run).items() if len(n) == 1}
+               for name, run in others.items()}
+    of_five = {t: next(iter(counts[D][t])) for t in five}
+    m.require(matched[M3_OFF] == of_five and matched[V_OFF] == of_five,
+              "runs M3 and V no longer match on the prompts and lengths of runs D and L")
+    r_six = sorted(matched[front.RUN_R].values())
+    l_each = {t: {mode: accepted(runs[name], "spec-dflash-n2", [t])
+                  for mode, name in (("on", L_ON), ("off", L_OFF))}
+              for t in own_full("spec-dflash-n2", L_ON, L_OFF)}
+    zh = lengths({a: runs[L_OFF][a] for a in ("baseline", "spec-dflash-n2")})["zh_hant"]
+    l_early = st.mean(r["predicted_n"] < CAP for recs in runs[L_OFF].values()
+                      for r in front.rows_of(recs))
+    ngram = {label: {mode: against_baseline(runs[name], "ngram-mod-n24", tags)
+                     for mode, name in (("on", C), ("off", D))}
+             for label, tags in (("all", None), ("two", two))}
     return {"five": five, "two": two, "tokens": tokens, "cd": table, "each": each, "l": run_l,
-            "halves": halves, "early": early}
+            "halves": halves, "early": early, "r_six": r_six, "l_each": l_each, "zh": zh,
+            "pooled_own": pooled_own,
+            "l_early": l_early, "ngram": ngram}
 
 
 def shares(root: Path) -> list[dict]:
@@ -228,10 +263,17 @@ def shares(root: Path) -> list[dict]:
     out = []
     for arm in ("spec-dflash-n2", "spec-mtp-n2"):
         for label, on_dir, off_dir in MIX:
-            on = against_baseline(front.arms(root / DATA / on_dir), arm)
-            off = against_baseline(front.arms(root / DATA / off_dir), arm)
+            kept = front.arms(root / DATA / on_dir)
+            m.require(all(r["predicted_n"] == CAP for a in ("baseline", arm)
+                          for r in front.rows_of(kept[a])),
+                      "a thinking-on reply behind the shares stopped early")
+            on = against_baseline(kept, arm)
+            run = front.arms(root / DATA / off_dir)
+            off = against_baseline(run, arm)
+            early = [st.mean(r["predicted_n"] < CAP for r in front.rows_of(run[a]))
+                     for a in ("baseline", arm)]
             out.append({"arm": arm, "set": label, "on": on, "off": off,
-                        "taken": 100 * (1 - off / on)})
+                        "taken": 100 * (1 - off / on), "early": early})
     return out
 
 
@@ -384,11 +426,23 @@ def page(f: dict) -> str:
                                 one(s["cd"][arm, label, mode]["change"]) + " %"))]
                 for arm in ("spec-draft-n8", "ngram-cache") for mode in ("on", "off")]),
         "",
-        "Draft-model acceptance on each of the two:",
+        "Draft-model acceptance on each prompt the drafter itself ran to 300 tokens on",
+        "with thinking on and off:",
         "",
         *table(["prompt", "thinking on", "thinking off"],
                [[f"`{t}`", *(f"{s['each'][t][mode]:.1f} %" for mode in ("on", "off"))]
-                for t in s["two"]]),
+                for t in s["each"]]),
+        "",
+        "Runs M3 and V match on the same five prompts, at the same lengths. Run R matches",
+        f"on {m.WORDS[len(s['r_six'])]}, which generated "
+        + ", ".join(map(str, s["r_six"][:-1])) + f" and {s['r_six'][-1]} tokens.",
+        "",
+        "Run L, `spec-dflash-n2` acceptance on each prompt it ran to 300 tokens on with",
+        "thinking on and off:",
+        "",
+        *table(["prompt", "thinking on", "thinking off"],
+               [[f"`{t}`", *(f"{s['l_each'][t][mode]:.1f} %" for mode in ("on", "off"))]
+                for t in s["l_each"]]),
         "",
         "Run L, change against no speculation:",
         "",
@@ -401,11 +455,16 @@ def page(f: dict) -> str:
         f"{s['halves'][L_ON][0]} of {s['halves'][L_ON][1]} with thinking on, "
         f"{s['halves'][L_OFF][0]} of {s['halves'][L_OFF][1]} with it off.",
         "",
-        "## The share of the advantage thinking off takes",
+        "## Thinking on and off, replies left to stop",
         "",
-        *table(["setting, prompts", "thinking on", "thinking off", "share of the advantage taken"],
+        "The last two columns are the share of the thinking-off replies that stopped before",
+        f"{CAP} tokens. With thinking on, none did.",
+        "",
+        *table(["setting, prompts", "thinking on", "thinking off", "gain lower by",
+                "stopped early, no speculation", "stopped early, setting"],
                [[f"{SETTINGS[r['arm']]}, {r['set']}", one(r["on"]) + " %", one(r["off"]) + " %",
-                 f"{r['taken']:.1f} %"] for r in f["shares"]]),
+                 f"{r['taken']:.1f} %", *(f"{100 * share:.0f} %" for share in r["early"])]
+                for r in f["shares"]]),
         "",
         "## Run C, the first repeat against the other four",
         "",
@@ -423,6 +482,12 @@ def page(f: dict) -> str:
 
 def whole(value: float) -> str:
     return f"{round(value)}".replace("-", "−")
+
+
+def listing(items: list[str], quote: bool = True) -> str:
+    """"a, b and c", names in backticks unless told otherwise."""
+    said = [f"`{i}`" if quote else i for i in items]
+    return said[0] if len(said) == 1 else f"{', '.join(said[:-1])} and {said[-1]}"
 
 
 def signed(value: float) -> str:
@@ -460,9 +525,9 @@ def facts(f: dict) -> dict:
               "the baseline's first repeat is no longer the only one to start cool")
     m.require(min(s["early"].values()) > 0.5,
               "most thinking-off replies no longer stop before the cap")
-    moves = [s["each"][t]["off"] - s["each"][t]["on"] for t in s["two"]]
-    m.require(len(moves) == 2 and min(moves) < 0 < max(moves),
-              "the draft model's acceptance no longer moves two ways on the two full-length prompts")
+    moves = [v["off"] - v["on"] for v in s["each"].values()]
+    m.require(min(moves) < 0 < max(moves),
+              "the draft model's acceptance no longer moves two ways on its full-length prompts")
     # Of the other four, all but code_small ran to the cap left to stop, so for
     # spec-dflash-n4 forcing them changes code_small's reply alone.
     done = [p for p in f["prompts"] if p["tag"] in f["rest"] and p["tag"] != "code_small"]
@@ -474,8 +539,25 @@ def facts(f: dict) -> dict:
     m.require(whole(s["cd"]["spec-draft-n8", "five", "off"]["accepted"])
               == whole(s["cd"]["spec-draft-n8", "all", "on"]["accepted"]),
               "the audit README's two acceptance figures no longer round alike")
+    m.require(min(share for r in f["shares"] for share in r["early"]) > 0.5,
+              "most replies behind the thinking-off shares no longer stop before the cap")
+    m.require(s["l_early"] > 0.5 and max(s["zh"]) < CAP,
+              "run L's thinking-off replies no longer mostly stop before the cap")
+    l_moves = [v["off"] - v["on"] for v in s["l_each"].values()]
+    m.require(min(l_moves) < 0 < max(l_moves),
+              "DFlash's acceptance no longer moves two ways on run L's full-length prompts")
+    m.require(all(v["on"] < v["off"] for v in s["ngram"].values()),
+              "ngram-mod no longer costs more with thinking on")
+    r_short = [n for n in s["r_six"] if n < CAP]
+    m.require(len(s["r_six"]) == 6 and len(r_short) == 2,
+              "run R no longer matches on four full-length prompts and two shorter")
     taken = {(r["arm"], r["set"]): r["taken"] for r in f["shares"]}
     return {
+        "r_short": r_short, "r_full": len(s["r_six"]) - len(r_short),
+        "zh": " or ".join(map(str, sorted(s["zh"]))),
+        "l_each": [(t, whole(v["on"]), whole(v["off"])) for t, v in s["l_each"].items()],
+        "own": list(s["each"]), "rise": sum(d > 0 for d in moves), "fall": sum(d < 0 for d in moves),
+        "on_own": whole(s["pooled_own"]["on"]), "off_own": whole(s["pooled_own"]["off"]),
         "six": len(f["padded"]), "early": len(f["stopped"]), "prompts": len(f["prompts"]),
         "bound": int(widest) + 1,
         "five": s["tokens"],
@@ -484,9 +566,7 @@ def facts(f: dict) -> dict:
         "all_on_acc": whole(s["cd"]["spec-draft-n8", "all", "on"]["accepted"]),
         "on_slow": whole(-s["cd"]["spec-draft-n8", "five", "on"]["change"]),
         "off_slow": whole(-s["cd"]["spec-draft-n8", "five", "off"]["change"]),
-        "shorter": len(s["five"]) - len(s["two"]), "full": len(s["two"]),
-        "on_two": whole(s["cd"]["spec-draft-n8", "two", "on"]["accepted"]),
-        "off_two": whole(s["cd"]["spec-draft-n8", "two", "off"]["accepted"]),
+        "shorter": len(s["five"]) - len(s["two"]),
         "six_alone": m.span(f["alone"][run, n4, "padded"] for run in FORCED),
         "rest_alone": m.span(f["alone"][run, n4, "rest"] for run in FORCED),
         "behind": int(max(-g[run, n4, "all", 0] for run in FORCED)) + 1,
@@ -557,8 +637,10 @@ def entry(f: dict) -> str:
         "setting in all five runs.",
         "A17 also says that for the arms that draft from a model the thinking-off figures "
         "understate speculation. It restricts each thinking-off run to the prompts on which every "
-        "arm generated the same number of tokens. In runs D and L those are five prompts that "
-        f"generated {lengths} tokens, not {CAP} each. The restriction also changes which prompts "
+        "arm generated the same number of tokens. In runs D, L, M3 and V those are five prompts "
+        f"that generated {lengths} tokens, not {CAP} each, and in run R six, "
+        f"{m.WORDS[x['r_full']]} of which ran to {CAP} tokens and two to {x['r_short'][0]} and "
+        f"{x['r_short'][1]}. The restriction also changes which prompts "
         "are compared: with thinking on, where every reply is 300 tokens, restricting run L to "
         f"the same five moves `{n4}` from +{x['l_all_on']} to +{x['l_five_on']} per cent. Those "
         "shifts mix a change of prompts with a change of length, and do not show that the "
@@ -569,15 +651,19 @@ def entry(f: dict) -> str:
         f"with thinking off. On the same five it accepts {x['on_acc']} per cent with thinking on "
         f"and {x['off_acc']} with it off, and is {x['on_slow']} and {x['off_slow']} per cent "
         f"slower. Neither conclusion follows. On {m.WORDS[x['shorter']]} of the five the replies "
-        "are still shorter with thinking off, so length and thinking stay mixed there. On the "
-        f"{m.WORDS[x['full']]} that ran to {CAP} tokens both ways, the drafter accepts "
-        f"{x['on_two']} per cent with thinking on and {x['off_two']} with it off, but acceptance "
-        "rises on one prompt and falls on the other, so D3b's reading that reasoning traces are "
-        "easier for the drafter is not established either.",
+        "are still shorter with thinking off, so length and thinking stay mixed there. The "
+        f"drafter itself ran to {CAP} tokens both ways on {m.WORDS[len(x['own'])]} of the {ten} "
+        f"prompts, {listing(x['own'])}. On those it accepts {x['on_own']} per cent with "
+        f"thinking on and {x['off_own']} with it off, but acceptance rises on "
+        f"{m.WORDS[x['rise']]} and falls on {m.WORDS[x['fall']]}, and {m.WORDS[len(x['own'])]} "
+        "prompts that move both ways do not establish D3b's reading that reasoning traces are "
+        "easier for the drafter.",
         "It also says the workload takes two thirds of the advantage away on both prompt sets. "
-        f"Thinking off takes {x['taken'][0]} per cent of DFlash's advantage on the {ten} prompts "
-        f"of v1 and {x['taken'][1]} on the twenty others, and {x['taken'][2]} and "
-        f"{x['taken'][3]} per cent of MTP's.",
+        "With thinking off and replies left to stop, DFlash's gain at depth 2 is "
+        f"{x['taken'][0]} per cent below its thinking-on figure on the {ten} prompts of v1 and "
+        f"{x['taken'][1]} below it on the twenty others, and MTP's {x['taken'][2]} and "
+        f"{x['taken'][3]}. Most of those replies stop early, so these runs do not say how much "
+        "thinking itself takes.",
         f"Under run L's table it said thinking was suppressed on {x['requests']} of "
         f"{x['requests']} requests in the left half and on 0 of {x['requests']} in the right. It "
         "is the other way round, and the sentence is corrected.",
@@ -610,17 +696,22 @@ def notes(f: dict) -> dict[str, list[str]]:
     lengths = f"{', '.join(map(str, x['five'][:-1]))} and {x['five'][-1]}"
     six, four = m.WORDS[x["six"]], m.WORDS[x["prompts"] - x["six"]]
     n4 = "spec-dflash-n4"
+    (t0, on0, off0), *more = x["l_each"]
+    rest = listing([f"{on} and {off} on `{t}`" for t, on, off in more], quote=False)
     same = (f"On the same five the drafter accepts {x['on_acc']} per cent with thinking on and "
             f"{x['off_acc']} with it off, and is {x['on_slow']} and {x['off_slow']} per cent "
             "slower.")
     return {
         "ERRATA.md": [
-            f"{NOTE}With thinking off, the five prompts of runs D and L generated {lengths} "
-            f"tokens; the text above and below that says each ran to {CAP} is wrong. "
-            "Restricting to them changes which prompts are compared: "
-            f"with thinking on it moves run L's `{n4}` from +{x['l_all_on']} to "
+            f"{NOTE}With thinking off, the prompts on which every arm generated the same number "
+            f"of tokens did not all run to {CAP}: runs D, L, M3 and V share five that generated "
+            f"{lengths} tokens, and run R has six, {m.WORDS[x['r_full']]} that ran to {CAP} and "
+            f"two that ran to {x['r_short'][0]} and {x['r_short'][1]}. The text above and below "
+            f"that says each ran to {CAP} is wrong. Restricting to them changes which prompts are "
+            f"compared: with thinking on it moves run L's `{n4}` from +{x['l_all_on']} to "
             f"+{x['l_five_on']} per cent. The shifts above do not show that the thinking-off "
-            f"figures understate speculation {here}.",
+            "figures understate speculation, nor that the confound is large or one-directional, "
+            f"though the text below says it is both {here}.",
             f"{NOTE}On {six} of the {m.WORDS[x['early']]} prompts that stopped early without "
             f"speculation, what forcing added is emoji and other symbols only. In run V2 `{n4}` goes from "
             f"{signed(g['V2', n4, 'padded', 0])} per cent free-running to "
@@ -631,12 +722,13 @@ def notes(f: dict) -> dict[str, list[str]]:
             f"symbols. On the other {four}, {m.WORDS[x['done']]} of which already ran to {CAP} "
             "tokens without speculation, the gains free-running and capped differ by less than "
             f"{x['bound']} points for every setting in all five runs, and `{n4}` does not change "
-            f"sign {here}.",
+            "sign. On the fourth, `code_small`, where forcing added words, every setting did "
+            f"worse capped than free-running {here}.",
             f"{NOTE}With thinking off most replies stopped before {CAP} tokens and with it on "
             "none did, so over the ten prompts these runs do not separate thinking from reply "
             "length for the draft model, here or in the draft-model bullet below. On the "
-            f"{m.WORDS[x['full']]} prompts that ran to {CAP} tokens both ways its acceptance rises "
-            f"on one and falls on the other {here}.",
+            f"{m.WORDS[len(x['own'])]} prompts it ran to {CAP} tokens on both ways, its acceptance "
+            f"rises on {m.WORDS[x['rise']]} and falls on {m.WORDS[x['fall']]} {here}.",
         ],
         "README.md": [
             f"{NOTE}Neither the matched prompts nor the forced cap behind A17's change of sign "
@@ -662,9 +754,11 @@ def notes(f: dict) -> dict[str, list[str]]:
             f"{x['l_five_on']} per cent with "
             f"thinking on and {x['l_five_off']} with it off {up}.",
             f"{NOTE}This sentence had the two halves the wrong way round {up}.",
-            f"{NOTE}Thinking off takes {x['taken'][0]} per cent of DFlash's advantage on the ten "
-            f"prompts of v1 and {x['taken'][1]} on the twenty others, and {x['taken'][2]} and "
-            f"{x['taken'][3]} per cent of MTP's, not two thirds throughout {up}.",
+            f"{NOTE}Not two thirds throughout. With thinking off and replies left to stop, "
+            f"DFlash's gain at depth 2 is {x['taken'][0]} per cent below its thinking-on figure on "
+            f"the ten prompts of v1 and {x['taken'][1]} below it on the twenty others, and MTP's "
+            f"{x['taken'][2]} and {x['taken'][3]}. Most of those replies stop early, so these runs "
+            f"do not say how much thinking itself takes {up}.",
             f"{NOTE}The row on thinking-off comparisons says no archived run used "
             "`BENCH_IGNORE_EOS`. Runs V and V2 did, and V3, W and W2 sent `ignore_eos` on their "
             f"capped arms through `BENCH_HARDCAP_SUFFIX`. On {six} prompts of ten what forcing "
@@ -676,13 +770,26 @@ def notes(f: dict) -> dict[str, list[str]]:
             "Forcing the cap does not settle it: once a reply has ended, what it adds is mostly "
             "symbols. The next paragraph's reading of which workload suits the draft model is "
             f"not established either {up}.",
+            f"{NOTE}That the thinking-on workload favours speculation is not established. These "
+            "runs do not separate thinking from reply length for the drafting models, and "
+            f"`ngram-mod` cost more with thinking on {up}.",
+            f"{NOTE}Most thinking-off replies in run L stopped before {CAP} tokens, `zh_hant` after "
+            f"{x['zh']}, so the table and the fall in gain above compare replies of different "
+            f"lengths. On the {m.WORDS[len(x['l_each'])]} prompts where `spec-dflash-n2` ran to "
+            f"{CAP} tokens both ways, it accepted {on0} per cent of its draft tokens with thinking "
+            f"on and {off0} with it off on `{t0}`, {rest}. "
+            f"{m.WORDS[len(x['l_each'])].capitalize()} prompts that move both ways do not "
+            f"establish the reading above, that thinking text is the more predictable {up}.",
+            f"{NOTE}The halving with thinking off compares replies of different lengths, so it does "
+            f"not show how much of the win belongs to the workload {up}.",
         ],
         "PULL_REQUEST.md": [
             f"{NOTE}On {six} of the ten prompts what forcing added without speculation is emoji and "
             f"other symbols only, and most of the shift above comes from them. On the other {four}, "
             f"{m.WORDS[x['done']]} of which already ran to {CAP} tokens without speculation, the "
             f"gains free-running and capped differ by less than {x['bound']} points for every "
-            "setting (ERRATA A23).",
+            "setting. On the fourth, `code_small`, where forcing added words, every setting did "
+            "worse capped (ERRATA A23).",
         ],
         "RETEST_TODO.md": [
             f"{NOTE}Neither the matched prompts nor the forced cap in rows P1-3 and P4-3 isolates "
@@ -699,7 +806,8 @@ def notes(f: dict) -> dict[str, list[str]]:
             f"Most of what forcing changes in the gains comes from them; on the other {four} prompts, "
             f"{m.WORDS[x['done']]} of which already ran to {CAP} tokens without speculation, the "
             f"gains forced and left to stop differ by less than {x['bound']} points for every "
-            "setting. The same check corrects the length-matched reading of runs D and L, the two "
+            "setting, though on the fourth, `code_small`, where forcing added words, every "
+            "setting did worse forced. The same check corrects the length-matched reading of runs D and L, the two "
             "thirds of the advantage, which half of run L had thinking off and the reading of run "
             "C's first repeats. `run_matrix.sh` now quotes its server arguments; without the "
             "quotes it could not run. ERRATA A23 sets these out and "

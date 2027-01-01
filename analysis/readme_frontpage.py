@@ -501,6 +501,7 @@ def thinking_off(root: Path) -> dict:
     parts = ("all", "padded", "rest")
     logs: dict[str, dict[str, list[float]]] = {a: {p: [] for p in parts} for a in W2_ARMS}
     free: dict[str, dict[str, list[float]]] = {a: {p: [] for p in parts} for a in W2_ARMS}
+    word: dict[str, list[float]] = {a: [] for a in W2_ARMS}
     padded: set[str] | None = None
     for dirname in W2_SESSIONS:
         run = root / V4 / dirname
@@ -527,6 +528,15 @@ def thinking_off(root: Path) -> dict:
         require(len((tags - padded) & {r["tag"] for r in rows_of(records["baseline"])
                                        if r["predicted_n"] == 300}) == 3,
                 f"{dirname}: not three of the other four ran to 300 without speculation")
+        stopped = {r["tag"] for r in rows_of(records["baseline"]) if r["predicted_n"] < 300}
+        require(stopped - padded == {"code_small"},
+                f"{dirname}: another reply was forced on in words")
+        for name in W2_ARMS:
+            word[name].append(
+                st.mean(block_logs(only(records[f"{name}-cap"], {"code_small"}),
+                                   only(base, {"code_small"})))
+                - st.mean(block_logs(only(records[name], {"code_small"}),
+                                     only(records["baseline"], {"code_small"}))))
         subsets = {"all": None, "padded": padded, "rest": tags - padded}
         for name in W2_ARMS:
             capped = records[f"{name}-cap"]
@@ -539,6 +549,8 @@ def thinking_off(root: Path) -> dict:
                 logs[name][part].append(st.mean(block_logs(only(capped, keep), only(base, keep))))
                 free[name][part].append(st.mean(block_logs(only(records[name], keep),
                                                           only(records["baseline"], keep))))
+    require(all(st.mean(v) < 0 for v in word.values()),
+            "forcing code_small on in words no longer lowers every setting's gain")
     return {"sessions": len(W2_SESSIONS), "prompts": len(tags), "padded": sorted(padded),
             "rows": [{"arm": n, **interval(logs[n]["all"]),
                       "free_pct": interval(free[n]["all"])["change_pct"],
@@ -825,7 +837,8 @@ def blocks(data: dict) -> dict[str, str]:
         f"{pct(n2['padded_free_pct'])} and {pct(mtp['padded_free_pct'])} left to stop;",
         f"over the other four, {pct(n2['rest_pct'])} and {pct(mtp['rest_pct'])} against "
         f"{pct(n2['rest_free_pct'])} and {pct(mtp['rest_free_pct'])}; three of those four",
-        "already ran to 300 tokens without speculation. DFlash at",
+        "already ran to 300 tokens without speculation. On the fourth, `code_small`,",
+        "forcing added words, and every setting did worse forced than left to stop. DFlash at",
         f"depth 4 was behind no speculation over the six left to stop "
         f"({pct(n4['padded_free_pct'])}) and ahead",
         f"forced ({pct(n4['padded_pct'])}); over the other four it was ahead both ways",

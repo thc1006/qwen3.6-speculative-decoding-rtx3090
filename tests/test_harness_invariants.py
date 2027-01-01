@@ -11723,10 +11723,19 @@ class ErrataA23SaysWhatTheRecordsSay(unittest.TestCase):
     the entry and the dated notes to the request records."""
 
     ROOT = Path(__file__).resolve().parents[1]
+    _figures = None
 
-    @classmethod
-    def setUpClass(cls):
-        cls.f = _analysis("forced_length").figures(cls.ROOT)
+    @property
+    def f(self):
+        # read once for the class, inside a test: a refusal raised in setUpClass
+        # would report "Ran 0 tests" and no assertion would have run
+        cls = type(self)
+        if cls._figures is None:
+            try:
+                cls._figures = _analysis("forced_length").figures(cls.ROOT)
+            except ValueError as refused:
+                self.fail(f"the records are refused: {refused}")
+        return cls._figures
 
     def module(self):
         return _analysis("forced_length")
@@ -11799,18 +11808,59 @@ class ErrataA23SaysWhatTheRecordsSay(unittest.TestCase):
             ("start cool", {"first": [dict(r, temp=60) if r["arm"] == "baseline" else r
                                       for r in f["first"]]}),
             # one of the two unchanged does not rise on one and fall on the other
-            ("two ways", {"same": dict(f["same"], each={two[0]: {"on": 1.0, "off": 2.0},
-                                                        two[1]: {"on": 1.0, "off": 1.0}})}),
+            ("draft model's acceptance", {"same": dict(f["same"], each={
+                two[0]: {"on": 1.0, "off": 2.0}, two[1]: {"on": 1.0, "off": 1.0}})}),
             ("code_small's reply alone", {"prompts": [
                 dict(p, baseline=dict(p["baseline"], tokens=200)) if p["tag"] == "reasoning" else p
                 for p in f["prompts"]]}),
             ("round alike", {"same": dict(f["same"], cd={
                 **cd, off_five: dict(cd[off_five], accepted=50.0)})}),
+            ("lowers every gain", {"code": {**f["code"], ("V", mtp[1], 1): 99.0}}),
+            ("behind the thinking-off shares",
+             {"shares": [dict(f["shares"][0], early=[0.9, 0.4]), *f["shares"][1:]]}),
+            ("no longer mostly stop", {"same": dict(f["same"], l_early=0.4)}),
+            ("run L's full-length", {"same": dict(f["same"], l_each={
+                two[0]: {"on": 1.0, "off": 2.0}, two[1]: {"on": 1.0, "off": 1.0}})}),
+            ("ngram-mod", {"same": dict(f["same"], ngram=dict(
+                f["same"]["ngram"], all={"on": -1.0, "off": -2.0}))}),
+            ("four full-length", {"same": dict(f["same"], r_six=[20, 300, 300, 300, 300, 300])}),
         ]
         s.facts(f)
         for message, changed in cases:
             with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
                 s.facts({**f, **changed})
+
+    def test_each_drafter_is_compared_on_its_own_full_length_prompts(self):
+        # medium_chat: 300 tokens for both drafters with thinking on and off, but
+        # not for every arm, so a list of prompts matched across arms leaves it out
+        s = self.f["same"]
+        for got in (s["each"], s["l_each"]):
+            self.assertEqual(sorted(got), ["medium_chat", "multi_turn_2", "reasoning"])
+
+    def test_the_other_thinking_off_runs_have_to_match_runs_d_and_l(self):
+        s = self.module()
+        for other, message in ((s.FORCED["V"][0][1], "no longer match on the prompts and lengths"),
+                               (s.C, "was not thinking-off")):
+            with self.subTest(message=message), mock.patch.object(s, "V_OFF", other):
+                with self.assertRaisesRegex(ValueError, message):
+                    s.same_prompts(self.ROOT)
+
+    def test_the_front_page_refuses_its_code_small_sentence_when_the_gain_rises(self):
+        front = _analysis("readme_frontpage")
+        real = front.arms
+
+        def faster(run, only=None):
+            records = copy.deepcopy(real(run, only))
+            for name in front.W2_ARMS:
+                for record in records.get(f"{name}-cap", {}).values():
+                    for row in record["rows"]:
+                        if row["tag"] == "code_small":
+                            row["predicted_ms"] /= 10
+            return records
+
+        with mock.patch.object(front, "arms", faster):
+            with self.assertRaisesRegex(ValueError, "no longer lowers every setting"):
+                front.thinking_off(self.ROOT)
 
     def test_every_paragraph_and_note_is_held(self):
         s, m = self.module(), _analysis("measured_requests")

@@ -249,7 +249,8 @@ without speculation, is only emoji and other symbols, which are easy to
 draft. Over those six, DFlash and MTP at depth 2 gave
 +23.3 % and +26.9 % forced, against +6.4 % and +10.9 % left to stop;
 over the other four, +11.8 % and +12.8 % against +11.3 % and +11.4 %; three of those four
-already ran to 300 tokens without speculation. DFlash at
+already ran to 300 tokens without speculation. On the fourth, `code_small`,
+forcing added words, and every setting did worse forced than left to stop. DFlash at
 depth 4 was behind no speculation over the six left to stop (−10.6 %) and ahead
 forced (+14.0 %); over the other four it was ahead both ways
 ([ERRATA A23](../ERRATA.md#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
@@ -377,7 +378,7 @@ Cite the [concept DOI](https://doi.org/10.5281/zenodo.19776558) or
 [CITATION.cff](../CITATION.cff) and name the version. The latest archive,
 [v4.2-zenodo](https://github.com/thc1006/qwen3.6-speculative-decoding-rtx3090/releases/tag/v4.2-zenodo),
 holds the work up to August; the September and October follow-ups are not in it,
-nor is ERRATA A20, written after it.
+nor are ERRATA A20 to A23, written after it.
 Releases up to v3.0 state claims that [ERRATA.md](../ERRATA.md) withdraws.
 
 Code, text and charts are [MIT](../LICENSE). The measurement data listed in

@@ -1647,12 +1647,15 @@ comparisons. **Every one of the sixteen arms that drafts from a model**
 each of its five appearances. For those arms, the thinking-off figures this
 repository publishes **understate** speculation.
 
-**Correction, 2027-01-01.** With thinking off, the five prompts of runs D and L
-generated 22, 60, 96, 300 and 300 tokens; the text above and below that says
-each ran to 300 is wrong. Restricting to them changes which prompts are
-compared: with thinking on it moves run L's `spec-dflash-n4` from +21 to +29
-per cent. The shifts above do not show that the thinking-off figures understate
-speculation
+**Correction, 2027-01-01.** With thinking off, the prompts on which every arm
+generated the same number of tokens did not all run to 300: runs D, L, M3 and V
+share five that generated 22, 60, 96, 300 and 300 tokens, and run R has six,
+four that ran to 300 and two that ran to 20 and 61. The text above and below
+that says each ran to 300 is wrong. Restricting to them changes which prompts
+are compared: with thinking on it moves run L's `spec-dflash-n4` from +21 to
++29 per cent. The shifts above do not show that the thinking-off figures
+understate speculation, nor that the confound is large or one-directional,
+though the text below says it is both
 ([A23](#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
 
 The two exceptions are the n-gram arms, and they are both in run D:
@@ -2120,7 +2123,8 @@ and is the same unexplained arm-run-level state A16 is about.
 prompts it extends with symbols. On the other four, three of which already ran
 to 300 tokens without speculation, the gains free-running and capped differ by
 less than 4 points for every setting in all five runs, and `spec-dflash-n4`
-does not change sign
+does not change sign. On the fourth, `code_small`, where forcing added words,
+every setting did worse capped than free-running
 ([A23](#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
 
 This closes the crossover half of [`RETEST_TODO.md`](RETEST_TODO.md) P1-3 and
@@ -2316,7 +2320,7 @@ tables happen to reach, which is the only reason the figure moved. The prose
 half of this repository is, to a first approximation, unchecked.
 
 **And that census counts decimals only.** In the same prose, on the same lines,
-sit **3 398** whole numbers, **457** of which are not a string literal in the
+sit **3 419** whole numbers, **460** of which are not a string literal in the
 checker either. They are reported beside the decimals rather than folded into
 them, because the probe below sampled the decimal population and the rate it
 publishes is about that population; widening what a measured rate refers to,
@@ -2971,9 +2975,10 @@ stop differ by less than 4 points for every setting in all five runs.
 
 A17 also says that for the arms that draft from a model the thinking-off
 figures understate speculation. It restricts each thinking-off run to the
-prompts on which every arm generated the same number of tokens. In runs D and L
-those are five prompts that generated 22, 60, 96, 300 and 300 tokens, not 300
-each. The restriction also changes which prompts are compared: with thinking
+prompts on which every arm generated the same number of tokens. In runs D, L,
+M3 and V those are five prompts that generated 22, 60, 96, 300 and 300 tokens,
+not 300 each, and in run R six, four of which ran to 300 tokens and two to 20
+and 61. The restriction also changes which prompts are compared: with thinking
 on, where every reply is 300 tokens, restricting run L to the same five moves
 `spec-dflash-n4` from +21 to +29 per cent. Those shifts mix a change of prompts
 with a change of length, and do not show that the thinking-off figures
@@ -2985,15 +2990,18 @@ concludes that the fall was the length, not the workload, and that the cost is
 smaller with thinking off. On the same five it accepts 36 per cent with
 thinking on and 30 with it off, and is 71 and 73 per cent slower. Neither
 conclusion follows. On three of the five the replies are still shorter with
-thinking off, so length and thinking stay mixed there. On the two that ran to
-300 tokens both ways, the drafter accepts 36 per cent with thinking on and 28
-with it off, but acceptance rises on one prompt and falls on the other, so
-D3b's reading that reasoning traces are easier for the drafter is not
-established either.
+thinking off, so length and thinking stay mixed there. The drafter itself ran
+to 300 tokens both ways on three of the ten prompts, `medium_chat`, `reasoning`
+and `multi_turn_2`. On those it accepts 30 per cent with thinking on and 22
+with it off, but acceptance rises on one and falls on two, and three prompts
+that move both ways do not establish D3b's reading that reasoning traces are
+easier for the drafter.
 
 It also says the workload takes two thirds of the advantage away on both prompt
-sets. Thinking off takes 66 per cent of DFlash's advantage on the ten prompts
-of v1 and 58 on the twenty others, and 48 and 37 per cent of MTP's.
+sets. With thinking off and replies left to stop, DFlash's gain at depth 2 is
+66 per cent below its thinking-on figure on the ten prompts of v1 and 58 below
+it on the twenty others, and MTP's 48 and 37. Most of those replies stop early,
+so these runs do not say how much thinking itself takes.
 
 Under run L's table it said thinking was suppressed on 250 of 250 requests in
 the left half and on 0 of 250 in the right. It is the other way round, and the
@@ -3410,8 +3418,8 @@ a 0.8 B drafter to predict than real answers.
 **Correction, 2027-01-01.** With thinking off most replies stopped before 300
 tokens and with it on none did, so over the ten prompts these runs do not
 separate thinking from reply length for the draft model, here or in the
-draft-model bullet below. On the two prompts that ran to 300 tokens both ways
-its acceptance rises on one and falls on the other
+draft-model bullet below. On the three prompts it ran to 300 tokens on both
+ways, its acceptance rises on one and falls on two
 ([A23](#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
 
 Two consequences.
