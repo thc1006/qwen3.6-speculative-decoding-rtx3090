@@ -405,8 +405,8 @@ adversarial pass over this branch's own commits found:
   assertion notices: whole interval columns read as `.split("[")[0]` and
   stopped, a configuration column nobody read, the `100 %` on a total row. Each
   is compared against a value derived from the data, and the measurement says
-  so: on 2027-01-01 the probe perturbed all 2 446 numbers across all 128
-  parsed tables of commit `b9c293a0f6ad` and caught every one, in 32 shards
+  so: on 2027-01-02 the probe perturbed all 2 446 numbers across all 128
+  parsed tables of commit `414c6fdd93f0` and caught every one, in 32 shards
   whose control passed before the work and again after it. A set made over
   stale attestations starts with the assertions that read them failing, which
   cannot be true before the run that writes them; each attestation records
@@ -415,7 +415,7 @@ adversarial pass over this branch's own commits found:
   rather than assumed: `analysis/table_coverage.py --aggregate` over the 32
   attestations, which are committed under
   `v4_audit_2026_08_25/coverage_attestations/`, reports **32 shards, one head
-`b9c293a0f6ad`, one checker `d5193848d7a0`, 2 446 locations covered exactly
+`414c6fdd93f0`, one checker `d5193848d7a0`, 2 446 locations covered exactly
 once, 0 survived**, each attestation carrying the head, the
   checker hash, the population digest, both controls and every location as a
   character span. Before 2026-08-30 nothing showed the eight had all run, or

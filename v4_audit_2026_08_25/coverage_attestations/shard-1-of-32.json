@@ -1,7 +1,7 @@
 {
-  "head_sha": "b9c293a0f6ad23458e87071d2812a8d2529f20e8",
+  "head_sha": "414c6fdd93f0f8dd51a58fb37f613a4b1fceb08c",
   "checker_sha256": "d5193848d7a06ed4f6e8f7b52f8a612773384be9c4baf412676973b9834f23a8",
-  "population_sha256": "3bbfe6854230468223eb5e2f945b1379c9f2cfccf0fccf654cba7eb0387f2fd3",
+  "population_sha256": "f2e795a2f25a8d3c5c20be38e9a56fe4a658f3030e90002c18c19c74686b3724",
   "population_size": 2446,
   "shard": [
     1,
@@ -17,56 +17,56 @@
   "locations": [
     [
       "ERRATA.md",
-      3135,
-      3137,
+      3151,
+      3153,
       1,
       25,
       30
     ],
     [
       "ERRATA.md",
-      3135,
-      3138,
+      3151,
+      3154,
       1,
       24,
       29
     ],
     [
       "ERRATA.md",
-      3135,
-      3138,
+      3151,
+      3154,
       2,
       37,
       40
     ],
     [
       "ERRATA.md",
-      3135,
-      3139,
+      3151,
+      3155,
       1,
       28,
       32
     ],
     [
       "ERRATA.md",
-      3135,
-      3139,
+      3151,
+      3155,
       2,
       36,
       40
     ],
     [
       "ERRATA.md",
-      3135,
-      3140,
+      3151,
+      3156,
       1,
       25,
       29
     ],
     [
       "ERRATA.md",
-      3135,
-      3140,
+      3151,
+      3156,
       2,
       33,
       37
