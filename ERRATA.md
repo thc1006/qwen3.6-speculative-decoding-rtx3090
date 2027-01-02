@@ -47,6 +47,7 @@ experiment's stated treatment · **E** is a theory error · **F** is metadata.
   - [A20. `--fit` kept a different amount of the target model in host memory for different arms](#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)
   - [A21. Five records counted the warm-up requests](#a21-five-records-counted-the-warm-up-requests)
   - [A22. The threshold scorecard left out runs C, D, E and H](#a22-the-threshold-scorecard-left-out-runs-c-d-e-and-h)
+  - [A23. Forced replies mostly added symbols, and other errors found with it](#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)
 - [B — statistics that were reported incorrectly](#b--statistics-that-were-reported-incorrectly)
   - [B1. mean tok/s was the request-mean only; pooled throughput is materially worse](#b1-mean-toks-was-the-request-mean-only-pooled-throughput-is-materially-worse)
   - [B2. The ± column was across-prompt spread, not repeated-run uncertainty](#b2-the--column-was-across-prompt-spread-not-repeated-run-uncertainty)
@@ -1646,6 +1647,17 @@ comparisons. **Every one of the sixteen arms that drafts from a model**
 each of its five appearances. For those arms, the thinking-off figures this
 repository publishes **understate** speculation.
 
+**Correction, 2027-01-01.** With thinking off, the prompts on which every arm
+generated the same number of tokens did not all run to 300: runs D, L, M3 and V
+share five that generated 22, 60, 96, 300 and 300 tokens, and run R has six,
+four that ran to 300 and two that ran to 20 and 61. The text above and below
+that says each ran to 300 is wrong. Restricting to them changes which prompts
+are compared: with thinking on it moves run L's `spec-dflash-n4` from +21 to
++29 per cent. The shifts above do not show that the thinking-off figures
+understate speculation, nor that the confound is large or one-directional,
+though the text below says it is both
+([A23](#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
+
 The two exceptions are the n-gram arms, and they are both in run D:
 `ngram-cache` moves −6.37 pp (−32.6 % → −39.0 %) and `ngram-mod-n24` −0.17 pp.
 An n-gram drafter has no model to diverge with; what changes its length is the
@@ -1796,6 +1808,13 @@ difference to output length alone would be attributing it to one component of
 a treatment that changes several at once, which is the mistake
 [A12](#a12-what-the-checkpoint-path-costs-measured-with-timers-in-the-source)
 was written about.
+
+**Correction, 2027-01-01.** On six of the seven prompts that stopped early
+without speculation, what forcing added is emoji and other symbols only. In
+run V2 `spec-dflash-n4` goes from −11 per cent free-running to +14 capped on
+those six; on the other four it is ahead of no speculation both ways, by 2 and
+5 per cent
+([A23](#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
 
 **And run V overstated one of them.** Its `spec-dflash-n2` shift, +9.26 pp,
 lies outside [+4.86, +6.99] and above **all eight** sessions, whose maximum is
@@ -2100,6 +2119,14 @@ contrast reads when the two modes sit in different invocations. The difference
 between those two numbers is not first-order carryover, is not the treatment,
 and is the same unexplained arm-run-level state A16 is about.
 
+**Correction, 2027-01-01.** Most of the hard cap's shift comes from the six
+prompts it extends with symbols. On the other four, three of which already ran
+to 300 tokens without speculation, the gains free-running and capped differ by
+less than 4 points for every setting in all five runs, and `spec-dflash-n4`
+does not change sign. On the fourth, `code_small`, where forcing added words,
+every setting did worse capped than free-running
+([A23](#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
+
 This closes the crossover half of [`RETEST_TODO.md`](RETEST_TODO.md) P1-3 and
 opens a narrower one: the order randomisation that would explain
 `spec-dflash-n2`. The archived thinking-off runs stay as they are; what they
@@ -2199,8 +2226,8 @@ perturbed **2 252** numbers across the **119** tables parsed at the time and
 **33** of them changed nothing. The runs it took are the point: the population
 grows as the coverage does, so a clean run is only clean for the tree it ran
 on: parsing the last six tables grew it, and so did run W2's three tables and
-the column it added to A17's. On 2026-12-30, at commit
-`83e5a74cda9a`, all **2 446** numbers across all **128** tables were perturbed
+the column it added to A17's. On 2027-01-02, at commit
+`414c6fdd93f0`, all **2 446** numbers across all **128** tables were perturbed
 one at a time and **every one was caught**, in thirty-two shards whose control
 passed before the work and again after it. A set made over stale attestations
 cannot start that way, since the assertions that read them cannot be true before
@@ -2230,7 +2257,7 @@ moment the opening control passes.
 
 Over the thirty-two attestations committed under
 [`coverage_attestations/`](v4_audit_2026_08_25/coverage_attestations) it
-reports: **32 shards, one head `83e5a74cda9a`, one checker `d5193848d7a0`, 2
+reports: **32 shards, one head `414c6fdd93f0`, one checker `d5193848d7a0`, 2
 446 locations covered exactly once, 0 survived**. Covered *exactly once* is the
 part the earlier sentence
 could not say: no location probed twice, none missed, and every shard on the
@@ -2293,7 +2320,7 @@ tables happen to reach, which is the only reason the figure moved. The prose
 half of this repository is, to a first approximation, unchecked.
 
 **And that census counts decimals only.** In the same prose, on the same lines,
-sit **3 212** whole numbers, **434** of which are not a string literal in the
+sit **3 419** whole numbers, **460** of which are not a string literal in the
 checker either. They are reported beside the decimals rather than folded into
 them, because the probe below sampled the decimal population and the rate it
 publishes is about that population; widening what a measured rate refers to,
@@ -2914,6 +2941,93 @@ The published figures are in the audit README, the pull request description and
 the changelog; dated notes beside them point here. `analysis/scorecard_runs.py
 --check` derives the figures above from the records.
 
+### A23. Forced replies mostly added symbols, and other errors found with it
+
+Found on 2027-01-01, in a check of the thinking-off figures. Runs V, V2, V3, W
+and W2 ran each setting left to stop and with `ignore_eos`, which runs every
+reply to 300 tokens. Left to stop and without speculation, seven of the ten
+prompts had ended sooner, at 22 to 141 tokens, and on six of those seven at
+least 99 per cent of what forcing added is emoji and other symbols. On
+`code_small` it added more about the code. The arms with a drafter add symbols
+on those six too, except the external drafter on `long_explain`, and over the
+six every drafter guesses them more often than the text before them. In run W2,
+DFlash at depth 2 had 55 per cent of its draft tokens accepted over the six
+when left to stop and 71 when forced, and over the other four 60 and 61.
+
+So a forced figure does not measure a longer reply of the same kind. In run W2,
+for all ten prompts, the six and the other four in turn, DFlash at depth 2
+gained 18, 23 and 12 per cent forced and 10, 6 and 11 left to stop, and MTP at
+depth 2 gained 21, 27 and 13 forced and 11 on all three left to stop. In run V2
+DFlash at depth 2 gained 17, 21 and 10 forced and 11, 7 and 12 left to stop.
+
+`spec-dflash-n4` changes sign under forcing over all ten prompts, from −2 to
++10 per cent in run W2. On the six it goes from −11 to +14; on the other four
+it is faster than no speculation both ways, by 2 and 5 per cent. On
+`code_small`, where forcing added words, every setting's gain was lower forced
+than left to stop; one prompt cannot say what longer replies would do.
+Recombining the records so that only the six are forced puts `spec-dflash-n4` 9
+to 10 per cent ahead of no speculation in the five runs, so most of the shift
+that A17 calls its strongest result comes from them. With only the other four
+forced it is 1 per cent ahead, but only because `code_small` then counts 300
+tokens instead of 96 in the pooled rate. On the other four, three of which
+already ran to 300 tokens without speculation, the gains forced and left to
+stop differ by less than 4 points for every setting in all five runs.
+
+A17 also says that for the arms that draft from a model the thinking-off
+figures understate speculation. It restricts each thinking-off run to the
+prompts on which every arm generated the same number of tokens. In runs D, L,
+M3 and V those are five prompts that generated 22, 60, 96, 300 and 300 tokens,
+not 300 each, and in run R six, four of which ran to 300 tokens and two to 20
+and 61. The restriction also changes which prompts are compared: with thinking
+on, where every reply is 300 tokens, restricting run L to the same five moves
+`spec-dflash-n4` from +21 to +29 per cent. Those shifts mix a change of prompts
+with a change of length, and do not show that the thinking-off figures
+understate speculation.
+
+The audit README compares the external drafter's acceptance with thinking off
+on those five with thinking on over all ten, about 30 per cent each, and
+concludes that the fall was the length, not the workload, and that the cost is
+smaller with thinking off. On the same five it accepts 36 per cent with
+thinking on and 30 with it off, and is 71 and 73 per cent slower. Neither
+conclusion follows. On three of the five the replies are still shorter with
+thinking off, so length and thinking stay mixed there. The drafter itself ran
+to 300 tokens both ways on three of the ten prompts, `medium_chat`, `reasoning`
+and `multi_turn_2`. On those it accepts 30 per cent with thinking on and 22
+with it off, but acceptance rises on one and falls on two, and three prompts
+that move both ways do not establish D3b's reading that reasoning traces are
+easier for the drafter.
+
+It also says the workload takes two thirds of the advantage away on both prompt
+sets. With thinking off and replies left to stop, DFlash's gain at depth 2 is
+66 per cent below its thinking-on figure on the ten prompts of v1 and 58 below
+it on the twenty others, and MTP's 48 and 37. Most of those replies stop early,
+so these runs do not say how much thinking itself takes.
+
+Under run L's table it said thinking was suppressed on 250 of 250 requests in
+the left half and on 0 of 250 in the right. It is the other way round, and the
+sentence is corrected.
+
+It says three other arms show no such first-repeat step, because only the first
+arm of the first repeat starts on an idle, cool card. Of run C's 12 arms
+besides the baseline, six have a first repeat within 1 per cent of the other
+four, five are 2 to 6 per cent faster in it and one is 1 per cent slower. Only
+the baseline's first repeat started on a cool card, at 35 °C; the others
+started at 60 to 71 °C, so a cool card does not account for the larger steps.
+
+`run_matrix.sh` passed `--server-args` without quotes, so `bench_runner.py`
+stopped with an argument error at the first arm that used it. The arguments are
+quoted now and the flags unchanged. As committed, the script could not have
+produced the three drafting results in `results/`; the draft model's also
+records `-ngld 99`, which the script does not pass.
+
+The older entries and the audit README keep their published figures, because
+`analysis/verify_claims.py`, which is bound to release v4.2, checks several of
+them; dated notes beside them point here. Its assertion that the acceptance
+fall is the short outputs compares five prompts with all ten, and stays for the
+same reason. [`docs/errata/A23.md`](docs/errata/A23.md) gives the figures per
+prompt and per run. `analysis/forced_length.py --check` derives the figures
+above from the records.
+
 ## B — statistics that were reported incorrectly
 
 ### B1. `mean tok/s` was the request-mean only; pooled throughput is materially worse
@@ -3300,6 +3414,13 @@ For the draft model the effect runs the other way. Acceptance falls from 29.7 %
 to 23.1 % and drafted tokens per generated token rise from 1.85 to 2.14, so
 turning thinking off makes it slightly *worse*. Reasoning traces are easier for
 a 0.8 B drafter to predict than real answers.
+
+**Correction, 2027-01-01.** With thinking off most replies stopped before 300
+tokens and with it on none did, so over the ten prompts these runs do not
+separate thinking from reply length for the draft model, here or in the
+draft-model bullet below. On the three prompts it ran to 300 tokens on both
+ways, its acceptance rises on one and falls on two
+([A23](#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
 
 Two consequences.
 

@@ -106,6 +106,10 @@ EXCLUDED = {
         "census and is bound to that tag. Every table in it is rebuilt from the "
         "records by analysis/measured_requests.py, whose --check compares it byte "
         "for byte",
+    "docs/errata/A23.md":
+        "A23's figures per prompt and per run. Not censused while v4.2 stands, for "
+        "the reason A21's page gives. The whole page is written from the records "
+        "by analysis/forced_length.py, whose --check compares it byte for byte",
     "v4_audit_2026_08_25/PROSPECTIVE_PLAN_SIBLINGS.md":
         "not censused while v4.2 stands, for the reason the plans beside it give: "
         "verify_claims.py pins len(DOCS) and the decimal prose census and is bound "

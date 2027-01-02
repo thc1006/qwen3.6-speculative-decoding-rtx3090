@@ -213,6 +213,13 @@ produced, the positions they occupy, the experts routed, and the acceptance
 that follows. V2 shows the sign differs between a forced cap and natural
 stopping, not that length alone causes it.
 
+**Correction, 2027-01-01.** On six of the ten prompts what forcing added
+without speculation is emoji and other symbols only, and most of the shift
+above comes from them. On the other four, three of which already ran to 300
+tokens without speculation, the gains free-running and capped differ by less
+than 4 points for every setting. On the fourth, `code_small`, where forcing
+added words, every setting did worse capped (ERRATA A23).
+
 **And run V overstated one arm.** Its `spec-dflash-n2` shift, +9.26 pp, lies
 above **all eight** sessions (max +8.07). The other three of its four numbers
 land inside the eight-session intervals. So the review's objection was right and
@@ -398,8 +405,8 @@ adversarial pass over this branch's own commits found:
   assertion notices: whole interval columns read as `.split("[")[0]` and
   stopped, a configuration column nobody read, the `100 %` on a total row. Each
   is compared against a value derived from the data, and the measurement says
-  so: on 2026-12-30 the probe perturbed all 2 446 numbers across all 128
-  parsed tables of commit `83e5a74cda9a` and caught every one, in 32 shards
+  so: on 2027-01-02 the probe perturbed all 2 446 numbers across all 128
+  parsed tables of commit `414c6fdd93f0` and caught every one, in 32 shards
   whose control passed before the work and again after it. A set made over
   stale attestations starts with the assertions that read them failing, which
   cannot be true before the run that writes them; each attestation records
@@ -408,7 +415,7 @@ adversarial pass over this branch's own commits found:
   rather than assumed: `analysis/table_coverage.py --aggregate` over the 32
   attestations, which are committed under
   `v4_audit_2026_08_25/coverage_attestations/`, reports **32 shards, one head
-`83e5a74cda9a`, one checker `d5193848d7a0`, 2 446 locations covered exactly
+`414c6fdd93f0`, one checker `d5193848d7a0`, 2 446 locations covered exactly
 once, 0 survived**, each attestation carrying the head, the
   checker hash, the population digest, both controls and every location as a
   character span. Before 2026-08-30 nothing showed the eight had all run, or
@@ -417,7 +424,7 @@ once, 0 survived**, each attestation carrying the head, the
   grows as the coverage does and a clean run is only clean for the tree it ran
   on: the run before this one covered 2 252 numbers across 119 tables.
   `analysis/table_coverage.py --probe --covered --every-cell` is the
-  measurement and **A19** the accounting; 358 code and 84 data and document perturbations
+  measurement and **A19** the accounting; 382 code and 84 data and document perturbations
   remain permanent tests.
 
   Parsing them rather than reading them found twenty-one more published
@@ -601,11 +608,11 @@ review:
 python analysis/rederive_from_logs.py bench   # raw logs -> four audit files
 python analysis/verify_claims.py          # 3844 assertions, re-derived
 python analysis/check_data_integrity.py   # structure of all 77 run directories
-python -m unittest discover tests         # 628 regressions for defects shipped here
+python -m unittest discover tests         # 642 regressions for defects shipped here
 python tests/mutate.py                    # break each fix, require its test to fail
 python tests/data_mutate.py               # perturb a measurement or a published
                                           #   figure, require the checker to fail
-                                          #  358 code and 84 data perturbations,
+                                          #  382 code and 84 data perturbations,
                                           #   with a clean-mirror re-check after
                                           #   the last restore
 python analysis/plot_v4_runs.py --check   # charts still match the data

@@ -29,6 +29,7 @@ import math
 import re
 import statistics as st
 import sys
+import unicodedata
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -85,6 +86,10 @@ W2_SESSIONS = tuple(f"matrix_W2_s{i}_20260830_220554" for i in range(1, 13))
 W2_ARMS = ("spec-dflash-n2", "spec-mtp-n2", "spec-dflash-n4", "spec-draft-n8")
 RUN_Y = "matrix_Y_pinning_20260926_131110"
 P_CORES, E_CORES = "0,2,4,6,8,10,12,14", "16-23"
+# Unicode categories counted as symbols: emoji and other symbols, modifier
+# symbols, non-spacing marks such as the emoji variation selector, and joiners.
+SYMBOLS = ("So", "Sk", "Mn", "Cf")
+ONLY = 0.99   # share of symbols from which appended text counts as symbols only
 
 NAMES = {
     "spec-dflash-n2": "DFlash, depth 2",
@@ -454,11 +459,50 @@ def predecessors(records: dict[str, dict[int, dict]]) -> dict[tuple[str, str], i
     return seen
 
 
+def symbol_share(text: str) -> float:
+    chars = [c for c in text if not c.isspace()]
+    return sum(unicodedata.category(c) in SYMBOLS for c in chars) / len(chars) if chars else 0.0
+
+
+def said(row: dict) -> str:
+    return (row.get("reasoning_content") or "") + (row.get("content") or "")
+
+
+def forced_in_symbols(natural: dict[int, dict], forced: dict[int, dict]) -> set[str]:
+    """The prompts whose reply stopped before 300 tokens on its own and was
+    forced on in symbols only."""
+    texts: dict[tuple[str, int], tuple[int, str]] = {}
+    for mode, records in enumerate((natural, forced)):
+        for row in rows_of(records):
+            value = (row["predicted_n"], said(row))
+            require(texts.setdefault((row["tag"], mode), value) == value,
+                    f"{row['tag']}: the repeats differ")
+    out = set()
+    for tag, mode in sorted(texts):
+        if mode == 0:
+            tokens, text = texts[tag, 0]
+            full = texts[tag, 1][1]
+            require(full.startswith(text), f"{tag}: the forced reply does not extend the natural one")
+            if tokens < 300 and symbol_share(full[len(text):]) >= ONLY:
+                out.add(tag)
+    return out
+
+
+def only(records: dict[int, dict], tags) -> dict[int, dict]:
+    """The arm-runs with the requests of the given prompts, all if None."""
+    return {k: {"rows": [r for r in v["rows"] if tags is None or r["tag"] in tags]}
+            for k, v in records.items()}
+
+
 def thinking_off(root: Path) -> dict:
     """Run W2: every request ran to 300 tokens in the '-cap' arms; the others
-    stopped where the model stopped."""
-    logs: dict[str, list[float]] = {a: [] for a in W2_ARMS}
-    free: dict[str, list[float]] = {a: [] for a in W2_ARMS}
+    stopped where the model stopped. Over all ten prompts, over those forced on
+    in symbols only, and over the rest."""
+    parts = ("all", "padded", "rest")
+    logs: dict[str, dict[str, list[float]]] = {a: {p: [] for p in parts} for a in W2_ARMS}
+    free: dict[str, dict[str, list[float]]] = {a: {p: [] for p in parts} for a in W2_ARMS}
+    word: dict[str, list[float]] = {a: [] for a in W2_ARMS}
+    padded: set[str] | None = None
     for dirname in W2_SESSIONS:
         run = root / V4 / dirname
         m = manifest(run)
@@ -477,15 +521,43 @@ def thinking_off(root: Path) -> dict:
                     for recs in records.values() for r in rows_of(recs)),
                 f"{dirname}: a request was not thinking-off")
         base = records["baseline-cap"]
+        found = forced_in_symbols(records["baseline"], base)
+        require(padded in (None, found), f"{dirname}: other prompts were forced on in symbols")
+        padded = found
+        tags = {r["tag"] for r in rows_of(base)}
+        require(len((tags - padded) & {r["tag"] for r in rows_of(records["baseline"])
+                                       if r["predicted_n"] == 300}) == 3,
+                f"{dirname}: not three of the other four ran to 300 without speculation")
+        stopped = {r["tag"] for r in rows_of(records["baseline"]) if r["predicted_n"] < 300}
+        require(stopped - padded == {"code_small"},
+                f"{dirname}: another reply was forced on in words")
+        for name in W2_ARMS:
+            word[name].append(
+                st.mean(block_logs(only(records[f"{name}-cap"], {"code_small"}),
+                                   only(base, {"code_small"})))
+                - st.mean(block_logs(only(records[name], {"code_small"}),
+                                     only(records["baseline"], {"code_small"}))))
+        subsets = {"all": None, "padded": padded, "rest": tags - padded}
         for name in W2_ARMS:
             capped = records[f"{name}-cap"]
             require(all(r["predicted_n"] == 300 for r in rows_of(capped) + rows_of(base)),
                     f"{dirname}: a capped request did not produce 300 tokens")
-            logs[name].append(st.mean(block_logs(capped, base)))
-            free[name].append(st.mean(block_logs(records[name], records["baseline"])))
-    return {"sessions": len(W2_SESSIONS),
-            "rows": [{"arm": n, **interval(logs[n]),
-                      "free_pct": interval(free[n])["change_pct"]} for n in W2_ARMS]}
+            # the external drafter is in words on one of those prompts
+            require(name == "spec-draft-n8" or padded <= forced_in_symbols(records[name], capped),
+                    f"{dirname}: {name} was not forced on in symbols where the baseline was")
+            for part, keep in subsets.items():
+                logs[name][part].append(st.mean(block_logs(only(capped, keep), only(base, keep))))
+                free[name][part].append(st.mean(block_logs(only(records[name], keep),
+                                                          only(records["baseline"], keep))))
+    require(all(st.mean(v) < 0 for v in word.values()),
+            "forcing code_small on in words no longer lowers every setting's gain")
+    return {"sessions": len(W2_SESSIONS), "prompts": len(tags), "padded": sorted(padded),
+            "rows": [{"arm": n, **interval(logs[n]["all"]),
+                      "free_pct": interval(free[n]["all"])["change_pct"],
+                      **{f"{part}_pct": interval(logs[n][part])["change_pct"]
+                         for part in ("padded", "rest")},
+                      **{f"{part}_free_pct": interval(free[n][part])["change_pct"]
+                         for part in ("padded", "rest")}} for n in W2_ARMS]}
 
 
 def placement(root: Path) -> dict:
@@ -574,9 +646,12 @@ def blocks(data: dict) -> dict[str, str]:
         f"- **Twenty other prompts,** thinking on: DFlash and MTP at depth 2 gave {pct(other['spec-dflash-n2'])} and "
         f"{pct(other['spec-mtp-n2'])}.",
         "- **Thinking off,** on the ten prompts of the figure: DFlash and MTP at depth 2 gave",
-        f"  {pct(off['spec-dflash-n2']['free_pct'])} and {pct(off['spec-mtp-n2']['free_pct'])} when replies ended on their own, and",
-        f"  {pct(off['spec-dflash-n2']['change_pct'])} and {pct(off['spec-mtp-n2']['change_pct'])} when every reply was forced to 300",
-        f"  tokens. DFlash at depth 4 gave {pct(off['spec-dflash-n4']['free_pct'])} when left to stop (run W2).",
+        f"  {pct(off['spec-dflash-n2']['free_pct'])} and {pct(off['spec-mtp-n2']['free_pct'])} when replies ended on their own, and "
+        f"DFlash at depth 4",
+        f"  {pct(off['spec-dflash-n4']['free_pct'])}. Forced to 300 tokens the first two gave "
+        f"{pct(off['spec-dflash-n2']['change_pct'])} and {pct(off['spec-mtp-n2']['change_pct'])}, but",
+        "  on six of the ten prompts what forcing added is only emoji and other",
+        "  symbols, which are easy to draft ([thinking off](#thinking-off), run W2).",
         "- **Twelve runs of one setting:** DFlash at depth 2 on one day, the figure's run",
         f"  among them, gave {pct(t['min_pct'])} to {pct(t['max_pct'])}, median {pct(t['median_pct'])}.",
         "- **Several requests at once:** the gains shrank or turned into losses; at eight",
@@ -737,6 +812,12 @@ def blocks(data: dict) -> dict[str, str]:
              (off["spec-dflash-n2"]["change_pct"], off["spec-mtp-n2"]["change_pct"]),
              (off["spec-dflash-n2"]["free_pct"], off["spec-mtp-n2"]["free_pct"])]
     more = held["o2"]["spec-dflash-n2"] - held["o2"]["spec-mtp-n2"]
+    n2, mtp, n4 = (off[a] for a in ("spec-dflash-n2", "spec-mtp-n2", "spec-dflash-n4"))
+    require(len(data["thinking_off"]["padded"]) == 6 and data["thinking_off"]["prompts"] == 10,
+            "forcing no longer adds only symbols on six of the ten prompts")
+    require(n4["padded_free_pct"] < 0 < n4["padded_pct"]
+            and min(n4["rest_free_pct"], n4["rest_pct"]) > 0,
+            "DFlash at depth 4 no longer changes sides on the six prompts alone")
     require(order[0][0] > order[0][1] and all(a < b for a, b in order[1:]) and more > 0,
             "DFlash and MTP no longer change places, or MTP no longer keeps more on the host")
     require(all(held["w2"][a] == held["o2"][a] for a in ("spec-dflash-n2", "spec-mtp-n2")),
@@ -747,6 +828,21 @@ def blocks(data: dict) -> dict[str, str]:
         "and MTP comes first changes between the columns, and MTP kept more of the",
         f"target in system memory, {mib(more)} MiB more than DFlash at depth 2, so these runs",
         "do not rank the two.",
+        "",
+        "The forced column is not the gain on a longer reply. On six of the ten",
+        "prompts, what forcing added to the DFlash and MTP replies, and to those",
+        "without speculation, is only emoji and other symbols, which are easy to",
+        "draft. Over those six, DFlash and MTP at depth 2 gave",
+        f"{pct(n2['padded_pct'])} and {pct(mtp['padded_pct'])} forced, against "
+        f"{pct(n2['padded_free_pct'])} and {pct(mtp['padded_free_pct'])} left to stop;",
+        f"over the other four, {pct(n2['rest_pct'])} and {pct(mtp['rest_pct'])} against "
+        f"{pct(n2['rest_free_pct'])} and {pct(mtp['rest_free_pct'])}; three of those four",
+        "already ran to 300 tokens without speculation. On the fourth, `code_small`,",
+        "forcing added words, and every setting did worse forced than left to stop. DFlash at",
+        f"depth 4 was behind no speculation over the six left to stop "
+        f"({pct(n4['padded_free_pct'])}) and ahead",
+        f"forced ({pct(n4['padded_pct'])}); over the other four it was ahead both ways",
+        "([ERRATA A23](../ERRATA.md#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).",
         "",
         "Run R, on the twenty other prompts with replies left to stop, gave",
         f"{pct(off_other['spec-dflash-n2'])} for DFlash and {pct(off_other['spec-mtp-n2'])} for MTP.",

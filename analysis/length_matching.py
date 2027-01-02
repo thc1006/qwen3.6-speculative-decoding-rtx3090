@@ -11,9 +11,9 @@ three generate 300.
 
 This computes, for every run, each arm's pooled change against the baseline
 twice: over all prompts, and over only those prompts where every arm in the run
-generated exactly the same number of tokens. Neither is "the" answer - the
-restricted set is biased toward prompts long enough that every arm hit the cap -
-but the gap between them is the size of the confound, and it was not reported.
+generated exactly the same number of tokens. That number differs from prompt to
+prompt and need not be the cap, and the restricted prompts are a different set,
+so the gap between the two is not the effect of length alone (ERRATA A23).
 
 Writes analysis/length_matching.json.
 

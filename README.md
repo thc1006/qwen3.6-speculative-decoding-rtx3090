@@ -43,6 +43,11 @@
 > differently. From run J on, an arm with a drafter kept more of the target in
 > host memory than its baseline, the external draft arms of runs J and I2 excepted
 > ([ERRATA A20](ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
+> **Correction, 2027-01-01.** Neither the matched prompts nor the forced cap
+> behind A17's change of sign isolates length: the matched prompts are a
+> different set, and what forcing added without speculation to six prompts is
+> symbols only
+> ([ERRATA A23](ERRATA.md#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
 >
 > The audit **retracted this repository's headline mechanism.** Earlier versions
 > reported "100 % draft acceptance yet slower, therefore MoE expert-loading

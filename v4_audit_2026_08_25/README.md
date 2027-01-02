@@ -312,6 +312,14 @@ tokens, acceptance with thinking off is **30.3 %** against 29.7 % with thinking
 on, and the cost is smaller with thinking off rather than larger. The fall was
 the length, not the workload.
 
+**Correction, 2027-01-01.** The five prompts generated 22, 60, 96, 300 and 300
+tokens, not 300 each, and the paragraph above sets them, with thinking off,
+against all ten with thinking on. On the same five the drafter accepts 36 per
+cent with thinking on and 30 with it off, and is 71 and 73 per cent slower.
+Neither that the fall was the length nor that the cost is smaller with
+thinking off follows
+([ERRATA A23](../ERRATA.md#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
+
 This is the comparison Exp 2 believed it had made, and it could not have made
 it: the two halves it compared differ in how much they generated. What survives
 the length-matched reading is `ngram-mod`, whose drafting stops entirely, and
@@ -319,6 +327,11 @@ that is a statement about an n-gram lookup and not about the workload being
 harder.
 And it means **every historical number in this repository was measured on the
 workload that favours speculation, and speculation still lost.**
+
+**Correction, 2027-01-01.** That the thinking-on workload favours speculation
+is not established. These runs do not separate thinking from reply length for
+the drafting models, and `ngram-mod` cost more with thinking on
+([ERRATA A23](../ERRATA.md#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
 
 ### Thermals and drift
 
@@ -340,6 +353,13 @@ progressive decline; it is a cold-start first repeat, +3.7 % against a tail
 that then varies by 0.89 %. Three other arms measured across the same repeats
 show no such step (+0.35 % to +0.47 %), because only the first arm of the first
 repeat starts on an idle, cool card.
+
+**Correction, 2027-01-01.** A cool card does not explain the first-repeat steps
+in other arms. Of the 12 arms besides the baseline, six have a first repeat
+within 1 per cent of the other four, five are 2 to 6 per cent faster in it and
+one is 1 per cent slower. Only the baseline's first repeat started on a cool
+card, at 35 °C; the others started at 60 to 71 °C
+([ERRATA A23](../ERRATA.md#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
 
 ---
 
@@ -684,6 +704,13 @@ would mix decode rate with output length.
 > has `BENCH_IGNORE_EOS` to force the hard cap; the numbers below predate it
 > and are left as measured.
 
+**Correction, 2027-01-01.** With thinking off the five prompts generated 22,
+60, 96, 300 and 300 tokens, not 300 each. Restricting to them also changes
+which prompts are compared: keeping only those five in the thinking-on half,
+where every reply is 300 tokens, moves `spec-dflash-n4` from +21 to +29 per
+cent. On the same five it gains 29 per cent with thinking on and 14 with it off
+([ERRATA A23](../ERRATA.md#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
+
 | arm | thinking ON | | thinking OFF | |
 |---|---|---|---|---|
 | | pooled | vs base | pooled | vs base |
@@ -693,9 +720,13 @@ would mix decode rate with output length.
 | `spec-dflash-n6` | 114.8 | −6.6 % | 93.4 | −24.7 % |
 | `spec-draft-n8` | 30.6 | −75.1 % | 27.5 | −77.8 % |
 
-Thinking was verifiably suppressed on 250/250 requests in the left half and on
-0/250 in the right, measured from the reasoning channel rather than assumed from
+Thinking was verifiably suppressed on 250/250 requests in the right half and on
+0/250 in the left, measured from the reasoning channel rather than assumed from
 the flag.
+
+**Correction, 2027-01-01.** This sentence had the two halves the wrong way
+round
+([ERRATA A23](../ERRATA.md#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
 
 **Correction, 2026-12-30.** Each deeper draft also kept more of the target in
 host memory: 1,001, 2,101 and 3,063 MiB at `n_max` 2, 4 and 6, against none
@@ -737,6 +768,15 @@ predicts it well. Direct answers are shorter and less templated, and Chinese
 free prose least templated of all. **The speed-up is not a property of DFlash;
 it is a property of how predictable the text being generated is**, and the
 thinking channel happens to be very predictable text.
+
+**Correction, 2027-01-01.** Most thinking-off replies in run L stopped before
+300 tokens, `zh_hant` after 32 or 33, so the table and the fall in gain above
+compare replies of different lengths. On the three prompts where
+`spec-dflash-n2` ran to 300 tokens both ways, it accepted 65 per cent of its
+draft tokens with thinking on and 45 with it off on `medium_chat`, 82 and 85 on
+`reasoning` and 61 and 53 on `multi_turn_2`. Three prompts that move both ways
+do not establish the reading above, that thinking text is the more predictable
+([ERRATA A23](../ERRATA.md#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
 
 ### Acceptance sets the sign — and only the sign
 
@@ -1233,6 +1273,13 @@ So the prompt *mix* moves these arms by 0.1, 1.8 and 3.2 pp while the *workload*
 takes two thirds of the advantage away, on both sets. The two figures that come
 from one run and differ only in the prompt set are the first two.
 
+**Correction, 2027-01-01.** Not two thirds throughout. With thinking off and
+replies left to stop, DFlash's gain at depth 2 is 66 per cent below its
+thinking-on figure on the ten prompts of v1 and 58 below it on the twenty
+others, and MTP's 48 and 37. Most of those replies stop early, so these runs do
+not say how much thinking itself takes
+([ERRATA A23](../ERRATA.md#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
+
 ---
 
 ## Run Q — the anomaly this repository could not explain, resolved
@@ -1300,6 +1347,11 @@ and run O's factor of five, include that difference. K, L and M do not rank DFla
 MTP, within a run or across runs, thinking on or off. The determinism control holds with one
 request in flight only ([ERRATA A20](../ERRATA.md#a20---fit-kept-a-different-amount-of-the-target-model-in-host-memory-for-different-arms)).
 
+**Correction, 2027-01-01.** The halving with thinking off compares replies of
+different lengths, so it does not show how much of the win belongs to the
+workload
+([ERRATA A23](../ERRATA.md#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
+
 Not settled, and honestly out of reach here:
 
 | gap | why it is still open |
@@ -1320,6 +1372,14 @@ Not settled, and honestly out of reach here:
 the rows above is about 49 per cent, the drafter's `generate()` about 22 and
 the unattributed part about 29
 ([ERRATA A21](../ERRATA.md#a21-five-records-counted-the-warm-up-requests)).
+
+**Correction, 2027-01-01.** The row on thinking-off comparisons says no
+archived run used `BENCH_IGNORE_EOS`. Runs V and V2 did, and V3, W and W2 sent
+`ignore_eos` on their capped arms through `BENCH_HARDCAP_SUFFIX`. On six
+prompts of ten what forcing added without speculation is symbols only, so none
+of these runs, including V in the Files table below, measures longer replies of
+the same kind. The shifts the row quotes also change which prompts are compared
+([ERRATA A23](../ERRATA.md#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
 
 Absolute rates must not be compared across runs that differ in `-ngl`, `-c` or
 `--fit-target`; the table in [`../BENCHMARK_ENV.md`](../BENCHMARK_ENV.md) says
@@ -2054,6 +2114,15 @@ tokens is zero however long the output) and it stands.
 > [ERRATA A17](../ERRATA.md#a17-the-thinking-off-comparisons-are-not-comparisons-of-the-same-amount-of-work),
 > `analysis/length_matching.py`, and `BENCH_IGNORE_EOS` in the harness for
 > measuring it properly next time.
+
+**Correction, 2027-01-01.** The five prompts generated 22, 60, 96, 300 and 300
+tokens, not 300 each, and the length-matched column is compared with all ten
+prompts with thinking on. On the same five the drafter accepts 36 per cent
+with thinking on and 30 with it off, and is 71 and 73 per cent slower. Forcing
+the cap does not settle it: once a reply has ended, what it adds is mostly
+symbols. The next paragraph's reading of which workload suits the draft model
+is not established either
+([ERRATA A23](../ERRATA.md#a23-forced-replies-mostly-added-symbols-and-other-errors-found-with-it)).
 
 What that implies splits by family, so it cannot be said in one sentence.
 Draft-model speculation was measured on its *favourable* workload, since
