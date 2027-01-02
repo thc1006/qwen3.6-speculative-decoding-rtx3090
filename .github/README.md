@@ -1,6 +1,6 @@
 # Speculative decoding for Qwen3.6-35B-A3B on one RTX 3090
 
-[![DOI](https://zenodo.org/badge/1216484498.svg)](https://doi.org/10.5281/zenodo.19776558)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.19776558.svg)](https://doi.org/10.5281/zenodo.19776558)
 
 Measurements of how much speculative decoding changes the decode speed of
 `Qwen3.6-35B-A3B-UD-Q4_K_XL` in llama.cpp on a single 24 GB RTX 3090. The
